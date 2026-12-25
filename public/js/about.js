@@ -23,7 +23,17 @@ const SYLLABUS = [
     { n: 'پورت USB کار نمی‌کند', s: 'full', l: ['f-usb'] },
     { n: 'صفحه روشن است ولی تصویر نیست', s: 'full', l: ['f-backlight'] },
     { n: 'نمایشگر LCD سگمنتی', s: 'full', l: ['f-lcd'] },
-    { n: 'پورت اترنت و مگجک', s: 'full', l: ['f-ethernet'] }] }
+    { n: 'پورت اترنت و مگجک', s: 'full', l: ['f-ethernet'] },
+    { n: 'لحیم سرد و نقطه‌ی بی‌تماس', s: 'full', l: ['f-cold-joint'] },
+    { n: 'آب‌خوردگی و زنگ‌زدگی برد', s: 'full', l: ['f-water-damage'] },
+    { n: 'نویز و پرش تصویر و صدا', s: 'full', l: ['f-noise'] },
+    { n: 'کلید و دکمه‌ی خراب', s: 'full', l: ['f-switch'] },
+    { n: 'حافظه‌ی SPI و برنامه‌ریز', s: 'full', l: ['f-spi-flash'] },
+    { n: 'پورت دیباگ JTAG/SWD', s: 'full', l: ['f-jtag'] },
+    { n: 'LED و نور پس‌زمینه', s: 'full', l: ['f-led-dead'] },
+    { n: 'پمپ و فن', s: 'full', l: ['f-pump'] },
+    { n: 'ماسفت سوخته و ریل اتصال‌کوتاه', s: 'full', l: ['f-mosfet-burn'] },
+    { n: 'تشخیص نهایی: تعمیر یا تعویض؟', s: 'full', l: ['f-decision'] }] }
 ];
 
 async function aboutPage() {

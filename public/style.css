@@ -971,6 +971,8 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .fltscene .sc-cload { animation: scGate 2.4s ease-in-out infinite; }
 .fltscene .sc-zebra { animation: scWarn 2s ease-in-out infinite; }
 .fltscene .sc-clean { animation: scIron 2.2s ease-in-out infinite; }
+.fltscene .sc-clip { animation: scLift 2.6s ease-in-out infinite; }
+.fltscene .sc-crack { animation: scWarn 1.8s ease-in-out infinite; }
 .fltscene .sc-torch { animation: scRays 2.4s ease-in-out infinite; }
 .fltscene .sc-gnd { opacity: .8; }
 .fltscene .sc-off-src { animation: scWarn 2.4s ease-in-out infinite; }

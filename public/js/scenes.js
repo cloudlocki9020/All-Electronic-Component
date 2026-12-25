@@ -853,19 +853,308 @@ const scNoPower = () => scSVG('برد روشن نمی‌شود: آداپتور،
    ${sTag(160, 176, 'ریل‌ها سالم‌اند؟ LED، کلاک و ریست', SC.soft, 9.8)}`
 ], ['آداپتور', 'ورودی برد', 'ریل‌های تغذیه', 'کوتاه‌شدن ریل', 'نشانه‌ی حیات']);
 
+// =====================================================================
+//  صحنه‌های ۲۲ تا ۳۱: ده درس تازه‌ی رفع عیب بورد (بخش ۳)
+//  همان قالب پنج‌فریمی؛ هر فریم یک تصویر کامل و برچسب گام خودش را دارد.
+// =====================================================================
+
+// ۲۲. لحیم سرد و نقطه‌ی بی‌تماس
+const scColdJoint = () => scSVG('لحیم سرد: پیدا کردن، تست ضربه، پیوستگی، لحیم تازه و تست نهایی', [
+  `${sBoard()}
+   ${sTrace('M30 140 H110')}${sTrace('M210 140 H290')}
+   ${sChip(110, 118, 100, 46, 'C12', 'sc-part', 11)}
+   ${sProbe(80, 62, 124, 120)}
+   <g class="sc-crack"><path d="M126 120 q8 8 0 16 q-8 8 0 14" fill="none" stroke="${SC.bad}" stroke-width="2.6" stroke-linecap="round"/></g>
+   <circle cx="126" cy="128" r="12" fill="none" stroke="${SC.bad}" stroke-width="2" stroke-dasharray="4 4"/>
+   ${sTag(160, 50, 'حلقه‌ی لحیم کدر و ترک‌خورده', SC.soft, 10.2)}`,
+  `${sBoard()}
+   ${sChip(110, 118, 100, 46, 'C12', 'sc-part', 11)}
+   ${sProbe(150, 66, 150, 118)}
+   ${sArrow(150, 60, 150, 96, SC.gold)}
+   ${sMeter(96, 30, 128, '0.4 Ω', 'sc-meter', 13)}
+   ${sTag(160, 176, 'نوک هویه‌ی سرد را به قطعه بزن', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sTrace('M30 140 H110')}${sTrace('M210 140 H290')}
+   ${sChip(110, 118, 100, 46, 'C12', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, 'BEEP', 'sc-meter', 13)}
+   ${sTag(160, 176, 'عدد باید ثابت بماند، نه قطع و وصل', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sTrace('M30 140 H110')}${sTrace('M210 140 H290')}
+   <g class="sc-melt"><circle cx="126" cy="128" r="7" fill="${SC.gold}"/><circle cx="194" cy="128" r="7" fill="${SC.gold}"/></g>
+   <g class="sc-clean"><path d="M96 96 q22 -18 44 0" fill="none" stroke="${SC.ok}" stroke-width="2.6" stroke-linecap="round"/></g>
+   ${sChip(110, 118, 100, 46, 'C12', 'sc-part', 11)}
+   ${sTag(160, 176, 'قلع کهنه را بردار و تازه لحیم کن', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sTrace('M30 140 H110')}${sTrace('M210 140 H290')}
+   ${sChip(110, 118, 100, 46, 'C12 ✓', 'sc-part', 11)}
+   ${sTick(250, 84, 10)}
+   ${sMeter(96, 30, 128, '0.2 Ω', 'sc-meter', 13)}
+   ${sTag(160, 176, 'تکان بده: باید بی‌قطعی کار کند', SC.soft, 10)}`
+], ['پیدا کردن نقطه', 'تست ضربه', 'بررسی پیوستگی', 'لحیم تازه', 'تست نهایی']);
+
+// ۲۳. آب‌خوردگی و زنگ‌زدگی
+const scCorrosion = () => scSVG('آب‌خوردگی: بازرسی، شست‌وشو، خشک کردن، تست با جریان محدود و ترمیم مسیر', [
+  `${sBoard()}
+   ${sChip(110, 84, 100, 54, 'U3', 'sc-part', 11)}
+   <g class="sc-blob"><ellipse cx="150" cy="140" rx="26" ry="8" fill="#7fd1b0" opacity=".55"/></g>
+   <g class="sc-blob"><ellipse cx="212" cy="112" rx="18" ry="7" fill="#9be0c4" opacity=".45"/></g>
+   ${sTag(160, 50, 'رسوب سبز و سفید روی پدها', SC.soft, 10.2)}`,
+  `${sBoard()}
+   ${sChip(110, 84, 100, 54, 'U3', 'sc-part', 11)}
+   <g class="sc-clean"><path d="M60 150 q40 -22 80 0 q40 22 80 0 q30 -14 60 0" fill="none" stroke="${SC.blue}" stroke-width="3" stroke-linecap="round"/></g>
+   ${sTag(160, 176, 'لاک الکل و مسواک نرم، یا حمام التراسونیک', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(110, 84, 100, 54, 'U3', 'sc-part', 11)}
+   ${sHeat(120, 96, 2, .9)}
+   ${sTag(160, 176, 'هوای ملایم تا خشک شدن کامل', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(110, 84, 100, 54, 'U3', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '0.35 A', 'sc-meter', 13, '#c0392b')}
+   ${sTag(160, 176, 'منبع با محدودیت جریان، ولتاژ کم', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sTrace('M40 146 H100')}${sTrace('M220 146 H280')}
+   <path class="sc-wire-j" d="M100 146 q20 -22 40 0 q20 22 40 0 q20 -22 40 0" fill="none" stroke="${SC.gold}" stroke-width="2.8" stroke-linecap="round"/>
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'مسیر خورده را با جامپر ترمیم کن', SC.soft, 10)}`
+], ['بازرسی', 'شست‌وشو', 'خشک کردن', 'تست محدود', 'ترمیم مسیر']);
+
+// ۲۴. نویز و پرش تصویر
+const scNoise = () => scSVG('نویز: بررسی ریل، خازن فیلتر، زمین و شیلد، مسیر حساس و تست نهایی', [
+  `${sBoard()}
+   ${sChip(120, 96, 80, 48, 'REG', 'sc-part', 11)}
+   ${sWave(60, 68, 200, 9, 5, SC.bad)}
+   ${sMeter(96, 30, 128, 'AC 85 mV', 'sc-meter', 12, '#c0392b')}
+   ${sTag(160, 176, 'نویز روی ریل تغذیه', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(120, 96, 80, 48, 'REG', 'sc-part', 11)}
+   <g class="sc-bulge"><rect x="60" y="112" width="34" height="40" rx="6" fill="#2b3448" stroke="${SC.bad}" stroke-width="2.2"/></g>
+   ${sCross(77, 92, 9)}
+   ${sTag(160, 176, 'ظرفیت افتاده یا ESR بالا', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(120, 96, 80, 48, 'REG', 'sc-part', 11)}
+   ${sGround(160, 146)}
+   <path class="sc-chan" d="M60 160 q30 -18 60 0 q30 18 60 0" fill="none" stroke="${SC.soft}" stroke-width="2.4" stroke-dasharray="5 5"/>
+   ${sTag(160, 60, 'زمین کم‌مقاومت و شیلد وصل', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(60, 96, 76, 44, 'MCU', 'sc-part', 10.5)}
+   ${sChip(196, 96, 76, 44, 'SW', 'sc-part', 10.5)}
+   ${sTrace('M136 118 H196')}
+   ${sTag(160, 176, 'مسیر حساس را از سوئیچینگ دور کن', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(120, 96, 80, 48, 'REG', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, 'AC 4 mV', 'sc-meter', 12)}
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'نویز باید پایین آمده باشد', SC.soft, 10)}`
+], ['نویز ریل', 'خازن فیلتر', 'زمین و شیلد', 'مسیر حساس', 'تست نهایی']);
+
+// ۲۵. کلید و دکمه
+const scSwitch = () => scSVG('کلید: تست خود کلید، تمیز کردن تماس، مسیر، پایه‌ی میکرو و تعویض', [
+  `${sBoard()}
+   <g class="sc-part"><rect x="112" y="96" width="96" height="52" rx="10" fill="#2b3448" stroke="${SC.edge}" stroke-width="2.4"/>
+   <circle cx="160" cy="122" r="13" fill="#3d4a63" stroke="${SC.soft}" stroke-width="2"/></g>
+   ${sProbe(86, 66, 126, 104)}${sProbe(234, 66, 194, 104)}
+   ${sMeter(96, 30, 128, 'OL', 'sc-meter', 13)}
+   ${sTag(160, 176, 'در حالت آزاد باید قطع باشد', SC.soft, 10)}`,
+  `${sBoard()}
+   <g class="sc-part"><rect x="112" y="96" width="96" height="52" rx="10" fill="#2b3448" stroke="${SC.edge}" stroke-width="2.4"/>
+   <circle class="sc-clean" cx="160" cy="122" r="13" fill="#3d4a63" stroke="${SC.ok}" stroke-width="2"/></g>
+   ${sTag(160, 176, 'لاک الکل و فشار پی‌درپی', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(196, 100, 76, 44, 'MCU', 'sc-part', 10.5)}
+   ${sTrace('M60 122 H196')}
+   ${sFlow('M60 122 H196', 1)}
+   ${sTag(160, 176, 'مسیر و مقاومت سری تا میکرو', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(196, 100, 76, 44, 'MCU', 'sc-part', 10.5)}
+   ${sTrace('M60 122 H196')}
+   ${sMeter(96, 30, 128, '3.3 V', 'sc-meter', 13)}
+   ${sTag(160, 176, 'با فشار باید ۰ و ۳.۳ ولت عوض شود', SC.soft, 9.8)}`,
+  `${sBoard()}
+   <g class="sc-lift"><g class="sc-part"><rect x="112" y="96" width="96" height="52" rx="10" fill="#2b3448" stroke="${SC.edge}" stroke-width="2.4"/>
+   <circle cx="160" cy="122" r="13" fill="#3d4a63" stroke="${SC.soft}" stroke-width="2"/></g></g>
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'کلید تازه بگذار و تست کن', SC.soft, 10)}`
+], ['تست خود کلید', 'تمیز کردن تماس', 'مسیر و مقاومت', 'پایه‌ی میکرو', 'تعویض کلید']);
+
+// ۲۶. حافظه‌ی SPI
+const scSpiFlash = () => scSVG('حافظه‌ی SPI: تغذیه و پایه‌ها، برنامه‌ریز، خطوط SPI، نویز کلاک و بازنویسی', [
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'FLASH', 'sc-part', 11)}
+   ${sPin(112, 106, 'l', 'CS')}${sPin(208, 106, 'r', 'VCC')}
+   ${sMeter(96, 30, 128, '3.30 V', 'sc-meter', 13)}
+   ${sTag(160, 176, 'VCC و CS بالا در حالت بی‌کاری', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'FLASH', 'sc-part', 11)}
+   <g class="sc-clip"><rect x="96" y="60" width="128" height="26" rx="7" fill="#3d4a63" stroke="${SC.soft}" stroke-width="2.2"/>
+   <text x="160" y="77" text-anchor="middle" font-size="9.6" font-weight="800" fill="${SC.ink}">CLIP</text></g>
+   ${sArrow(160, 86, 160, 96, SC.gold)}
+   ${sTag(160, 176, 'کلیپس را جا بزن و ID را بخوان', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'FLASH', 'sc-part', 11)}
+   ${sTrace('M60 118 H112')}${sFlow('M60 118 H112', 1)}
+   ${sTag(160, 60, 'CLK · MOSI · MISO · CS', SC.soft, 10)}
+   ${sTag(160, 176, 'پیوستگی را تا پایه‌ی میکرو بزن', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'FLASH', 'sc-part', 11)}
+   ${sWave(60, 146, 200, 8, 4, SC.blue)}
+   ${sTag(160, 176, 'لبه‌های CLK باید تیز باشد', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'FLASH ✓', 'sc-part', 11)}
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'بازنویسی کن یا حافظه را عوض کن', SC.soft, 10)}`
+], ['تغذیه و پایه‌ها', 'اتصال برنامه‌ریز', 'خطوط SPI', 'نویز کلاک', 'بازنویسی']);
+
+// ۲۷. پورت دیباگ
+const scJtag = () => scSVG('JTAG/SWD: تغذیه‌ی هدف، خطوط SWD، خط ریست، قفل خواندن و سرعت', [
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'MCU', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '3.30 V', 'sc-meter', 13)}
+   ${sGround(250, 118)}
+   ${sTag(160, 176, 'تغذیه‌ی هدف و زمین مشترک', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'MCU', 'sc-part', 11)}
+   ${sPin(112, 108, 'l', 'SWDIO')}${sPin(208, 108, 'r', 'SWCLK')}
+   ${sTag(160, 176, 'خطوط SWD را تا پایه‌ی میکرو بزن', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'MCU', 'sc-part', 11)}
+   ${sPin(160, 92, 'u', 'NRST')}
+   ${sTick(250, 64, 9)}
+   ${sTag(160, 176, 'NRST در حالت عادی باید بالا باشد', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'MCU', 'sc-part', 11)}
+   <g class="sc-gate"><rect x="128" y="108" width="64" height="22" rx="6" fill="${SC.bad}" opacity=".85"/>
+   <text x="160" y="123" text-anchor="middle" font-size="9.4" font-weight="800" fill="#fff">RDP LOCK</text></g>
+   ${sTag(160, 176, 'قفل خواندن را با Unlock بردار', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'MCU ✓', 'sc-part', 11)}
+   ${sWave(60, 146, 200, 7, 3, SC.ok)}
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'سرعت SWD را پایین بیاور', SC.soft, 10)}`
+], ['تغذیه‌ی هدف', 'خطوط SWD', 'خط ریست', 'قفل خواندن', 'سرعت و تست']);
+
+// ۲۸. LED و نور پس‌زمینه
+const scLedStrip = () => scSVG('LED و نور پس‌زمینه: تست دیود، ولتاژ درایور، مقاومت سری، فرمان و تعویض', [
+  `${sBoard()}
+   <circle cx="160" cy="112" r="18" fill="#3d4a63" stroke="${SC.edge}" stroke-width="2.4"/>
+   ${sProbe(96, 66, 150, 100)}${sProbe(224, 66, 170, 100)}
+   ${sMeter(96, 30, 128, 'OL', 'sc-meter', 13, '#c0392b')}
+   ${sTag(160, 176, 'حالت دیود: اگر OL شد LED سوخته', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(120, 96, 80, 46, 'DRV', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '18.4 V', 'sc-meter', 13)}
+   ${sTag(160, 176, 'خروجی درایور باید در محدوده باشد', SC.soft, 9.8)}`,
+  `${sBoard()}
+   <g class="sc-part"><rect x="104" y="112" width="112" height="26" rx="5" fill="#3d4a63" stroke="${SC.edge}" stroke-width="2.2"/>
+   <text x="160" y="129" text-anchor="middle" font-size="9.4" font-weight="800" fill="${SC.ink}">R47</text></g>
+   ${sCross(240, 100, 10)}
+   ${sTag(160, 176, 'مقاومت سری باز شده است', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(120, 96, 80, 46, 'DRV', 'sc-part', 11)}
+   ${sPin(120, 118, 'l', 'EN')}${sPin(200, 118, 'r', 'PWM')}
+   ${sTag(160, 176, 'فرمان روشن‌کردن از میکرو می‌آید؟', SC.soft, 9.8)}`,
+  `${sBoard()}
+   <circle class="sc-lamp" cx="160" cy="112" r="18" fill="${SC.gold}"/>
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'با جریان محدود تست کن', SC.soft, 10)}`
+], ['تست LED', 'ولتاژ درایور', 'مقاومت سری', 'فرمان EN/PWM', 'تعویض و تست']);
+
+// ۲۹. پمپ و فن
+const scPump = () => scSVG('پمپ و فن: تست موتور، ولتاژ خروجی، ماسفت سوئیچ، دیود محافظ و فرمان PWM', [
+  `${sBoard()}
+   <g class="sc-part"><circle cx="160" cy="116" r="26" fill="#2b3448" stroke="${SC.edge}" stroke-width="2.4"/>
+   <path class="sc-coil" d="M160 96 v40 M140 116 h40" stroke="${SC.soft}" stroke-width="2.4" stroke-linecap="round"/></g>
+   ${sTag(160, 176, 'موتور را جدا و مستقیم تغذیه کن', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(120, 96, 80, 46, 'DRV', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '0.0 V', 'sc-meter', 13, '#c0392b')}
+   ${sTag(160, 176, 'ولتاژ دو سر موتور صفر است', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'Q3', 'sc-part', 11)}
+   ${sPin(112, 108, 'l', 'G')}${sPin(208, 108, 'r', 'D')}
+   ${sCross(250, 88, 10)}
+   ${sTag(160, 176, 'ماسفت را تست کن: D-S نباید وصل باشد', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'Q3', 'sc-part', 11)}
+   <g class="sc-gate"><path d="M212 118 l14 -14 M212 104 l14 14" stroke="${SC.bad}" stroke-width="2.8" stroke-linecap="round"/></g>
+   ${sTag(160, 176, 'دیود فلای‌بک را هم تست کن', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'Q3', 'sc-part', 11)}
+   ${sWave(60, 146, 200, 7, 4, SC.blue)}
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'فرمان PWM باید پالس داشته باشد', SC.soft, 10)}`
+], ['تست موتور', 'ولتاژ خروجی', 'ماسفت سوئیچ', 'دیود محافظ', 'فرمان PWM']);
+
+// ۳۰. ماسفت سوخته و ریل اتصال‌کوتاه
+const scMosfet = () => scSVG('ماسفت سوخته: اندازه‌گیری ریل، تقسیم مسیر، تست ماسفت، برداشتن قطعه و تعویض', [
+  `${sBoard()}
+   ${sChip(112, 96, 96, 48, 'RAIL', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '0.01 Ω', 'sc-meter', 13, '#c0392b')}
+   ${sCross(250, 88, 10)}
+   ${sTag(160, 176, 'بوق ممتد = اتصال‌کوتاه ریل', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(60, 96, 76, 44, 'C', 'sc-part', 10.5)}
+   ${sChip(160, 96, 76, 44, 'Q', 'sc-part', 10.5)}
+   ${sTrace('M60 142 H244')}
+   ${sTag(160, 176, 'قطعه‌ها را یکی‌یکی جدا کن', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'Q3', 'sc-part', 11)}
+   ${sPin(112, 108, 'l', 'G')}${sPin(208, 108, 'r', 'D')}${sPin(160, 92, 'u', 'S')}
+   ${sTag(160, 176, 'D-S باید باز و گیت جدا باشد', SC.soft, 10)}`,
+  `${sBoard()}
+   <g class="sc-lift"><g class="sc-part"><rect x="112" y="92" width="96" height="52" rx="10" fill="#2b3448" stroke="${SC.edge}" stroke-width="2.4"/>
+   <text x="160" y="122" text-anchor="middle" font-size="11" font-weight="800" fill="${SC.ink}">Q3</text></g></g>
+   ${sHeat(200, 130, 2, .9)}
+   ${sTag(160, 176, 'با هوای گرم بردار و پد را تمیز کن', SC.soft, 9.8)}`,
+  `${sBoard()}
+   ${sChip(112, 92, 96, 52, 'Q3 ✓', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '0.42 A', 'sc-meter', 13)}
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'با منبع محدود تست کن', SC.soft, 10)}`
+], ['اندازه‌گیری ریل', 'تقسیم مسیر', 'تست ماسفت', 'برداشتن قطعه', 'تعویض و تست']);
+
+// ۳۱. تشخیص نهایی
+const scDecision = () => scSVG('تصمیم نهایی: جمع‌بندی یافته‌ها، هزینه، دسترسی به قطعه، ریسک و تصمیم', [
+  `${sBoard()}
+   ${sChip(60, 96, 76, 44, 'OK', 'sc-part', 10.5)}
+   ${sChip(160, 96, 76, 44, 'BAD', 'sc-part', 10.5)}
+   ${sTick(250, 88, 10)}
+   ${sTag(160, 176, 'فهرست کن چه سالم است و چه باید عوض شود', SC.soft, 9.6)}`,
+  `${sBoard()}
+   ${sChip(112, 96, 96, 48, 'COST', 'sc-part', 11)}
+   ${sMeter(96, 30, 128, '40%', 'sc-meter', 13)}
+   ${sTag(160, 176, 'هزینه‌ی تعمیر را با قیمت دستگاه بسنج', SC.soft, 9.6)}`,
+  `${sBoard()}
+   ${sChip(112, 96, 96, 48, 'PART?', 'sc-part', 11)}
+   ${sQ(250, 88, 10)}
+   ${sTag(160, 176, 'قطعه‌ی جایگزین در بازار هست؟', SC.soft, 10)}`,
+  `${sBoard()}
+   ${sChip(112, 96, 96, 48, 'RISK', 'sc-part', 11)}
+   <g class="sc-ask"><path d="M120 150 q40 -20 80 0" fill="none" stroke="${SC.gold}" stroke-width="2.6" stroke-linecap="round"/></g>
+   ${sTag(160, 176, 'تعمیر بورد آب‌خورده عمر کمتری دارد', SC.soft, 9.6)}`,
+  `${sBoard()}
+   ${sChip(112, 96, 96, 48, 'DECIDE ✓', 'sc-part', 10.5)}
+   ${sTick(250, 84, 10)}
+   ${sTag(160, 176, 'تصمیم نهایی و تست زیر بار واقعی', SC.soft, 9.8)}`
+], ['جمع‌بندی یافته‌ها', 'هزینه‌ی تعمیر', 'دسترسی به قطعه', 'ریسک و کیفیت', 'تصمیم و تست']);
+
 // جدول صحنه‌ها: هر کلید meter در داده‌ی درس‌ها به یکی از این صحنه‌ها می‌رسد
 const SCENES = {
   short: scShort, fuse: scFuse, diode: scDiode, cap: scCap, sw: scSw, reg: scReg, chip: scChip,
   trace: scTrace, solder: scSolder, supply: scSupply, boot: scBoot, order: scOrder,
   usb: scUsb, backlight: scBacklight, charge: scCharge, overheat: scOverheat, osc: scOsc,
-  lcd: scLcd, ethernet: scEthernet, firmware: scFirmware, nopower: scNoPower
+  lcd: scLcd, ethernet: scEthernet, firmware: scFirmware, nopower: scNoPower,
+  coldjoint: scColdJoint, corrosion: scCorrosion, noise: scNoise, switch: scSwitch, spiflash: scSpiFlash,
+  jtag: scJtag, ledstrip: scLedStrip, pump: scPump, mosfet: scMosfet, decision: scDecision
 };
 
 // نام صحنه از روی شناسه‌ی درس (چون meter درس‌های جدید نام صحنه‌ی خودشان را دارد)
 const SCENE_OF_FAULT = {
   'f-no-power': 'nopower', 'f-boot-loop': 'boot', 'f-usb': 'usb', 'f-backlight': 'backlight',
   'f-charge': 'charge', 'f-overheat': 'overheat', 'f-osc': 'osc', 'f-lcd': 'lcd',
-  'f-ethernet': 'ethernet', 'f-firmware': 'firmware'
+  'f-ethernet': 'ethernet', 'f-firmware': 'firmware',
+  'f-cold-joint': 'coldjoint', 'f-water-damage': 'corrosion', 'f-noise': 'noise', 'f-switch': 'switch',
+  'f-spi-flash': 'spiflash', 'f-jtag': 'jtag', 'f-led-dead': 'ledstrip', 'f-pump': 'pump',
+  'f-mosfet-burn': 'mosfet', 'f-decision': 'decision'
 };
 
 // انتخاب صحنه: اول از روی درس، بعد از روی meter، آخر short

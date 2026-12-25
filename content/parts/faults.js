@@ -190,5 +190,7 @@ const FAULTS = [
   })
 ];
 
-module.exports = { FAULTS, FAULTS2: require('./faults2.js').FAULTS2 };
-module.exports.FAULTS_ALL = FAULTS.concat(require('./faults2.js').FAULTS2);
+module.exports = { FAULTS, FAULTS2: require('./faults2.js').FAULTS2, FAULTS3: require('./faults3.js').FAULTS3 };
+module.exports.FAULTS_ALL = FAULTS
+  .concat(require('./faults2.js').FAULTS2)
+  .concat(require('./faults3.js').FAULTS3);

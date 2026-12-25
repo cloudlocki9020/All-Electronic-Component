@@ -55,7 +55,9 @@ const FAULTS = (() => {
   const a = require('./content/parts/faults').FAULTS;
   let b = [];
   try { b = require('./content/parts/faults2').FAULTS2 || []; } catch { b = []; }
-  return [...a, ...b];
+  let c = [];
+  try { c = require('./content/parts/faults3').FAULTS3 || []; } catch { c = []; }
+  return [...a, ...b, ...c];
 })();
 app.get('/api/faults', (_, res) => res.json(FAULTS));
 app.get('/api/faults/:id', (req, res) => {

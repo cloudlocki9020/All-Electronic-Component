@@ -22,7 +22,10 @@ const TRACK_OF_METER = {
 const TRACK_OF_CAT = { r: 'part', k: 'part', l: 'part', d: 'part', t: 'part', u: 'signal', m: 'part', q: 'signal', b: 'signal', f: 'power', y: 'power' };
 
 // درس‌های «رفع عیب بورد» شناسه‌ی f-* مشخص دارند (بر پایه‌ی id، چون meter آن‌ها صحنه‌ی متحرک است نه دسته‌بندی)
-const BOARD_IDS = ['f-no-power', 'f-boot-loop', 'f-usb', 'f-backlight', 'f-charge', 'f-overheat', 'f-osc', 'f-lcd', 'f-ethernet', 'f-firmware'];
+const BOARD_IDS = [
+  'f-no-power', 'f-boot-loop', 'f-usb', 'f-backlight', 'f-charge', 'f-overheat', 'f-osc', 'f-lcd', 'f-ethernet', 'f-firmware',
+  'f-cold-joint', 'f-water-damage', 'f-noise', 'f-switch', 'f-spi-flash', 'f-jtag', 'f-led-dead', 'f-pump', 'f-mosfet-burn', 'f-decision'
+];
 const trackOfFault = f => (f && BOARD_IDS.includes(f.id)) ? 'board' : (TRACK_OF_METER[(f && f.meter) || ''] || 'core');
 const trackOfPart = p => TRACK_OF_CAT[(p && p.cat) || ''] || 'part';
 const trackOf = x => (x && x.meter) ? trackOfFault(x) : trackOfPart(x);

@@ -32,7 +32,8 @@ test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر �
   }));
 });
 test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
-  const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot'];
+  const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
+    'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision'];
   faults.forEach(f => assert.ok(ok.includes(f.meter), `${f.id} → ${f.meter}`));
 });
 
