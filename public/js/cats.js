@@ -26,6 +26,8 @@ const TRACK_OF_METER = {
   water: 'tools', cracked: 'tools', surge: 'tools', padlift: 'tools', tempfix: 'tools', modular: 'tools',
   lcrcap: 'tools', lcrind: 'tools', testtran: 'tools', testunknown: 'tools',
   cmos: 'board', fan: 'board', battery: 'board', cable: 'board', waternew: 'board',
+  // ایمنی و روش‌های تست
+  shock: 'core', testlamp: 'core', hotcold: 'tools', substitute: 'core', benchsafety: 'tools',
 };
 // دسته‌بندی قطعه‌ها (PCAT) به مسیر
 const TRACK_OF_CAT = { r: 'part', k: 'part', l: 'part', d: 'part', t: 'part', u: 'signal', m: 'part', q: 'signal', b: 'signal', f: 'power', y: 'power' };

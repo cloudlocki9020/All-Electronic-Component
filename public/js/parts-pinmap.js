@@ -890,6 +890,29 @@ const SPEC_GROUP_EXTRA = [
   ['SMD Relay 12V Signal', 'sop8', [['1-2','سیم‌پیچ ۱۲ ولت','L'],['3','کنتاکت مشترک','L'],['4-5','نرمال‌باز و نرمال‌بسته','R']]],
   ['Ethernet Transformer 1000Base-T', 'dip24', [['1-8','سمت PHY','L'],['9-16','سمت کابل','L'],['17-24','شیلد / CT','R']]]
 ];
+SPEC_GROUP_EXTRA.push(
+  ['Super I/O Controller', 'qfn48', [['1','VCC','L'],['2','GND','L'],['3','SDA','L'],['4','SCL','L'],['5','TACH','L'],['6','PWM','L'],['7','RX','R'],['8','TX','R']]],
+  ['Motherboard Clock Generator', 'qfn40', [['1','VDD','L'],['2','GND','L'],['3','XTAL_IN','L'],['4','XTAL_OUT','L'],['5','CLKOUT','L'],['6','SDA','R'],['7','SCL','R']]],
+  ['VRM Phase Controller', 'qfn40', [['1','VCC','L'],['2','GND','L'],['3','PWM1','L'],['4','VSEN','L'],['5','ISEN','L'],['6','VID','L'],['7','PGOOD','R'],['8','PWM2','R']]],
+  ['Motherboard Power MOSFET (DrMOS)', 'sop8', [['1','VIN','L'],['2','SW','L'],['3','GND','L'],['4','PWM','L'],['5','VCC','R'],['6','BOOT','R'],['7','SW','R'],['8','GND','R']]],
+  ['Motherboard PWM Fan Driver', 'sop8', [['1','VCC','L'],['2','GND','L'],['3','PWM_IN','L'],['4','PWM_OUT','L'],['5','TACH','R'],['6','FAULT','R']]],
+  ['BIOS SPI Flash (Motherboard)', 'sop8', [['1','CS','L'],['2','DO / MISO','L'],['3','WP','L'],['4','GND','L'],['5','DI / MOSI','R'],['6','CLK','R'],['7','HOLD','R'],['8','VCC','R']]],
+  ['Network Switch PHY', 'qfn48', [['1','VDD','L'],['2','GND','L'],['3','MDI+','L'],['4','MDI-','L'],['5','MDIO','L'],['6','MDC','R'],['7','REFCLK','R']]],
+  ['Gigabit Ethernet Transformer', 'dip16', [['1','TD+','L'],['2','TD-','L'],['3','RD+','L'],['4','RD-','L'],['5','CT','L'],['6','GND','R']]],
+  ['PoE PD Controller', 'qfn16', [['1','VDD','L'],['2','VSS','L'],['3','GATE','L'],['4','CS','L'],['5','CLASS','R'],['6','PG','R']]],
+  ['SFP Optical Transceiver', 'module6', [['1','VCC','L'],['2','GND','L'],['3','TX_DISABLE','L'],['4','SDA','L'],['5','SCL','R'],['6','LOS','R']]],
+  ['Network RJ45 MagJack Connector', 'module6', [['1','TX+','L'],['2','TX-','L'],['3','RX+','L'],['4','RX-','L'],['5','LED1','R'],['6','LED2','R']]],
+  ['Mobile PMIC Power Management IC', 'bga96', [['1','VBAT','L'],['2','GND','L'],['3','SW1','L'],['4','VOUT','L'],['5','LDO1','L'],['6','SDA','R'],['7','SCL','R']]],
+  ['Mobile Charging IC', 'qfn16', [['1','VBUS','L'],['2','VBAT','L'],['3','GND','L'],['4','SDA','L'],['5','SCL','L'],['6','TS','R'],['7','PG','R']]],
+  ['Mobile Display Connector FPC', 'module6', [['1','VCC','L'],['2','GND','L'],['3','DATA+','L'],['4','DATA-','L'],['5','CLK','R'],['6','RESET','R'],['7','BL_EN','R']]],
+  ['Mobile Touch Controller IC', 'qfn32', [['1','VDD','L'],['2','GND','L'],['3','SDA','L'],['4','SCL','L'],['5','INT','L'],['6','RST','L'],['7','X1','R'],['8','X2','R']]],
+  ['Mobile Audio Codec IC', 'qfn32', [['1','VDD','L'],['2','GND','L'],['3','SDA','L'],['4','SCL','L'],['5','MIC+','L'],['6','SPK+','R'],['7','HP_L','R']]],
+  ['Mobile RF Front-End Module', 'lga8', [['1','VCC','L'],['2','GND','L'],['3','ANT','L'],['4','RX1','L'],['5','TX1','L'],['6','CTRL','R']]],
+  ['Mobile Battery Connector BTB', 'module4', [['1','VBAT+','L'],['2','VBAT+','L'],['3','NTC','L'],['4','GND','R']]],
+  ['Mobile SIM Card Slot', 'module6', [['1','VCC','L'],['2','RST','L'],['3','CLK','L'],['4','GND','L'],['5','VPP','R'],['6','I/O','R']]],
+  ['Mobile Camera Connector B2B', 'module6', [['1','VCC','L'],['2','GND','L'],['3','DATA+','L'],['4','DATA-','L'],['5','CLK+','R'],['6','CLK-','R'],['7','RST','R']]],
+  ['Mobile BGA Shield Can', 'module4', [['1','GND','L'],['2','GND','L'],['3','GND','R'],['4','GND','R']]]
+);
 SPEC.push(...SPEC_GROUP_EXTRA);
 const EXTRA_NOTES2 = {
   'SMD Pulse Transformer 10/100': 'ترانس پالس اترنت: سمت PHY، سمت خط و سر وسط و شیلد.',
