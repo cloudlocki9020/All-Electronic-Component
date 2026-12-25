@@ -2354,6 +2354,140 @@ const scTestUnknown = () => scSVG('قطعه‌ی ناشناس: تستر نوع �
    ${ptag(160, 168, 'حالا می‌دانی چه قطعه‌ای است', SC2.ok, { fs: 9 })}`
 ], ['قطعه‌ی ناشناس', 'اتصال به تستر', 'تشخیص نوع', 'خواندن مقدار', 'نتیجه']);
 
+// ---------- صحنه‌ی تازه ۱: باتری CMOS ----------
+const scCmos = () => scSVG('باتری CMOS: ولتاژ باتری، نشتی مدار و تنظیمات بایوس', [
+  // ۱) باتری روی نگهدارنده
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 3)}
+   ${ptag(160, 58, 'CR2032 روی نگهدارنده', SC2.gold, { fs: 10 })}
+   ${arrow(160, 66, 160, 86, SC2.gold, 2.2)}`,
+  // ۲) اندازه‌گیری ولتاژ باتری
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 2)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '2.85 V', mode: 'V' })}
+   ${probe(92, 118, 140, 96, SC2.bad)}${probe(92, 132, 180, 104, '#1a1f2b')}
+   ${ptag(238, 60, 'زیر ۲.۷ ولت = خالی', SC2.bad, { fs: 9.6 })}`,
+  // ۳) مقاومت مدار نگهدارنده
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 2)}
+   ${gnd(230, 150)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '0.6 kΩ', mode: 'Ω' })}
+   ${probe(92, 118, 200, 96, SC2.bad)}${probe(92, 132, 230, 146, '#1a1f2b')}
+   ${ptag(160, 52, 'مقاومت نگهدارنده', SC2.soft, { fs: 9.6 })}`,
+  // ۴) باتری تازه
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 4)}
+   ${tick(238, 74, 10)}
+   ${ptag(160, 52, 'CR2032 نو', SC2.ok, { fs: 10 })}`,
+  // ۵) ثبت تنظیمات بایوس
+  `${consoleBox(30, 30, 260, 100, [['CMOS Checksum Error', '#f5c542'], ['Date: 2026-01-01', '#bcd0f0'], ['Save & Exit ... OK', '#34c97a']])}
+   ${ptag(160, 152, 'تاریخ و ساعت را ثبت کن', SC2.ok, { fs: 9.6 })}`
+], ['باتری روی برد', 'ولتاژ باتری', 'مقاومت نگهدارنده', 'باتری تازه', 'ثبت تنظیمات']);
+
+// ---------- صحنه‌ی تازه ۲: فن و خنک‌کننده ----------
+const scFan = () => scSVG('فن و خنک‌کننده: چرخش، ولتاژ کانکتور، خمیر حرارتی و دما', [
+  // ۱) فن روی برد
+  `${scaBoard()}
+   ${icChip(160, 96, 80, 42, 'CPU', 6)}
+   ${heat(160, 92, 1.1)}
+   ${spin(242, 92, 14)}
+   ${ptag(160, 52, 'فن باید بچرخد', SC2.gold, { fs: 10 })}
+   ${thermo(36, 100, '78°C')}`,
+  // ۲) ولتاژ کانکتور فن
+  `${scaBoard()}
+   ${icChip(160, 96, 80, 42, 'CPU', 6)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '12.0 V', mode: 'V' })}
+   ${probe(92, 118, 210, 84, SC2.bad)}${probe(92, 132, 230, 104, '#1a1f2b')}
+   ${ptag(232, 52, 'ولتاژ فن', SC2.ok, { fs: 9.6 })}`,
+  // ۳) تست مستقیم فن
+  `${scaBoard()}
+   ${spin(160, 100, 22)}
+   ${ptag(160, 52, 'فن به منبع ۱۲ ولت', SC2.soft, { fs: 9.6 })}
+   ${ptag(160, 156, 'چرخید؟ فن سالم است', SC2.ok, { fs: 9.2 })}`,
+  // ۴) خمیر حرارتی خشک
+  `${scaBoard()}
+   ${icChip(160, 96, 80, 42, 'CPU', 6)}
+   ${heat(160, 92, 1.3)}
+   ${crack(120, 92, .8)}
+   ${ptag(160, 52, 'خمیر خشک = گرما نمی‌رود', SC2.bad, { fs: 9.2 })}
+   ${thermo(240, 96, '92°C')}`,
+  // ۵) بعد از تعویض
+  `${scaBoard()}
+   ${icChip(160, 96, 80, 42, 'CPU', 6)}
+   ${spin(242, 92, 14)}
+   ${tick(238, 62, 10)}
+   ${ptag(160, 152, 'دما پایین آمد', SC2.ok, { fs: 9.6 })}`
+], ['فن روی برد', 'ولتاژ کانکتور', 'تست مستقیم فن', 'خمیر حرارتی', 'تست نهایی']);
+
+// ---------- صحنه‌ی تازه ۳: باتری بادکرده ----------
+const scBattery = () => scSVG('باتری: بادکردگی، ولتاژ، جریان شارژ و افت زیر بار', [
+  // ۱) ظاهر باتری
+  `${scaBoard()}
+   <g class="sca-batt-swollen">
+     <rect x="110" y="82" width="100" height="46" rx="10" fill="#2b3550" stroke="#f2635a" stroke-width="2.4"/>
+     <path d="M110 88 q50 -12 100 0" fill="none" stroke="#f2635a" stroke-width="2" stroke-dasharray="4 4"/>
+   </g>
+   ${ptag(160, 52, 'بادکرده؟ فوراً کنار بگذار', SC2.bad, { fs: 9.4 })}`,
+  // ۲) ولتاژ باتری
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 2)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '3.7 V', mode: 'V' })}
+   ${probe(92, 118, 140, 96, SC2.bad)}${probe(92, 132, 180, 104, '#1a1f2b')}
+   ${ptag(238, 60, '۳.۶ تا ۴.۲ ولت', SC2.ok, { fs: 9.6 })}`,
+  // ۳) جریان شارژ
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 3)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '0.85 A', mode: 'A' })}
+   ${probe(92, 118, 140, 96, SC2.bad)}${probe(92, 132, 180, 104, '#1a1f2b')}
+   ${flow('M120 100 H200', 'sca-flow', '#ffe27a')}
+   ${ptag(160, 52, 'جریان شارژ', SC2.gold, { fs: 9.6 })}`,
+  // ۴) افت ولتاژ زیر بار
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 1)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '2.9 V', mode: 'V' })}
+   ${probe(92, 118, 140, 96, SC2.bad)}${probe(92, 132, 180, 104, '#1a1f2b')}
+   ${ptag(238, 60, 'افت زیر بار = باتری تمام', SC2.bad, { fs: 9 })}`,
+  // ۵) تصمیم نهایی
+  `${scaBoard()}
+   ${battery(160, 100, 80, 30, 4)}
+   ${tick(238, 76, 10)}
+   ${ptag(160, 152, 'باتری نو', SC2.ok, { fs: 9.6 })}`
+], ['ظاهر باتری', 'ولتاژ باتری', 'جریان شارژ', 'افت زیر بار', 'تصمیم نهایی']);
+
+// ---------- صحنه‌ی تازه ۴: کابل و شارژر ----------
+const scCable = () => scSVG('کابل و شارژر: ولتاژ بی‌بار، ولتاژ زیر بار و تست پیوستگی', [
+  // ۱) شارژر
+  `${scaBoard()}
+   ${usbc(160, 100, 70, 30)}
+   ${ptag(160, 52, 'ولتاژ شارژر', SC2.gold, { fs: 10 })}
+   ${arrow(160, 66, 160, 86, SC2.gold, 2.2)}`,
+  // ۲) ولتاژ بی‌بار
+  `${scaBoard()}
+   ${usbc(160, 100, 70, 30)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '5.00 V', mode: 'V' })}
+   ${probe(92, 118, 140, 96, SC2.bad)}${probe(92, 132, 180, 104, '#1a1f2b')}
+   ${ptag(238, 60, 'بی‌بار سالم', SC2.ok, { fs: 9.6 })}`,
+  // ۳) زیر بار
+  `${scaBoard()}
+   ${usbc(160, 100, 70, 30)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: '4.30 V', mode: 'V' })}
+   ${probe(92, 118, 140, 96, SC2.bad)}${probe(92, 132, 180, 104, '#1a1f2b')}
+   ${ptag(238, 60, 'زیر بار افت کرد', SC2.bad, { fs: 9.6 })}`,
+  // ۴) تست پیوستگی کابل
+  `${scaBoard()}
+   ${trace('M60 100 H260')}
+   ${crack(160, 96, 1)}
+   ${mm({ x: 8, y: 20, w: 88, h: 120, reading: 'OL', mode: 'beep' })}
+   ${probe(92, 118, 60, 100, SC2.bad)}${probe(92, 132, 260, 100, '#1a1f2b')}
+   ${ptag(160, 52, 'سیم قطع = کابل خراب', SC2.bad, { fs: 9.6 })}`,
+  // ۵) کابل سالم
+  `${scaBoard()}
+   ${trace('M60 100 H260')}
+   ${tick(238, 76, 10)}
+   ${ptag(160, 152, 'با کابل سالم تست کن', SC2.ok, { fs: 9.6 })}`
+], ['شارژر', 'ولتاژ بی‌بار', 'ولتاژ زیر بار', 'تست پیوستگی', 'مقایسه با سالم']);
+
+
 const SCENES = {
   short: scShort, fuse: scFuse, diode: scDiode, cap: scCap, sw: scSw, reg: scReg, chip: scChip,
   trace: scTrace, solder: scSolder, supply: scSupply, boot: scBoot, order: scOrder,
@@ -2366,7 +2500,8 @@ const SCENES = {
   rework: scRework, wick: scWick, prog: scProg,
   injection: scInjection, rosin: scRosin, esr: scEsr, half: scHalf, siginj: scSigInj, curr: scCurr,
   water: scWater, cracked: scCracked, surge: scSurge, padlift: scPadLift, tempfix: scTempFix, modular: scModular,
-  lcrcap: scLcrCap, lcrind: scLcrInd, testtran: scTestTran, testunknown: scTestUnknown
+  lcrcap: scLcrCap, lcrind: scLcrInd, testtran: scTestTran, testunknown: scTestUnknown,
+  cmos: scCmos, fan: scFan, battery: scBattery, cable: scCable
 };
 
 // نام صحنه از روی شناسه‌ی درس (چون meter درس‌های جدید نام صحنه‌ی خودشان را دارد)
@@ -2376,7 +2511,8 @@ const SCENE_OF_FAULT = {
   'f-ethernet': 'ethernet', 'f-firmware': 'firmware',
   'f-cold-joint': 'coldjoint', 'f-water-damage': 'corrosion', 'f-noise': 'noise', 'f-switch': 'switch',
   'f-spi-flash': 'spiflash', 'f-jtag': 'jtag', 'f-led-dead': 'ledstrip', 'f-pump': 'pump',
-  'f-mosfet-burn': 'mosfet', 'f-decision': 'decision'
+  'f-mosfet-burn': 'mosfet', 'f-decision': 'decision',
+  'f-cmos-battery': 'cmos', 'f-fan-heatsink': 'fan', 'f-battery-swollen': 'battery', 'f-adapter-cable': 'cable'
 };
 
 // انتخاب صحنه: اول از روی درس، بعد از روی meter، آخر short

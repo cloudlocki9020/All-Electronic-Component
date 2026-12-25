@@ -13,7 +13,7 @@ section('درس‌های رفع عیب بورد');
 const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
 const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
   'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
-  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown'];
+  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown', 'cmos', 'fan', 'battery', 'cable'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -28,6 +28,7 @@ faults.forEach((f, i) => {
     if (!(q.q && Array.isArray(q.o) && q.o.length >= 2)) return bad(`${w}: سؤال ${k + 1} ناقص`);
     if (!(Number.isInteger(q.r) && q.r >= 0 && q.r < q.o.length)) bad(`${w}: پاسخ سؤال ${k + 1} نامعتبر`);
     if (new Set(q.o).size !== q.o.length) bad(`${w}: گزینه‌ی تکراری در سؤال ${k + 1}`);
+    ok(typeof q.why === 'string' && q.why.trim().length >= 10, `${w}: توضیح پاسخ (why) برای سؤال ${k + 1} نیست`);
   });
 });
 console.log(`  ${faults.length} درس، ${faults.reduce((n, f) => n + f.steps.length, 0)} گام، ${faults.reduce((n, f) => n + f.quiz.length, 0)} سؤال کوتاه`);
@@ -163,6 +164,18 @@ const webDirs = ['content/lessons', 'content/scenarios', 'content/questions', 'p
 webDirs.forEach(d => ok(!fs.existsSync(path.join(root, d)), `باقی‌مانده‌ی آموزش شبکه: ${d}`));
 faults.forEach(f => ok(!banned.test(f.fa + ' ' + f.en + ' ' + f.intro), 'متن شبکه‌ای در درس رفع عیب: ' + f.id));
 // پیش‌نمایش‌های قدیمی هم باید پاک باشند (پوشه‌ی preview در ریشه‌ی پروژه)
+// محتوای قطعه‌ها و درس‌ها هم نباید نام برندهای آموزش شبکه را داشته باشد
+const brandBan = /mikrotik|میکروتیک|cisco|سیسکو|routeros|winbox/i;
+parts.forEach(p => {
+  const t = [p.fa, p.en, p.desc, p.where, ...(p.tags || [])].join(' ');
+  const m = brandBan.exec(t);
+  ok(!m, `قطعه ${p.en} نام برند شبکه دارد: «${m && m[0]}»`);
+});
+faults.forEach(f => {
+  const t = [f.fa, f.en, f.intro, f.tool, ...f.steps.map(s => s.t + ' ' + s.d)].join(' ');
+  const m = brandBan.exec(t);
+  ok(!m, `درس ${f.id} نام برند شبکه دارد: «${m && m[0]}»`);
+});
 const pvDir = path.join(root, 'preview');
 if (fs.existsSync(pvDir)) {
   const pvBan = /mtcna|ccna|ccnp|mtcre|mtcwe|mtcse|mtctce|mtcume|mtcewe|routeros|winbox|mikrotik|میکروتیک|سیسکو/i;

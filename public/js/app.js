@@ -31,7 +31,7 @@ async function homePage(track) {
   app.innerHTML = `<section class="hero">
     <h1>⚡ آکادمی الکترونیک</h1>
     <p class="lead">از قطعه‌شناسی تا رفع عیب بورد: ${list.length} درس گام‌به‌گام با صحنه‌ی متحرک، ${parts.length} قطعه‌ی واقعی با پایه‌ها و دیتاشیت، و آزمون پایانی.</p>
-    <div class="cta"><a class="btn accent" href="#/faults/f-no-power">🧰 رفع عیب بورد را شروع کن</a><a class="btn ghost" href="#/parts">🔩 قطعات الکترونیکی</a><a class="btn ghost" href="#/exam">📝 آزمون</a></div>
+    <div class="cta"><a class="btn accent" href="#/faults/f-no-power">🧰 رفع عیب بورد را شروع کن</a><a class="btn ghost" href="#/parts">🔩 قطعات الکترونیکی</a><a class="btn ghost" href="#/exam">📝 آزمون</a><a class="btn ghost" href="#/bench">🛠️ کارگاه</a></div>
   </section>
 
   <h2>🗺️ مسیر یادگیری</h2>
@@ -42,6 +42,9 @@ async function homePage(track) {
   <div class="labbar"><input id="fq" class="search" type="search" placeholder="جستجوی درس: شارژ، بوت، USB، خازن…" aria-label="جستجوی درس" autocomplete="off">
     <div class="seg" role="group" aria-label="وضعیت">${[['all', 'همه'], ['todo', 'انجام‌نشده'], ['done', 'تمام‌شده']].map(([v, t]) => `<button data-st="${v}">${t}</button>`).join('')}</div></div>
   <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(f => catOf(f).id === c.id).length}</small></button>`).join('')}</div>
+  ${dn.length ? `<div class="continue"><b>ادامه‌ی یادگیری:</b> ${dn.length} از ${list.length} درس را تمام کرده‌ای.
+    <div class="cprog" role="progressbar" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${dn.length}"><i style="width:${Math.round(dn.length / list.length * 100)}%"></i></div>
+    ${(() => { const nxt = list.find(f => !dn.includes(f.id)); return nxt ? `<a class="btn ghost" href="#/faults/${encodeURIComponent(nxt.id)}">درس بعدی: ${esc(nxt.fa)} ←</a>` : '<span class="muted">همه‌ی درس‌ها را خوانده‌ای! 🎉</span>'; })()}</div>` : ''}
   <p class="muted" id="fcount" role="status"></p>
   <div class="mgrid" id="fgrid"></div>
 

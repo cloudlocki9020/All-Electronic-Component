@@ -34,7 +34,7 @@ test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر �
 test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
   const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
     'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
-    'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown'];
+    'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown', 'cmos', 'fan', 'battery', 'cable'];
   faults.forEach(f => assert.ok(ok.includes(f.meter), `${f.id} → ${f.meter}`));
 });
 
@@ -119,4 +119,56 @@ test('parts: هر قطعه دسته‌ی معتبر دارد', () => {
 test('parts: تعداد قطعه‌ها و تنوع دسته‌ها', () => {
   assert.ok(parts.length >= 400, 'تعداد قطعه: ' + parts.length);
   assert.ok(new Set(parts.map(p => p.cat)).size >= 10);
+});
+
+// ---------- نقشه‌ی پایه‌ها ----------
+const pinmap = require(path.join(root, 'public/js/parts-pinmap.js'));
+
+test('pinmap: هر قطعه نقشه‌ی پایه دارد', () => {
+  parts.forEach(p => assert.ok(pinmap.pinMapSVG(p).includes('<svg'), p.en));
+});
+test('pinmap: قطعه‌ی ناشناس SVG خالی می‌دهد', () => {
+  assert.strictEqual(pinmap.pinMapSVG({ en: 'قطعه‌ی ناموجود', fa: 'x' }), '');
+  assert.strictEqual(pinmap.pinMapSVG(null), '');
+});
+test('pinmap: نقشه‌ی قطعه‌ی سه‌پایه هر سه پایه را نشان می‌دهد', () => {
+  const p = parts.find(x => x.en === 'BJT MMBT3904');
+  const svg = pinmap.pinMapSVG(p);
+  assert.ok(svg.includes('B (بیس)') && svg.includes('E (امیتر)') && svg.includes('C (کلکتور)'));
+});
+test('pinmap: برچسب‌های HTML در نقشه فرار داده می‌شوند', () => {
+  const m = pinmap.pinMapOf('BJT MMBT3904');
+  assert.ok(m && m.pins.length === 3);
+  assert.ok(pinmap.pinMapSVG(parts.find(x => x.en === 'BJT MMBT3904')).includes('aria-label='));
+});
+test('pinmap: شماره‌ی پایه‌ی تکراری جز در برچسب‌های عمومی (+) نیست', () => {
+  // بعضی قطعه‌ها دو پایه‌ی هم‌نام دارند (مثلاً دو پایه‌ی «−» یا «~») که طبیعی است؛
+  // اما شماره‌ی عددی نباید تکرار شود.
+  pinmap.PINMAP_LIST.forEach(m => {
+    const nums = m.pins.map(x => x[2]).filter(n => /^\d+$/.test(n));
+    assert.strictEqual(new Set(nums).size, nums.length, `${m.key}: ${nums.join(',')}`);
+  });
+});
+test('pinmap: قطعه‌های چندپایه‌ی گروهی باز شده‌اند', () => {
+  const m = pinmap.pinMapOf('SMD HDMI Connector 19-Pin');
+  assert.ok(m && m.pins.length >= 19, 'HDMI باید حداقل ۱۹ پایه داشته باشد');
+  const r = pinmap.pinMapOf('Relay 5V 10A');
+  assert.ok(r && r.pins.length === 5, 'رله باید ۵ پایه داشته باشد');
+});
+
+// ---------- توضیح پاسخ درس‌ها ----------
+test('درس‌ها: هر سؤال کوتاه توضیح پاسخ (why) دارد', () => {
+  faults.forEach(f => f.quiz.forEach((q, i) => {
+    assert.ok(typeof q.why === 'string' && q.why.trim().length >= 10, `${f.id} سؤال ${i + 1}`);
+  }));
+});
+test('درس‌ها: توضیح پاسخ به سؤال دیگری نچسبیده است', () => {
+  const seen = new Map();
+  faults.forEach(f => f.quiz.forEach((q, i) => {
+    const k = f.id + '|' + i;
+    assert.ok(!seen.has(k), 'کلید تکراری ' + k);
+    seen.set(k, q.why);
+  }));
+  const all = [...seen.values()];
+  assert.ok(new Set(all).size >= all.length * 0.9, 'توضیح‌های بیش از حد تکراری');
 });
