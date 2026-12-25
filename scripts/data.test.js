@@ -1,129 +1,89 @@
-// تست‌های واحد داده‌های پروژه — node --test scripts/
+// تست‌های واحد داده‌های آکادمی الکترونیک — node --test scripts/
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs'), path = require('path'), Module = require('module');
+const fs = require('fs'), path = require('path');
 
 const root = path.join(__dirname, '..');
-const { sameCmd, cmdToks, stepOk, starsOf } = require(path.join(root, 'public/js/cmd.js'));
 
 // بارگذاری cats.js (توابع خالص، بدون DOM)
 const catsSrc = fs.readFileSync(path.join(root, 'public/js/cats.js'), 'utf8');
-const { trackOf, catOfLesson, catOfMission, filterMissions, palFilter, norm, squash } =
-  new Function(catsSrc + ';return { trackOf, catOfLesson, catOfMission, filterMissions, palFilter, norm, squash };')();
+const { TRACKS, CATS, trackOfFault, catOfFault, filterFaults, palFilter, norm, squash } =
+  new Function(catsSrc + ';return { TRACKS, CATS, trackOfFault, catOfFault, filterFaults, palFilter, norm, squash };')();
 
-// درس‌ها (بدون اتصال به MongoDB)
-const origLoad = Module._load;
-Module._load = function (req, ...a) { return /models[\\/]Lesson$/.test(req) ? { bulkWrite() {} } : origLoad.call(this, req, ...a); };
-const lessons = require(path.join(root, 'seed.js')).all;
-Module._load = origLoad;
+const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
+const parts = fs.readdirSync(path.join(root, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require(path.join(root, 'content/parts', f)));
 
-const scenarios = fs.readdirSync(path.join(root, 'content/scenarios')).filter(f => /^scenarios\d*\.js$/.test(f)).sort().flatMap(f => require(path.join(root, 'content/scenarios', f)));
-const questions = require(path.join(root, 'content/questions/questions.js')).filter(Boolean);
-
-test('sameCmd: ترتیب پارامترها مهم نیست', () => {
-  assert.ok(sameCmd('ip firewall filter add chain=input action=accept', 'ip firewall filter add action=accept chain=input'));
-});
-test('sameCmd: مسیر دستور باید یکی باشد', () => {
-  assert.ok(!sameCmd('ip firewall nat add chain=srcnat action=masquerade', 'ip firewall filter add chain=srcnat action=masquerade'));
-});
-test('sameCmd: پارامتر جاافتاده رد می‌شود', () => {
-  assert.ok(!sameCmd('ip firewall filter add chain=input', 'ip firewall filter add chain=input action=accept'));
-});
-test('sameCmd: اسلش ابتدایی و فاصله‌ی اضافه', () => {
-  assert.ok(sameCmd('/ip firewall filter print', 'ip firewall filter print'));
-  assert.ok(sameCmd('  interface   wireless  set   wlan1  wps-mode=disabled ', 'interface wireless set wlan1 wps-mode=disabled'));
-});
-test('cmdToks: مقدار داخل کوتیشن شکسته نمی‌شود', () => {
-  assert.deepStrictEqual(cmdToks('/system backup save name="my backup"'), ['system', 'backup', 'save', 'name="my backup"']);
-});
-test('stepOk: دستور درست، اشتباه رایج، و دستور بی‌ربط', () => {
-  const step = { expect: '^interface wireless set .*wps-mode=disabled$', hint: 'interface wireless set wlan1 wps-mode=disabled', wrong: [{ re: 'wps-mode=enabled', msg: 'خاموش کن' }] };
-  assert.ok(stepOk(step, 'interface wireless set wlan1 wps-mode=disabled').ok);
-  assert.ok(!stepOk(step, 'interface wireless set wlan1 wps-mode=enabled').ok);
-  assert.ok(!stepOk(step, 'interface wireless print').ok);
-});
-test('starsOf: صفر اشتباه ۳ ستاره', () => {
-  assert.strictEqual(starsOf(0), 3); assert.strictEqual(starsOf(3), 2); assert.strictEqual(starsOf(4), 1);
-});
-
-test('trackOf: هر درس دقیقاً در یک مسیر', () => {
-  lessons.forEach(l => {
-    const t = trackOf(l);
-    assert.ok(['core', 'adv', 'mtcre', 'ccna', 'mtcwe', 'mtcse', 'mtctce', 'mtcume', 'mtcewe', 'ccnp', 'attack'].includes(t), `${l.slug} → ${t}`);
+test('درس‌های رفع عیب: شناسه یکتا و ساختار کامل', () => {
+  const s = new Set();
+  faults.forEach(f => {
+    assert.ok(/^f-[a-z0-9-]+$/.test(f.id), f.id);
+    assert.ok(!s.has(f.id), 'شناسه تکراری ' + f.id); s.add(f.id);
+    assert.ok(f.fa && f.en && f.intro && f.tool, f.id);
+    assert.ok(Array.isArray(f.steps) && f.steps.length >= 3, f.id + ': گام کم');
+    f.steps.forEach((x, i) => assert.ok(x.t && x.d, `${f.id} گام ${i + 1}`));
+    assert.ok(Array.isArray(f.quiz) && f.quiz.length, f.id + ': آزمون کوتاه ندارد');
   });
 });
-test('trackOf: درس‌های تازه‌ی MTCNA در مسیر core', () => {
-  ['mtcna-packet-flow', 'mtcna-device-mode', 'mtcna-ro-mon'].forEach(s => {
-    const l = lessons.find(x => x.slug === s);
-    assert.ok(l && trackOf(l) === 'core', s);
-  });
+test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر است', () => {
+  faults.forEach(f => f.quiz.forEach((q, i) => {
+    assert.ok(Array.isArray(q.o) && q.o.length >= 2, `${f.id} سؤال ${i + 1}`);
+    assert.ok(Number.isInteger(q.r) && q.r >= 0 && q.r < q.o.length, `${f.id} سؤال ${i + 1} پاسخ`);
+    assert.strictEqual(new Set(q.o).size, q.o.length, `${f.id} سؤال ${i + 1}: گزینه‌ی تکراری`);
+  }));
 });
-test('catOfLesson: هر درس دسته دارد', () => {
-  lessons.forEach(l => assert.ok(catOfLesson(l.slug), `${l.slug} بدون دسته`));
+test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
+  const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot'];
+  faults.forEach(f => assert.ok(ok.includes(f.meter), `${f.id} → ${f.meter}`));
 });
 
-test('filterMissions: نیم‌فاصله و فاصله هر دو جواب می‌دهند', () => {
-  const list = scenarios.map(s => ({ slug: s.slug, title: s.title, story: s.story }));
-  const a = filterMissions(list, { q: 'امن‌سازی', st: 'all', cat: 'all' }, {}, () => null).length;
-  const b = filterMissions(list, { q: 'امن سازی', st: 'all', cat: 'all' }, {}, () => null).length;
-  assert.ok(a > 0, 'جستجوی «امن‌سازی» نتیجه دارد');
+test('trackOfFault: هر درس دقیقاً یک مسیر', () => {
+  const ids = TRACKS.map(t => t.id);
+  faults.forEach(f => assert.ok(ids.includes(trackOfFault(f)), `${f.id} → ${trackOfFault(f)}`));
+});
+test('trackOfFault: درس تغذیه در مسیر power', () => {
+  const f = faults.find(x => x.id === 'f-reg');
+  assert.ok(f && trackOfFault(f) === 'power', 'f-reg باید در مسیر power باشد');
+});
+test('catOfFault: هر درس دسته دارد', () => {
+  faults.forEach(f => assert.ok(CATS.some(c => c.id === catOfFault(f).id), `${f.id} بدون دسته`));
+});
+
+test('filterFaults: نیم‌فاصله و فاصله هر دو جواب می‌دهند', () => {
+  const a = filterFaults(faults, { q: 'آی‌سی', st: 'all', cat: 'all' }, [], catOfFault).length;
+  const b = filterFaults(faults, { q: 'آی سی', st: 'all', cat: 'all' }, [], catOfFault).length;
+  assert.ok(a > 0, 'جستجوی «آی‌سی» نتیجه دارد');
   assert.strictEqual(a, b, 'دو املای نیم‌فاصله یک نتیجه می‌دهند');
 });
-test('filterMissions: فیلتر وضعیت', () => {
-  const list = scenarios.slice(0, 5).map(s => ({ slug: s.slug, title: s.title, story: s.story }));
-  const stars = { [list[0].slug]: 3 };
-  const todo = filterMissions(list, { q: '', st: 'todo', cat: 'all' }, stars, () => null);
+test('filterFaults: فیلتر وضعیت', () => {
+  const list = faults.slice(0, 5);
+  const done = [list[0].id];
+  const todo = filterFaults(list, { q: '', st: 'todo', cat: 'all' }, done, catOfFault);
+  const dn = filterFaults(list, { q: '', st: 'done', cat: 'all' }, done, catOfFault);
   assert.strictEqual(todo.length, list.length - 1);
-  assert.ok(!todo.some(m => m.slug === list[0].slug));
+  assert.ok(!todo.some(f => f.id === list[0].id));
+  assert.deepStrictEqual(dn.map(f => f.id), [list[0].id]);
+});
+test('filterFaults: فیلتر دسته و مسیر', () => {
+  const c = CATS[0];
+  const byCat = filterFaults(faults, { q: '', st: 'all', cat: c.id, track: 'all' }, [], catOfFault);
+  assert.ok(byCat.every(f => catOfFault(f).id === c.id));
+  const t = TRACKS.find(x => x.id !== 'core');
+  const byTrack = filterFaults(faults, { q: '', st: 'all', cat: 'all', track: t.id }, [], catOfFault);
+  assert.ok(byTrack.every(f => trackOfFault(f) === t.id));
 });
 test('palFilter: عنوان بالاتر از توضیح می‌نشیند', () => {
-  const items = [{ t: 'OSPF مقدماتی', sub: 'درس', x: '' }, { t: 'BGP', sub: 'درس', x: 'شبیه OSPF است' }];
-  const r = palFilter(items, 'ospf');
-  assert.strictEqual(r[0].t, 'OSPF مقدماتی');
+  const items = [{ t: 'بوت نمی‌شود', sub: 'درس', x: '' }, { t: 'خازن', sub: 'درس', x: 'شبیه بوت است' }];
+  const r = palFilter(items, 'بوت');
+  assert.strictEqual(r[0].t, 'بوت نمی‌شود');
 });
 
 test('نرمال‌سازی فارسی', () => {
-  assert.strictEqual(norm('وایرگارد'), 'وایرگارد');
-  assert.strictEqual(squash('امن سازی'), 'امنسازی');
-});
-
-test('هر ماموریت دست‌کم یک مرحله و expect دارد', () => {
-  scenarios.forEach(s => {
-    assert.ok(Array.isArray(s.steps) && s.steps.length, s.slug);
-    s.steps.forEach((st, i) => assert.ok(typeof st.expect === 'string' && st.expect, `${s.slug} مرحله ${i + 1}`));
-  });
-});
-test('راهنمای هر مرحله با expect خودش می‌خواند', () => {
-  scenarios.forEach(s => s.steps.forEach((st, i) => {
-    assert.ok(stepOk(st, st.hint.trim().replace(/\s+/g, ' ')).ok, `${s.slug} مرحله ${i + 1}`);
-  }));
-});
-test('ماموریت‌های سیسکو prompt دارند', () => {
-  scenarios.filter(s => s.vendor === 'cisco').forEach(s => {
-    assert.ok(s.prompt, `${s.slug} prompt پیش‌فرض ندارد`);
-    s.steps.forEach((st, i) => assert.ok(st.prompt, `${s.slug} مرحله ${i + 1} prompt ندارد`));
-  });
-});
-
-test('سؤال‌ها: پاسخ درست در بازه و بدون تکرار', () => {
-  const seen = new Set();
-  questions.forEach((q, i) => {
-    assert.ok(Array.isArray(q.options) && q.options.length >= 2, `سؤال ${i}`);
-    assert.ok(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length, `سؤال ${i} پاسخ`);
-    const k = q.q.replace(/\s+/g, '');
-    assert.ok(!seen.has(k), `تکراری: ${q.q}`);
-    seen.add(k);
-  });
-});
-
-test('درس‌ها: slug یکتا و quiz دارد', () => {
-  const s = new Set();
-  lessons.forEach(l => { assert.ok(!s.has(l.slug), `slug تکراری ${l.slug}`); s.add(l.slug); assert.ok((l.quiz || []).length, l.slug); });
+  assert.strictEqual(norm('بوت'), 'بوت');
+  assert.strictEqual(squash('رفع عیب'), 'رفععیب');
 });
 
 // ---------- قطعات الکترونیکی ----------
 const { searchParts, relatedParts, norm: pnorm, tight } = require(path.join(root, 'public/js/parts-core.js'));
-const parts = fs.readdirSync(path.join(root, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require(path.join(root, 'content/parts', f)));
 
 test('parts: جستجوی فارسی و لاتین', () => {
   assert.ok(searchParts(parts, 'مقاومت').length > 3);
@@ -131,7 +91,7 @@ test('parts: جستجوی فارسی و لاتین', () => {
   assert.ok(searchParts(parts, 'خازن').some(p => p.cat === 'k'));
 });
 test('parts: نویسه‌های فارسی یکسان‌سازی می‌شوند', () => {
-  assert.strictEqual(pnorm('ميكروتيك'), pnorm('میکروتیک'));
+  assert.strictEqual(pnorm('ميكروتيك'), pnorm('میکروتیک'));   // ي عربی و ی فارسی یکی می‌شوند
   assert.strictEqual(tight('4.7 k'), '47k');
 });
 test('parts: جستجوی بی‌نتیجه خالی برمی‌گرداند', () => {
@@ -149,4 +109,12 @@ test('parts: جایگزین‌ها به قطعه‌ی واقعی اشاره می
 test('parts: relatedParts جایگزین‌ها را برمی‌گرداند', () => {
   const p = parts.find(x => x.alt.length);
   assert.deepStrictEqual(relatedParts(parts, p).alts, p.alt);
+});
+test('parts: هر قطعه دسته‌ی معتبر دارد', () => {
+  const cats = ['r', 'k', 'l', 'd', 't', 'u', 'm', 'q', 'b', 'f', 'y'];
+  parts.forEach(p => assert.ok(cats.includes(p.cat), p.en + ' → ' + p.cat));
+});
+test('parts: تعداد قطعه‌ها و تنوع دسته‌ها', () => {
+  assert.ok(parts.length >= 400, 'تعداد قطعه: ' + parts.length);
+  assert.ok(new Set(parts.map(p => p.cat)).size >= 10);
 });

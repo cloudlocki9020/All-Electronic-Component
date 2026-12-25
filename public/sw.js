@@ -1,6 +1,6 @@
 // سرویس‌ورکر: درس‌ها و صفحه‌ها بعد از اولین بازدید بدون اینترنت هم باز می‌شوند
-const V = 'mk-v75';
-const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/cmd.js', '/js/lab.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/sandbox.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/faults.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const V = 'mk-v153';
+const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/scenes.js', '/js/faults.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(STATIC)).then(() => self.skipWaiting()));
@@ -12,15 +12,15 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;
   if (url.pathname.startsWith('/api/')) {
-    // فقط فهرست درس‌ها و ماموریت‌ها برای حالت آفلاین ذخیره می‌شود؛ حساب کاربر و آزمون هرگز
-    if (/^\/api\/(lessons|scenarios)/.test(url.pathname)) {
+    // فقط فهرست قطعه‌ها و درس‌های رفع عیب برای حالت آفلاین ذخیره می‌شود؛ حساب کاربر و آزمون هرگز
+    if (/^\/api\/(parts|faults)/.test(url.pathname)) {
       e.respondWith(fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; }).catch(() => caches.match(req)));   // پاسخ خطا هرگز ذخیره نمی‌شود
     }
     return;
   }
-  e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); } return r; })
-      .catch(() => hit || caches.match('/index.html'));
-    return hit || net;
-  }));
+  // اول شبکه، بعد کش: تا نسخه‌ی تازه‌ی کد همیشه برسد و کاربر روی فایل کهنه‌ی کش نماند
+  e.respondWith(fetch(req).then(r => {
+    if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); }
+    return r;
+  }).catch(() => caches.match(req).then(hit => hit || caches.match('/index.html'))));
 });

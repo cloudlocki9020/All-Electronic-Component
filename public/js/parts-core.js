@@ -1,16 +1,16 @@
 // منطق مشترک قطعات الکترونیکی — بدون DOM؛ هم در مرورگر و هم در Node (سرور و تست) استفاده می‌شود
 const PN = { k: 'خازن', r: 'مقاومت', u: 'آی‌سی / میکرو', f: 'فیوز', l: 'سلف / چوک', q: 'کریستال / نوسان‌ساز', d: 'دیود', m: 'ماژول / کانکتور', t: 'ترانزیستور / MOSFET', b: 'مبدل / ترانس', y: 'کویل / رله' };
-const norm = s => String(s == null ? '' : s).toLowerCase().replace(/[ًٌٍَُِّْٰ]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+const pnorm = s => String(s == null ? '' : s).toLowerCase().replace(/[ًٌٍَُِّْٰ]/g, '').replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
 // یکسان‌سازی نویسه‌های لاتین برای جستجو: «4.7k» و «4k7» یکی شوند
-const tight = s => norm(s).replace(/[\s\-_/]/g, '').replace(/(\d)\.(\d)/g, '$1$2');
+const tight = s => pnorm(s).replace(/[\s\-_/]/g, '').replace(/(\d)\.(\d)/g, '$1$2');
 
 // جستجوی قطعه: نام، نام فارسی، کد، توضیح، جایگزین‌ها و دسته
 function searchParts(list, q) {
-  const t = norm(q);
+  const t = pnorm(q);
   if (!t) return list.slice();
   const terms = t.split(' ').filter(Boolean), tt = tight(t);
   return list.map(p => {
-    const hay = norm([p.fa, p.en, p.code, p.desc, p.tags.join(' '), p.alt.map(a => a.fa + ' ' + a.en).join(' '), PN[p.cat] || ''].join(' '));
+    const hay = pnorm([p.fa, p.en, p.code, p.desc, p.tags.join(' '), p.alt.map(a => a.fa + ' ' + a.en).join(' '), PN[p.cat] || ''].join(' '));
     const hayT = tight(hay);
     let sc = 0;
     for (const w of terms) {
@@ -18,9 +18,9 @@ function searchParts(list, q) {
       sc += hay.startsWith(w) ? 6 : 2;
     }
     if (sc >= 0 && tt && hayT.includes(tt)) sc += 5;
-    if (sc >= 0 && norm(p.en) === t) sc += 20;
-    if (sc >= 0 && norm(p.fa) === t) sc += 20;
-    if (sc >= 0 && p.tags.some(x => norm(x) === t)) sc += 10;
+    if (sc >= 0 && pnorm(p.en) === t) sc += 20;
+    if (sc >= 0 && pnorm(p.fa) === t) sc += 20;
+    if (sc >= 0 && p.tags.some(x => pnorm(x) === t)) sc += 10;
     return sc < 0 ? null : { p, sc };
   }).filter(Boolean).sort((a, b) => b.sc - a.sc || a.p.en.localeCompare(b.p.en)).map(x => x.p);
 }
@@ -37,4 +37,4 @@ function relatedParts(list, p) {
 const partCount = list => list.length;
 const partsByCat = (list, cat) => list.filter(p => p.cat === cat);
 
-if (typeof module !== 'undefined' && module.exports) module.exports = { PN, norm, tight, searchParts, partTitle, partPin, relatedParts, partCount, partsByCat };
+if (typeof module !== 'undefined' && module.exports) module.exports = { PN, norm: pnorm, tight, searchParts, partTitle, partPin, relatedParts, partCount, partsByCat };

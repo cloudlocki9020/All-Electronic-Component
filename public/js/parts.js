@@ -12,14 +12,15 @@ const PCAT = [
   { id: 'm', t: 'ماژول / کانکتور', icon: '🔗' },
   { id: 'q', t: 'کریستال', icon: '⏱️' },
   { id: 'b', t: 'ترانس / مگجک', icon: '🧲' },
-  { id: 'f', t: 'فیوز', icon: '🛡️' }
+  { id: 'f', t: 'فیوز', icon: '🛡️' },
+  { id: 'y', t: 'رله / کویل', icon: '🔔' }
 ];
 const PBOARDS = [
   { id: 'all', t: 'همه‌ی بردها', icon: '🌍' },
   { id: 'موبایل', t: 'موبایل', icon: '📱' },
   { id: 'کامپیوتر', t: 'کامپیوتر', icon: '🖥️' },
-  { id: 'میکروتیک', t: 'میکروتیک', icon: '📡' },
-  { id: 'سیسکو', t: 'سیسکو', icon: '🌐' },
+  { id: 'شبکه', t: 'شبکه', icon: '📡' },
+  
   { id: 'کانورتر', t: 'کانورتر / تغذیه', icon: '⚡' }
 ];
 const PARTS = { list: null, loading: null, F: { q: '', cat: 'all', board: 'all' } };
@@ -29,6 +30,7 @@ async function partsLoad() {
   if (!PARTS.loading) {
     PARTS.loading = fetch('/api/parts').then(r => r.ok ? r.json() : []).then(a => {
       PARTS.list = Array.isArray(a) ? a : [];
+      PARTS.loading = null;
       return PARTS.list;
     }).catch(() => { PARTS.loading = null; return []; });
   }
@@ -60,11 +62,11 @@ async function partsPage() {
   app.innerHTML = skeleton(6);
   const list = await partsLoad();
   if (!list.length) return (app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty">فهرست قطعات بارگذاری نشد. اتصال اینترنت یا سرور را بررسی کنید.</div>');
-  document.title = 'قطعات الکترونیکی · آکادمی میکروتیک';
+  setTitle('قطعات الکترونیکی');
   const F = PARTS.F;
   app.innerHTML = `<h1>🔩 قطعات الکترونیکی</h1>
-  <p class="lead">${list.length} قطعه‌ی واقعی از بردهای موبایل، کامپیوتر، میکروتیک، سیسکو و کانورترها؛ با آموزش متحرک، پایه‌ها، جایگزین‌ها و دیتاشیت.</p>
-  <div class="pbar"><input id="pq" class="search" type="search" placeholder="نام قطعه، کد روی برد یا کاربرد… (مثلاً 0603، AMS1117، خازن)" aria-label="جستجوی قطعه" autocomplete="off" value="${esc(F.q)}">
+  <p class="lead">${list.length} قطعه‌ی واقعی از بردهای موبایل، کامپیوتر، بردهای شبکه و کانورترها؛ با آموزش متحرک، پایه‌ها، جایگزین‌ها و دیتاشیت.</p>
+  <div class="pbar"><input id="pq" class="search" type="search" placeholder="نام قطعه، کد روی برد یا کاربرد…" aria-label="جستجوی قطعه" autocomplete="off" value="${esc(F.q)}">
   <button class="copy" id="prnd" title="یک قطعه‌ی تصادفی">🎲 تصادفی</button></div>
   <div class="chipbar" role="group" aria-label="دسته‌بندی">${PCAT.map(c => `<button class="cchip" data-pc="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(p => p.cat === c.id).length}</small></button>`).join('')}</div>
   <div class="chipbar pb2" role="group" aria-label="نوع برد">${PBOARDS.map(b => `<button class="cchip" data-pb="${b.id}">${b.icon} ${esc(b.t)}</button>`).join('')}</div>
@@ -80,20 +82,26 @@ async function partsPage() {
     app.querySelectorAll('[data-pc]').forEach(b => b.classList.toggle('on', b.dataset.pc === F.cat));
     app.querySelectorAll('[data-pb]').forEach(b => b.classList.toggle('on', b.dataset.pb === F.board));
     cnt.textContent = q ? `${out.length} قطعه برای «${q}»` : (out.length === list.length ? '' : `${out.length} قطعه`);
-    grid.innerHTML = out.length ? out.map(p => `<a class="pcard" href="#/parts/${encodeURIComponent(p.en)}">
+    const shown = window.__pSliced ? out.slice(0, 40) : out;
+    grid.innerHTML = out.length ? shown.map(p => `<a class="pcard" href="#/parts/${encodeURIComponent(p.en)}">
       <span class="part-art">${partArt(p)}</span>
       <span class="pbody"><b>${esc(p.fa)}</b><small dir="ltr">${esc(p.en)}</small>
       <em>${partsCatIcon(p.cat)} ${esc(partsCatName(p.cat))} · ${esc(p.pack)}</em>
-      <span class="pchips">${p.board.slice(0, 3).map(b => `<i>${esc(b)}</i>`).join('')}</span></span>
+      <span class="pchips">${[...new Set(p.board)].slice(0, 3).map(b => `<i>${esc(b)}</i>`).join('')}</span></span>
       <span class="pgo">›</span></a>`).join('')
+      + (window.__pSliced && out.length > shown.length
+        ? `<button class="copy pmore" id="pmore" type="button">نمایش همه‌ی ${out.length} قطعه</button>` : '')
       : `<div class="empty">چیزی با این فیلترها پیدا نشد. <button class="copy" id="preset">پاک کردن فیلترها</button></div>`;
+    const mo = document.getElementById('pmore');
+    if (mo) mo.onclick = () => { window.__pSliced = false; draw(); };
     const rs = document.getElementById('preset');
-    if (rs) rs.onclick = () => { F.q = ''; F.cat = 'all'; F.board = 'all'; document.getElementById('pq').value = ''; draw(); };
+    if (rs) rs.onclick = () => { F.q = ''; F.cat = 'all'; F.board = 'all'; window.__pSliced = true; document.getElementById('pq').value = ''; draw(); };
   };
-  document.getElementById('pq').oninput = e => { F.q = e.target.value; draw(); };
+  window.__pSliced = true;
+  document.getElementById('pq').oninput = e => { F.q = e.target.value; window.__pSliced = true; draw(); };
   document.getElementById('prnd').onclick = () => { const p = list[Math.floor(Math.random() * list.length)]; location.hash = '#/parts/' + encodeURIComponent(p.en); };
-  app.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { F.cat = b.dataset.pc; draw(); });
-  app.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { F.board = b.dataset.pb; draw(); });
+  app.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { F.cat = b.dataset.pc; window.__pSliced = true; draw(); });
+  app.querySelectorAll('[data-pb]').forEach(b => b.onclick = () => { F.board = b.dataset.pb; window.__pSliced = true; draw(); });
   draw();
 }
 
@@ -135,6 +143,28 @@ function faultFor(p) {
 }
 
 
+// نگاشت قطعه → درس «رفع عیب بورد» (درس‌های faults2.js) بر اساس دسته و کلمه‌های کلیدی
+const BOARD_RULES = [
+  { id: 'f-no-power', re: /Regulator|AMS1117|LM1117|LM78|LM79|LM317|LM2576|Buck|Boost|LDO|Converter|DC-DC|Adapter|Power Supply|Charger|PoE|Fuse|Polyfuse|PTC|Inlet|Barrel|Terminal Block/i, cat: ['u', 'm', 'f', 'b'] },
+  { id: 'f-charge', re: /Charg|Battery|Fuel Gauge|Li-ion|LiPo|Power Bank|18650|TP4056|BQ25|IP23|IP53/i, cat: ['u', 'm', 'f'] },
+  { id: 'f-usb', re: /USB|Type-C|Type-A|Micro|CH340|CP2102|FT232|USBLC6|ESD|TVS/i, cat: ['m', 'u', 'd'] },
+  { id: 'f-ethernet', re: /Ethernet|RJ45|MagJack|PHY|KSZ|RTL8|SFP|PoE|Transformer|Magnetics|Common Mode/i, cat: ['b', 'u', 'm'] },
+  { id: 'f-backlight', re: /Display|OLED|TFT|LCD|Backlight|Touch|FPC|ILI9|SSD1306|ST7735|NV3030/i, cat: ['u', 'm'] },
+  { id: 'f-osc', re: /Crystal|Oscillator|TCXO|RTC|Clock|32\.768|MHz/i, cat: ['q', 'u'] },
+  { id: 'f-boot-loop', re: /Flash|NAND|eMMC|UFS|EEPROM|BIOS|SoC|MCU|ATmega|ESP32|ESP8266|STM32|PMIC|DRAM|SDRAM/i, cat: ['u'] },
+  { id: 'f-overheat', re: /MOSFET|DrMOS|VRM|Load Switch|Power Stage|Power Inductor|Choke|Resistor 2512|Sense Resistor/i, cat: ['t', 'u', 'l', 'r'] },
+  { id: 'f-firmware', re: /Programmer|SPI Programmer|BIOS Chip|Flash/i, cat: ['m', 'u'] },
+  { id: 'f-lcd', re: /Display Driver|Segment|LCD|Display/i, cat: ['u'] }
+];
+function boardFaultFor(p) {
+  const hay = [p.en, p.fa, p.code, p.pack, p.sym, (p.tags || []).join(' '), p.desc].join(' ');
+  for (const r of BOARD_RULES) {
+    if (r.cat.length && r.cat.indexOf(p.cat) < 0) continue;
+    if (r.re.test(hay)) return r.id;
+  }
+  return null;
+}
+
 // بریدن متن در مرز کلمه (برای گزینه‌های آزمون)
 function cut(t, n) {
   const s = String(t || '').replace(/\s+/g, ' ').trim();
@@ -158,9 +188,9 @@ async function partPage(key) {
     <div class="pbig">${partArt(p)}</div>
     <div><h1>${esc(p.fa)}</h1>
       <p class="pen" dir="ltr">${esc(p.en)}</p>
-      <div class="pchips big">${p.board.map(b => `<i>${esc(b)}</i>`).join('')}</div>
+      <div class="pchips big">${[...new Set(p.board)].map(b => `<i>${esc(b)}</i>`).join('')}</div>
       <p class="lead">${esc(p.desc)}</p>
-      <div class="pbtns"><button class="btn" id="pds">⬇️ دیتاشیت (${ds})</button><button class="btn ghost" id="pquiz">🎓 آزمون کوچک</button><a class="btn ghost" id="pfault" href="#/faults/${faultFor(p)}">🛠️ عیب‌یابی این قطعه</a></div>
+      <div class="pbtns"><button class="btn" id="pds">⬇️ دیتاشیت (${ds})</button><button class="btn ghost" id="pquiz">🎓 آزمون کوچک</button><a class="btn ghost" id="pfault" href="#/faults/${faultFor(p)}">🛠️ عیب‌یابی این قطعه</a>${boardFaultFor(p) ? `<a class="btn accent" id="pboard" href="#/faults/${boardFaultFor(p)}">🧰 رفع عیب برد</a>` : ''}</div>
     </div>
   </div>
   <div class="pgrid2">
@@ -237,7 +267,7 @@ function partDatasheet(p, ds) {
     '  https://www.google.com/search?q=' + q,
     '  https://octopart.com/search?q=' + encodeURIComponent(p.en),
     '  https://www.alldatasheet.com/view.jsp?Searchword=' + encodeURIComponent(p.en),
-    '', '— آکادمی میکروتیک · بخش قطعات الکترونیکی —'
+    '', '— آکادمی الکترونیک · بخش قطعات الکترونیکی —'
   ].join('\n');
   const blob = new Blob(['\ufeff' + body], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');

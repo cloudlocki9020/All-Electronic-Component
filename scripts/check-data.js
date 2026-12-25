@@ -1,147 +1,42 @@
 // بررسی یکپارچگی داده‌ها و فایل‌ها، بدون نیاز به MongoDB:  npm run check
-const fs = require('fs'), path = require('path'), Module = require('module'), { spawnSync } = require('child_process');
+// آکادمی الکترونیک: قطعه‌های الکترونیکی + درس‌های رفع عیب بورد
+const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..');
 let errors = 0, checks = 0;
 const bad = m => { errors++; console.log('  ✗', m); };
 const ok = (c, m) => { checks++; if (!c) bad(m); };
 const section = t => console.log('\n' + t);
 
-// seed.js مدل Mongoose را می‌خواهد؛ برای این بررسی یک نمونه‌ی ساختگی می‌دهیم
-const origLoad = Module._load;
-Module._load = function (req, ...a) { return /models[\\/]Lesson$/.test(req) ? { bulkWrite() {} } : origLoad.call(this, req, ...a); };
-const lessons = require(path.join(root, 'seed.js')).all;
-Module._load = origLoad;
-
 const load = (dir, re) => fs.readdirSync(dir).filter(f => re.test(f)).sort().flatMap(f => require(path.join(dir, f)));
-const scenarios = load(path.join(root, 'content/scenarios'), /^scenarios\d*\.js$/), questions = require(path.join(root, 'content/questions/questions.js')); // questions.js همه‌ی فایل‌های questionsN را در خود جمع می‌کند
 
-// تطابق مستقل از ترتیب، همان تابع lab.js
-const { sameCmd, cmdToks } = require(path.join(root, 'public/js/cmd.js'));
-
-section('سؤال‌ها');
-ok(Object.keys(questions).length === questions.length, 'آرایه‌ی سؤال‌ها خانه‌ی خالی دارد');
-// questions.js خانه‌های خالی را خودکار حذف می‌کند، پس هر فایل را جداگانه می‌سنجیم تا ویرگول اضافه دیده شود
-fs.readdirSync(path.join(root, 'content/questions')).filter(f => /^questions\d+\.js$/.test(f)).forEach(f => { const a = require(path.join(root, 'content/questions', f)); ok(Object.keys(a).length === a.length, `${f}: آرایه خانه‌ی خالی دارد (ویرگول اضافه)`); });
-const qs = questions.filter(Boolean);
-ok(new Set(qs.map(q => q.q)).size === qs.length, 'سؤال تکراری وجود دارد');
-qs.forEach((q, i) => {
-  if (!(q.topic && q.q && Array.isArray(q.options) && q.options.length >= 2)) return bad(`سؤال ${i}: ساختار ناقص`);
-  if (new Set(q.options).size !== q.options.length) bad(`سؤال ${i}: گزینه‌ی تکراری`);
-  if (!(Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length)) bad(`سؤال ${i}: پاسخ نامعتبر`);
-});
-console.log(`  ${qs.length} سؤال (${qs.filter(q => q.track === 'adv').length} پیشرفته)`);
-
-section('درس‌ها');
-const lslugs = lessons.map(l => l.slug);
-ok(new Set(lslugs).size === lslugs.length, 'اسلاگ درس تکراری است');
-const RESERVED = ['lab', 'login', 'board', 'exam', 'admin', 'profile', 'cert', 'about'];
-lessons.forEach(l => {
-  if (RESERVED.includes(l.slug)) bad(`${l.slug}: اسلاگ رزرو شده است`);
-  const ids = l.scene.nodes.map(n => n.id); ok(new Set(ids).size === ids.length, `${l.slug}: شناسه‌ی دستگاه تکراری`);
-  l.scene.links.forEach(k => k.forEach(i => ids.includes(i) || bad(`${l.slug}: سیم به دستگاه ناموجود ${i}`)));
-  l.steps.forEach((s, i) => (s.hop || []).forEach(h => ids.includes(h) || bad(`${l.slug} مرحله ${i + 1}: hop ناموجود ${h}`)));
-  (l.quiz || []).forEach(q => q.answer < q.options.length || bad(`${l.slug}: پاسخ آزمون کوتاه نامعتبر`));
-});
-console.log(`  ${lessons.length} درس`);
-
-section('تصحیح آزمون کوتاه (lib/quiz.js)');
-const quizLib = require(path.join(root, 'lib/quiz.js'));
-const slots = [0, 0, 0, 0];
-lessons.forEach(l => {
-  const before = JSON.stringify(l), pub = quizLib.stripQuiz(l);
-  ok(JSON.stringify(l) === before, `${l.slug}: stripQuiz داده‌ی اصلی را تغییر داد`);
-  ok((pub.quiz || []).every(q => !('answer' in q) && !('why' in q)), `${l.slug}: پاسخ در نسخه‌ی عمومی درس باقی مانده`);
-  (l.quiz || []).forEach((q, qi) => {
-    const shown = pub.quiz[qi].options;
-    ok(JSON.stringify([...shown].sort()) === JSON.stringify([...q.options].sort()), `${l.slug} سؤال ${qi}: گزینه‌های نمایشی با اصلی یکی نیست`);
-    const correctShown = [...shown.keys()].filter(oi => quizLib.checkAnswer(l.quiz, qi, oi, l.slug).ok);
-    if (correctShown.length !== 1 || shown[correctShown[0]] !== q.options[q.answer]) bad(`${l.slug} سؤال ${qi}: دقیقاً یک گزینه‌ی نمایشی باید درست باشد و آن باید متن پاسخ اصلی باشد`);
-    else slots[correctShown[0]]++;
+section('درس‌های رفع عیب بورد');
+const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
+const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot'];
+ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
+ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
+faults.forEach((f, i) => {
+  const w = 'درس ' + (f.id || i);
+  if (!/^f-[a-z0-9-]+$/.test(f.id || '')) return bad(w + ': شناسه باید با f- شروع شود');
+  if (!(f.fa && f.en && f.intro && f.tool)) bad(w + ': فیلد اصلی خالی');
+  if (!METERS.includes(f.meter)) bad(w + ': صحنه‌ی نامعتبر ' + f.meter);
+  if (!Array.isArray(f.steps) || f.steps.length < 3) return bad(w + ': حداقل ۳ گام لازم است');
+  f.steps.forEach((s, k) => { if (!(s.t && s.d)) bad(`${w}: گام ${k + 1} عنوان یا توضیح ندارد`); });
+  if (!Array.isArray(f.quiz) || !f.quiz.length) return bad(w + ': آزمون کوتاه ندارد');
+  f.quiz.forEach((q, k) => {
+    if (!(q.q && Array.isArray(q.o) && q.o.length >= 2)) return bad(`${w}: سؤال ${k + 1} ناقص`);
+    if (!(Number.isInteger(q.r) && q.r >= 0 && q.r < q.o.length)) bad(`${w}: پاسخ سؤال ${k + 1} نامعتبر`);
+    if (new Set(q.o).size !== q.o.length) bad(`${w}: گزینه‌ی تکراری در سؤال ${k + 1}`);
   });
 });
-ok(quizLib.checkAnswer([{ answer: 0, options: ['a', 'b'] }], 'x', 0, 's') === null && quizLib.checkAnswer([], 0, 0, 's') === null, 'ورودی نامعتبر باید null بدهد');
-console.log(`  جای پاسخ درست در آزمون‌های کوتاه: ${slots.slice(0, 3).join(' / ')}`);
-
-section('ماموریت‌ها');
-const sslugs = scenarios.map(s => s.slug);
-ok(new Set(sslugs).size === sslugs.length, 'اسلاگ ماموریت تکراری است');
-let steps = 0;
-scenarios.forEach(sc => {
-  const ids = sc.nodes.map(n => n.id), L = new Set(sc.links.map(l => l.join('|')));
-  ok(new Set(ids).size === ids.length, `${sc.slug}: شناسه‌ی دستگاه تکراری`);
-  sc.links.forEach(l => l.forEach(i => ids.includes(i) || bad(`${sc.slug}: سیم به دستگاه ناموجود ${i}`)));
-  [...(sc.bad || []), ...(sc.threat || []), ...(sc.labels || []).map(x => x.link), ...(sc.start.links || [])].forEach(l => L.has(l.join('|')) || bad(`${sc.slug}: سیم تعریف‌نشده ${l}`));
-  (sc.start.nodes || []).forEach(i => ids.includes(i) || bad(`${sc.slug}: start دستگاه ناموجود ${i}`));
-  sc.steps.forEach((t, i) => {
-    steps++; const w = `${sc.slug} مرحله ${i + 1}`;
-    let re; try { re = new RegExp(t.expect, 'i'); (t.wrong || []).forEach(x => new RegExp(x.re, 'i')); } catch (e) { return bad(`${w}: regex نامعتبر`); }
-    if (!(re.test(t.hint) || sameCmd(t.hint, t.hint))) bad(`${w}: راهنما با الگوی خودش جور نیست`);
-    if (!re.test(t.hint)) bad(`${w}: الگوی expect دستور راهنما را نمی‌پذیرد`);
-    (t.wrong || []).forEach(x => new RegExp(x.re, 'i').test(t.hint) && bad(`${w}: پیام خطا روی دستور درست فعال می‌شود`));
-    [...(t.win.nodes || []), ...((t.win.off || {}).nodes || [])].forEach(n => ids.includes(n) || bad(`${w}: win دستگاه ناموجود ${n}`));
-    [...(t.win.links || []), ...((t.win.off || {}).links || [])].forEach(l => L.has(l.join('|')) || bad(`${w}: win سیم ناموجود ${l}`));
-  });
-});
-console.log(`  ${scenarios.length} ماموریت، ${steps} مرحله`);
-
-section('کیفیت تشخیص دستور ماموریت‌ها');
-// پارامترهایی که ذاتاً اختیاری یا آزاد هستند و لازم نیست expect آن‌ها را اجباری کند
-const OPTIONAL = new Set(['comment', 'disabled', 'passthrough', 'count', 'log-prefix', 'timeout', 'interval', 'allow-remote-requests', 'use-peer-dns', 'add-default-route', 'mode', 'service-name', 'default-profile', 'tcp-flags', 'file', 'name', 'password', 'user', 'public-key', 'ipsec-secret', 'wpa2-pre-shared-key', 'remote-address', 'local-address', 'profile', 'ssid', 'security-profile', 'new-routing-mark', 'new-packet-mark', 'packet-mark', 'priority', 'limit-at', 'max-limit', 'limit-uptime', 'start-time', 'on-event', 'lease-time', 'remote-port', 'listen-port', 'topics', 'vlan-filtering', 'trusted', 'edge', 'pvid', 'dhcp-snooping', 'arp', 'master-interface', 'default-forwarding', 'ranges', 'router-id', 'area-id', 'instance', 'authentication-types', 'servers', 'dst-host', 'valid-server', 'mac-address', 'address-pool', 'numbers', 'add-arp', 'kind', 'pcq-classifier', 'queue', 'target', 'parent', 'list', 'version', 'contact', 'location', 'subject', 'body', 'endpoint-address', 'to-ports']);
-scenarios.forEach(sc => sc.steps.forEach((st, i) => {
-  const w = `${sc.slug} مرحله ${i + 1}`, t = cmdToks(st.hint);
-  let p = 0; while (p < t.length && !t[p].includes('=')) p++;
-  const path = t.slice(0, p), params = t.slice(p), re = new RegExp(st.expect, 'i');
-  // ۱) ترتیب پارامترها نباید اهمیت داشته باشد
-  const rev = '/' + path.concat(params.slice().reverse()).join(' ');
-  const wrongOnRev = (st.wrong || []).find(x => new RegExp(x.re, 'i').test(rev));
-  if (wrongOnRev) bad(`${w}: با پارامترهای برعکس‌شده، پیام خطا روی دستور درست فعال می‌شود (${wrongOnRev.re})`);
-  if (!(re.test(rev) || sameCmd(rev, st.hint))) bad(`${w}: دستور راهنما با پارامترهای برعکس‌شده پذیرفته نمی‌شود`);
-  // پارامتر اختیاری اضافه (comment) نباید یک دستور درست را رد کند
-  const withComment = st.hint + ' comment=x';
-  const wc = sc.vendor === 'cisco' ? null : (st.wrong || []).find(x => new RegExp(x.re, 'i').test(withComment));   // comment=x مخصوص RouterOS است
-  if (wc) bad(`${w}: افزودن comment=x به دستور درست باعث فعال شدن پیام خطا می‌شود (${wc.re})`);
-  // ۲) هر پارامتر ضروری باید اجباری باشد (وگرنه دستور ناقص درست حساب می‌شود و پیام خطا هرگز نشان داده نمی‌شود)
-  params.forEach((tok, k) => {
-    const eq = tok.indexOf('='), key = eq < 0 ? tok : tok.slice(0, eq), val = eq < 0 ? null : tok.slice(eq + 1);
-    if (OPTIONAL.has(key) || tok.endsWith(']') || (key === 'dst-address' && val === '0.0.0.0/0') || (key === 'action' && val === 'accept')) return;
-    const without = '/' + path.concat(params.filter((_, j) => j !== k)).join(' ');
-    if (re.test(without)) bad(`${w}: پارامتر ضروری «${key}» در expect اجباری نیست (دستور بدون آن هم درست پذیرفته می‌شود)`);
-  });
-}));
-
-section('پیوند درس ↔ ماموریت و سرفصل‌ها');
-const app = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
-const labFor = eval('({' + app.match(/const LAB_FOR = \{([\s\S]*?)\};/)[1] + '})');
-Object.entries(labFor).forEach(([l, ms]) => { lslugs.includes(l) || bad(`LAB_FOR: درس ناموجود ${l}`); ms.forEach(m => sslugs.includes(m) || bad(`LAB_FOR: ماموریت ناموجود ${m}`)); });
-const covered = new Set(Object.values(labFor).flat());
-sslugs.filter(s => !covered.has(s)).forEach(s => bad(`ماموریت ${s} از هیچ درسی لینک نمی‌شود`));
-const aboutSrc = fs.readFileSync(path.join(root, 'public/js/about.js'), 'utf8').split('async function aboutPage')[0];
-const syl = eval('(()=>{' + aboutSrc + ';return SYLLABUS})()');
-syl.forEach(m => m.items.forEach(i => { (i.l || []).forEach(s => lslugs.includes(s) || bad(`سرفصل «${i.n}»: درس ناموجود ${s}`)); (i.m || []).forEach(s => sslugs.includes(s) || bad(`سرفصل «${i.n}»: ماموریت ناموجود ${s}`)); }));
-
-section('دسته‌بندی رابط کاربری (cats.js)');
-const ui = eval('(()=>{' + fs.readFileSync(path.join(root, 'public/js/cats.js'), 'utf8') + ';return { CATS, catOfMission, filterMissions, palFilter, norm, TRACKS, TRACK_SLUGS, trackOf }})()');
-const catCount = {};
-ui.CATS.forEach(cat => cat.lessons.forEach(s => { catCount[s] = (catCount[s] || 0) + 1; if (!lslugs.includes(s)) bad(`cats.js: درس ناموجود ${s} در دسته‌ی «${cat.t}»`); }));
-lslugs.forEach(s => ok(catCount[s] === 1, `درس ${s} باید دقیقاً در یک دسته‌ی cats.js باشد (الان ${catCount[s] || 0})`));
-scenarios.forEach(m => ok(!!ui.catOfMission(m, labFor), `ماموریت ${m.slug} دسته‌ی رابط کاربری ندارد`));
-Object.values(ui.TRACK_SLUGS).flat().forEach(s => ok(lslugs.includes(s), `TRACK_SLUGS: درس ناموجود ${s}`));
-lessons.forEach(l => ok(ui.TRACKS.some(t => t.id === ui.trackOf(l)), `${l.slug}: مسیر نامعتبر`));
-const TRACK_IDS = ui.TRACKS.map(t => t.id).filter(t => t !== 'core');
-qs.forEach((q, i) => { if (q.track !== undefined) ok(TRACK_IDS.includes(q.track), `سؤال ${i}: track نامعتبر «${q.track}»`); });
-scenarios.filter(sc => sc.vendor === 'cisco').forEach(sc => {
-  ok(typeof sc.prompt === 'string' && sc.prompt, `${sc.slug}: ماموریت Cisco باید prompt پیش‌فرض داشته باشد`);
-  sc.steps.forEach((t, i) => ok(typeof t.prompt === 'string' && t.prompt, `${sc.slug} مرحله ${i + 1}: prompt (حالت IOS) لازم است`));
-});
-
+console.log(`  ${faults.length} درس، ${faults.reduce((n, f) => n + f.steps.length, 0)} گام، ${faults.reduce((n, f) => n + f.quiz.length, 0)} سؤال کوتاه`);
 
 section('قطعات الکترونیکی');
-const parts = fs.readdirSync(path.join(root, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require(path.join(root, 'content/parts', f)));
+const parts = load(path.join(root, 'content/parts'), /^parts\d+\.js$/);
 ok(parts.length >= 200, 'تعداد قطعات کم است: ' + parts.length);
 ok(new Set(parts.map(p => p.en)).size === parts.length, 'کد قطعه تکراری است');
 ok(new Set(parts.map(p => p.fa)).size === parts.length, 'نام فارسی قطعه تکراری است');
-const PCATS = ['r', 'k', 'l', 'd', 't', 'u', 'm', 'q', 'b', 'f'];
-const PBOARDS = ['موبایل', 'کامپیوتر', 'میکروتیک', 'سیسکو', 'کانورتر', 'همه'];
+const PCATS = ['r', 'k', 'l', 'd', 't', 'u', 'm', 'q', 'b', 'f', 'y'];
+const PBOARDS = ['موبایل', 'کامپیوتر', 'شبکه', 'کانورتر', 'همه'];
 parts.forEach((p, i) => {
   const w = 'قطعه ' + (p.en || i);
   if (!(p.en && p.fa && p.desc && p.where)) return bad(w + ': فیلد اصلی خالی');
@@ -153,13 +48,44 @@ parts.forEach((p, i) => {
   p.board.forEach(b => PBOARDS.includes(b) || bad(w + ': نام برد نامعتبر ' + b));
   p.alt.forEach(a => { if (!(a.en && a.fa)) bad(w + ': جایگزین ناقص'); });
 });
-const { searchParts, relatedParts, partTitle, PN } = require(path.join(root, 'public/js/parts-core.js'));
+const { searchParts, relatedParts, PN } = require(path.join(root, 'public/js/parts-core.js'));
 ok(searchParts(parts, '0603').length > 0, 'جستجوی 0603 نتیجه ندارد');
 ok(searchParts(parts, 'مقاومت').length > 0, 'جستجوی فارسی نتیجه ندارد');
 ok(searchParts(parts, 'AMS1117').some(p => /AMS1117/i.test(p.en)), 'جستجوی کد قطعه کار نمی‌کند');
 ok(searchParts(parts, 'zzzz-ناموجود').length === 0, 'جستجوی بی‌معنی باید خالی باشد');
 ok(relatedParts(parts, parts[0]).alts === parts[0].alt, 'relatedParts خروجی درست نمی‌دهد');
 console.log('  ' + parts.length + ' قطعه در ' + new Set(parts.map(p => p.cat)).size + ' دسته');
+
+section('دسته‌بندی و مسیرهای رابط کاربری (cats.js)');
+const ui = eval('(()=>{' + fs.readFileSync(path.join(root, 'public/js/cats.js'), 'utf8') +
+  ';return { CATS, TRACKS, catOfFault, trackOfFault, filterFaults, palFilter, norm, squash }})()');
+const fids = faults.map(f => f.id);
+faults.forEach(f => {
+  ok(ui.CATS.some(c => c.id === ui.catOfFault(f).id), `${f.id}: دسته‌ی رابط کاربری ندارد`);
+  ok(ui.TRACKS.some(t => t.id === ui.trackOfFault(f)), `${f.id}: مسیر یادگیری نامعتبر`);
+});
+ok(new Set(ui.CATS.map(c => c.id)).size === ui.CATS.length, 'شناسه‌ی دسته‌ی cats.js تکراری است');
+ok(new Set(ui.TRACKS.map(t => t.id)).size === ui.TRACKS.length, 'شناسه‌ی مسیر cats.js تکراری است');
+// هر مسیر باید دست‌کم یک درس داشته باشد، وگرنه چیپ خالی در خانه می‌ماند
+ui.TRACKS.forEach(t => ok(faults.some(f => ui.trackOfFault(f) === t.id), `مسیر «${t.t}» هیچ درسی ندارد`));
+ok(ui.TRACKS.some(t => t.id === 'core'), 'مسیر core لازم است (آزمون و پنل مدیریت به آن تکیه دارند)');
+ok(ui.filterFaults(faults, { q: '', st: 'all', cat: 'all', track: 'all' }, [], ui.catOfFault).length === faults.length, 'فیلتر خالی باید همه‌ی درس‌ها را برگرداند');
+ok(ui.filterFaults(faults, { q: 'خازن', st: 'all', cat: 'all', track: 'all' }, [], ui.catOfFault).length > 0, 'جستجوی «خازن» نتیجه ندارد');
+ok(ui.filterFaults(faults, { q: 'zzzzz', st: 'all', cat: 'all', track: 'all' }, [], ui.catOfFault).length === 0, 'جستجوی بی‌معنی باید خالی باشد');
+ok(ui.filterFaults(faults, { q: '', st: 'done', cat: 'all', track: 'all' }, [fids[0]], ui.catOfFault).length === 1, 'فیلتر «تمام‌شده» کار نمی‌کند');
+ok(ui.palFilter(faults.map(f => ({ t: f.fa, sub: 'درس رفع عیب', href: '#/faults/' + f.id, x: f.en })), 'بوت', 10).length > 0, 'palFilter نتیجه ندارد');
+ok(ui.squash('الف ب') === 'الفب', 'squash فاصله را حذف نمی‌کند');
+console.log(`  ${ui.CATS.length} دسته، ${ui.TRACKS.length} مسیر`);
+
+section('سرفصل‌ها (about.js)');
+const aboutSrc = fs.readFileSync(path.join(root, 'public/js/about.js'), 'utf8').split('async function aboutPage')[0];
+const syl = eval('(()=>{' + aboutSrc + ';return SYLLABUS})()');
+syl.forEach(m => m.items.forEach(i => {
+  if (!['full', 'part', 'none'].includes(i.s)) bad(`سرفصل «${i.n}»: وضعیت نامعتبر ${i.s}`);
+  (i.l || []).forEach(s => fids.includes(s) || bad(`سرفصل «${i.n}»: درس ناموجود ${s}`));
+}));
+ok(syl.length >= 4, 'سرفصل‌ها خیلی کم است');
+console.log(`  ${syl.length} بخش، ${syl.reduce((n, m) => n + m.items.length, 0)} موضوع`);
 
 section('فایل‌های استاتیک و PWA');
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
@@ -169,8 +95,85 @@ const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
 [...html.matchAll(/<script src="([^"]+)"/g)].forEach(m => sw.includes('/' + m[1]) || bad(`اسکریپت ${m[1]} در فهرست sw.js نیست (آفلاین کار نمی‌کند)`));
 try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8')); } catch { bad('manifest.json نامعتبر است'); }
 
+section('صحنه‌های متحرک (js/scenes.js)');
+const scSrc = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
+const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
+const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]);
+ok(sceneFns.length >= 20, `تعداد صحنه‌ها کم است: ${sceneFns.length}`);
+// هر صحنه با scSVG ساخته می‌شود: SVG کامل با viewBox ۳۲۰×۲۰۰ و aria-label و scDefs
+sceneFns.forEach(n => {
+  const body = scSrc.split('const ' + n + ' =')[1].split('\n\n')[0];
+  ok(/scSVG\(/.test(body), `صحنه‌ی ${n} با scSVG ساخته نمی‌شود`);
+  ok(/viewBox="0 0 320 200"/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]), 'قالب scSVG viewBox 320x200 ندارد');
+  ok(/role="img"/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]) && /aria-label/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]), 'قالب scSVG aria-label ندارد');
+  ok(/scDefs\(\)/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]), 'قالب scSVG گرادیان‌ها/فیلترهای مشترک را ندارد');
+  // هر صحنه باید ۵ فریم (یکی برای هر گام) داشته باشد
+  const fr = (body.match(/^\s{2}`/gm) || []).length + (body.match(/`\s*,?\s*$/gm) || []).length;
+  ok(fr >= 5, `صحنه‌ی ${n} پنج فریم ندارد (${fr})`);
+});
+// هر درس باید صحنه‌ی موجود داشته باشد (از نگاشت SCENE_OF_FAULT یا از meter)
+const sceneKeys = [...scSrc.split('const SCENES = {')[1].split('};')[0].matchAll(/([a-z]+): sc[A-Z]/g)].map(m => m[1]);
+const fmap = {};
+[...scSrc.split('SCENE_OF_FAULT = {')[1].split('}')[0].matchAll(/'([a-z-]+)': '([a-z]+)'/g)].forEach(m => { fmap[m[1]] = m[2]; });
+faults.forEach(f => {
+  const key = fmap[f.id] || f.meter;
+  ok(sceneKeys.includes(key), `درس «${f.id}» صحنه‌ی موجود ندارد (کلید=${key})`);
+});
+// هم‌زمان‌شدن صحنه با گام درس: هر صحنه ۵ فریم دارد (data-step) و fltStepScene
+// فریم گام جاری را روشن و بقیه را محو می‌کند؛ هر درس هم باید ۵ گام داشته باشد.
+const fmap2 = {};
+[...scSrc.split('SCENE_OF_FAULT = {')[1].split('}')[0].matchAll(/'([a-z-]+)': '([a-z]+)'/g)].forEach(m => { fmap2[m[1]] = m[2]; });
+faults.forEach(f => {
+  ok(f.steps.length === 5, `درس «${f.id}» ${f.steps.length} گام دارد ولی صحنه ۵ فریم دارد`);
+  ok(/fltStepScene/.test(fs.readFileSync(path.join(root, 'public/js/faults.js'), 'utf8')), 'faults.js تابع fltStepScene را صدا نمی‌زند');
+  ok(/function fltStepScene/.test(scSrc), 'scenes.js تابع fltStepScene را ندارد');
+});
+ok(/sc-fr/.test(scCss) && /\.sc-fr\.sc-off/.test(scCss) && /\.sc-fr\.sc-on/.test(scCss), 'استایل فریم‌های صحنه (sc-fr/sc-on/sc-off) در CSS نیست');
+ok(/sc-cap-i/.test(scCss), 'استایل برچسب گام (sc-cap-i) در CSS نیست');
+ok(/sc-off/.test(scCss) && /sc-on/.test(scCss), 'کلاس‌های روشن/کم‌رنگ شدن صحنه در CSS نیست');
+// نوار پیشرفت داخل صحنه: در همه‌ی صحنه‌ها هست، تابع به‌روزرسانی‌اش وجود دارد و faults.js صدایش می‌زند
+const svgBars = (scSrc.match(/scBar\(\)/g) || []).length;
+ok(/scBar\(\)/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]), 'قالب scSVG نوار پیشرفت (scBar) را ندارد');
+ok(svgBars >= 1, 'تابع scBar در صحنه‌ها استفاده نشده');
+ok(/function fltStepBar/.test(scSrc), 'تابع fltStepBar در scenes.js نیست');
+ok(/fltStepBar\(/.test(fs.readFileSync(path.join(root, 'public/js/faults.js'), 'utf8')), 'faults.js نوار پیشرفت صحنه را به‌روز نمی‌کند');
+['sc-pbar', 'sc-pbg', 'sc-pfill', 'sc-pdots', 'sc-pdot', 'sc-ppct'].forEach(c => ok(scCss.includes('.' + c), 'استایل نوار پیشرفت در CSS نیست: ' + c));
+
+// هر کلاس sc-* که در صحنه‌ها استفاده می‌شود باید در CSS انیمیشن یا استایل داشته باشد
+const usedCls = [...new Set([...scSrc.matchAll(/class="([^"]+)"/g)].flatMap(m => m[1].split(/\s+/)).filter(c => c.startsWith('sc-')))];
+const missing = usedCls.filter(c => !scCss.includes('.' + c));
+ok(!missing.length, `کلاس صحنه بدون استایل: ${missing.join(', ')}`);
+// هر صحنه باید حداقل یک عنصر متحرک (کلاس sc-) داشته باشد
+sceneFns.forEach(n => {
+  const body = scSrc.split('const ' + n + ' =')[1].split('\n\n')[0];
+  ok(/sc-[a-z]/.test(body), `صحنه‌ی ${n} هیچ عنصر متحرکی ندارد`);
+});
+// کاهش حرکت برای کاربران حساس رعایت شده باشد
+ok(/prefers-reduced-motion/.test(scCss) && /prefers-reduced-motion/.test(scCss.split('صحنه‌های متحرک خطایابی')[1] || ''), 'قاعده‌ی prefers-reduced-motion برای صحنه‌ها نیست');
+// صحنه‌ی قدیمی fm-* نباید باقی مانده باشد
+ok(!/fm-/.test(scSrc), 'کلاس‌های قدیمی fm-* در صحنه‌ها مانده');
+console.log(`  ${sceneFns.length} صحنه، ${usedCls.length} کلاس متحرک`);
+
+section('نبود محتوای آموزش شبکه');
+const banned = /(mtcna|ccna|ccnp|routeros|winbox|mtcre|mtcwe|hotspot|pppoe|vlan|ospf|mangle)/i;
+const webDirs = ['content/lessons', 'content/scenarios', 'content/questions', 'public/js/cmd.js', 'public/js/lab.js', 'public/js/sandbox.js'];
+webDirs.forEach(d => ok(!fs.existsSync(path.join(root, d)), `باقی‌مانده‌ی آموزش شبکه: ${d}`));
+faults.forEach(f => ok(!banned.test(f.fa + ' ' + f.en + ' ' + f.intro), 'متن شبکه‌ای در درس رفع عیب: ' + f.id));
+// پیش‌نمایش‌های قدیمی هم باید پاک باشند (پوشه‌ی preview در ریشه‌ی پروژه)
+const pvDir = path.join(root, 'preview');
+if (fs.existsSync(pvDir)) {
+  const pvBan = /mtcna|ccna|ccnp|mtcre|mtcwe|mtcse|mtctce|mtcume|mtcewe|routeros|winbox|mikrotik|میکروتیک|سیسکو/i;
+  fs.readdirSync(pvDir).filter(f => f.endsWith('.html')).forEach(f => {
+    const t = fs.readFileSync(path.join(pvDir, f), 'utf8');
+    const m = pvBan.exec(t);
+    ok(!m, `فایل preview/${f} محتوای شبکه دارد: «${m && m[0]}»`);
+  });
+}
+
 section('سینتکس فایل‌های جاوااسکریپت');
-const jsFiles = [...fs.readdirSync(root).filter(f => f.endsWith('.js')), ...['public', 'public/js', 'models', 'scripts', 'lib', 'content/lessons', 'content/scenarios', 'content/questions', 'content/parts'].flatMap(d => fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f))];
+const jsFiles = [...fs.readdirSync(root).filter(f => f.endsWith('.js')),
+  ...['public', 'public/js', 'models', 'scripts', 'lib', 'content/parts'].flatMap(d =>
+    fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js')).map(f => d + '/' + f) : [])];
 jsFiles.forEach(f => { const r = spawnSync(process.execPath, ['--check', path.join(root, f)], { encoding: 'utf8' }); if (r.status) bad(`${f}: ${r.stderr.split('\n')[0]}`); });
 console.log(`  ${jsFiles.length} فایل`);
 

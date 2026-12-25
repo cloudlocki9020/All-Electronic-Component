@@ -12,7 +12,8 @@ const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   chip: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
   text: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
-  install: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'
+  install: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  tools: '<path d="M4 20h16M6 20v-6l4-3 4 3v6M14 14l4-3 2 2"/>'
 };
 const icon = n => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });

@@ -2,24 +2,21 @@
 const PAL = { items: null };
 async function palItems() {
   if (PAL.items) return PAL.items;
-  const [ls, ms] = await Promise.all([fetch('/api/lessons').then(r => r.json()).catch(() => []), fetch('/api/scenarios').then(r => r.json()).catch(() => [])]);
-  const pages = [['مسیر یادگیری (خانه)', '#/', '🏠'], ['آزمایشگاه', '#/lab', '🧪'], ['آزمون MTCNA', '#/exam', '📝'], ['پیشرفت من', '#/profile', '📈'], ['جدول امتیازات', '#/board', '🏆'], ['سرفصل‌های دوره', '#/about', '📋'], ['درباره‌ی پروژه', '#/project', '🧑‍🍳'], ['گواهی پایان دوره', '#/cert', '🎓'], ['قطعات الکترونیکی', '#/parts', '🔩'], ['خطایابی قطعات', '#/faults', '🧪']];
+  const pages = [['مسیر یادگیری (خانه)', '#/', '🏠'], ['رفع عیب بورد', '#/faults', '🧰'], ['قطعات الکترونیکی', '#/parts', '🔩'], ['آزمون', '#/exam', '📝'], ['پیشرفت من', '#/profile', '📈'], ['جدول امتیازات', '#/board', '🏆'], ['سرفصل‌ها', '#/about', '📋'], ['درباره‌ی پروژه', '#/project', '⚡'], ['گواهی پایان دوره', '#/cert', '🎓']];
   const parts = (typeof partsLoad === 'function') ? await partsLoad().catch(() => []) : [];
   const faults = (typeof faultsLoad === 'function') ? await faultsLoad().catch(() => []) : [];
   const items = [...pages.map(([t, href, icon]) => ({ t, sub: 'صفحه', href, icon, x: '' })),
-    ...(Array.isArray(ls) ? ls : []).map(l => ({ t: l.title, sub: 'درس · ' + l.level, href: '#/' + l.slug, icon: '📖', x: l.summary })),
-    ...(Array.isArray(ms) ? ms : []).map(m => ({ t: m.title, sub: 'ماموریت' + (m.n ? ' · ' + m.n + ' مرحله' : ''), href: '#/lab/' + m.slug, icon: m.icon || '🧪', x: m.story })),
-    ...(Array.isArray(parts) ? parts : []).map(p => ({ t: p.fa, sub: 'قطعه · ' + (p.pack || '') + ' · ' + (p.en || ''), href: '#/parts/' + encodeURIComponent(p.en), icon: '🔩', x: [p.en, p.code, p.desc, (p.tags || []).join(' '), (p.alt || []).map(a => a.fa + ' ' + a.en).join(' ')].join(' ') })),
-    ...(Array.isArray(faults) ? faults : []).map(f => ({ t: f.fa, sub: 'درس خطایابی', href: '#/faults/' + encodeURIComponent(f.id), icon: f.icon || '🧪', x: [f.en, f.intro, f.tool, (f.steps || []).map(x => x.t + ' ' + x.d).join(' ')].join(' ') }))];
+    ...(Array.isArray(faults) ? faults : []).map(f => ({ t: f.fa, sub: 'درس رفع عیب · ' + (f.tool || ''), href: '#/faults/' + encodeURIComponent(f.id), icon: f.icon || '🧰', x: [f.en, f.intro, f.tool, (f.steps || []).map(x => x.t + ' ' + x.d).join(' ')].join(' ') })),
+    ...(Array.isArray(parts) ? parts : []).map(p => ({ t: p.fa, sub: 'قطعه · ' + (p.pack || '') + ' · ' + (p.en || ''), href: '#/parts/' + encodeURIComponent(p.en), icon: '🔩', x: [p.en, p.code, p.desc, (p.tags || []).join(' '), (p.alt || []).map(a => a.fa + ' ' + a.en).join(' ')].join(' ') }))];
   if (items.length > pages.length) PAL.items = items;      // در حالت آفلاین/خطا ذخیره نمی‌شود تا دوباره تلاش شود
   return items;
 }
 
-// جستجوی سراسری: قطعه، درس، ماموریت و صفحه را با هم می‌گردد و هر کدام را با برچسب خودش نشان می‌دهد
-const PAL_KIND = it => /^قطعه/.test(it.sub || '') ? 'part' : /خطایابی/.test(it.sub || '') ? 'fault' : /^درس/.test(it.sub || '') ? 'lesson' : /^ماموریت/.test(it.sub || '') ? 'mission' : 'page';
-const PAL_LABEL = { part: 'قطعه', fault: 'خطایابی', lesson: 'درس', mission: 'ماموریت', page: 'صفحه' };
+// جستجوی سراسری: قطعه، درس رفع عیب و صفحه را با هم می‌گردد و هر کدام را با برچسب خودش نشان می‌دهد
+const PAL_KIND = it => /^قطعه/.test(it.sub || '') ? 'part' : /رفع عیب/.test(it.sub || '') ? 'fault' : 'page';
+const PAL_LABEL = { part: 'قطعه', fault: 'درس', page: 'صفحه' };
 // سرخط هر گروه در فهرست نتایج، به ترتیب اولویت
-const PAL_GROUP = [['part', 'قطعه‌ها'], ['fault', 'درس‌های خطایابی'], ['lesson', 'درس‌ها'], ['mission', 'ماموریت‌ها'], ['page', 'صفحه‌ها']];
+const PAL_GROUP = [['fault', 'درس‌های رفع عیب'], ['part', 'قطعه‌ها'], ['page', 'صفحه‌ها']];
 const palGroupOf = it => { const k = PAL_KIND(it); return PAL_GROUP.find(g => g[0] === k) || ['page', 'صفحه‌ها']; };
 
 function openPalette() {
@@ -29,7 +26,7 @@ function openPalette() {
   let res = [], sel = 0;
   const el = document.createElement('div');
   el.className = 'pal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'جستجوی سریع');
-  el.innerHTML = `<div class="pal-box"><input id="pal-q" type="text" placeholder="جستجو در قطعات، درس‌ها، ماموریت‌ها و صفحه‌ها…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list">
+  el.innerHTML = `<div class="pal-box"><input id="pal-q" type="text" placeholder="جستجو در قطعه‌ها، درس‌های رفع عیب و صفحه‌ها…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list">
     <ul id="pal-list" role="listbox"></ul><div class="pal-hint"><span id="pal-count"></span> <kbd>↑</kbd><kbd>↓</kbd> انتخاب · <kbd>Enter</kbd> رفتن · <kbd>Esc</kbd> بستن</div></div>`;
   document.body.appendChild(el);
   const q = el.querySelector('#pal-q'), list = el.querySelector('#pal-list');
@@ -56,7 +53,7 @@ function openPalette() {
         pc.textContent = res.length + ' نتیجه — ' + PAL_GROUP.filter(g => seen.has(g[0])).map(g => seen.get(g[0])[0] + ': ' + seen.get(g[0])[1]).join(' · ');
       }
     }
-    list.querySelectorAll('li[data-i]').forEach(li => { const it = res[+li.dataset.i]; if (it) li.classList.toggle('is-part', /قطعه|خطایابی/.test(it.sub || '')); });
+    list.querySelectorAll('li[data-i]').forEach(li => { const it = res[+li.dataset.i]; if (it) li.classList.toggle('is-part', /قطعه|رفع عیب/.test(it.sub || '')); });
     const on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   };
   const go = i => { const r = res[i]; if (!r) return; close(); location.hash = r.href; };

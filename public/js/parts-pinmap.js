@@ -972,6 +972,17 @@ function pinMapSVG(p) {
   if (!m) return '';
   const { W, H } = CANVAS;
   const b = m.body;
+  // در موبایل قاب ۴۷۰pxی صفحه‌ی نقشه‌ی پایه‌ها را با فضای خالی زیاد نشان می‌داد:
+  // viewBox روی خودِ نقشه بُریده می‌شود و حاشیه‌ی اضافه‌ی بالا/پایین حذف می‌گردد.
+  const pad = 26;
+  let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
+  const take = (x, y, r) => { minX = Math.min(minX, x - r); maxX = Math.max(maxX, x + r); minY = Math.min(minY, y - r); maxY = Math.max(maxY, y + r); };
+  take(b.x, b.y, 0); take(b.x + b.w, b.y + b.h, 0);
+  m.pins.forEach(([x, y]) => take(x, y, 22));
+  const vbX = Math.max(0, Math.floor(minX - pad));
+  const vbY = Math.max(0, Math.floor(minY - pad - 14));
+  const vbW = Math.min(W, Math.ceil(maxX - vbX + pad));
+  const vbH = Math.min(H, Math.ceil(maxY - vbY + pad + 26));
 
   const leads = m.pins.map(([x, y]) => { const d = pmLead(m, x, y); return d ? `<path d="${d}" stroke="#9aa7b2" stroke-width="5" stroke-linecap="round"/>` : ''; }).join('');
 
@@ -986,10 +997,10 @@ function pinMapSVG(p) {
       ${sub ? `<text x="${tx}" y="${subY}" text-anchor="${anchor}" direction="${/^[\u0600-\u06FF]/.test(sub) ? 'rtl' : 'ltr'}" font-size="7" fill="var(--soft)">${PM_ESC(sub)}</text>` : ''}`;
   }).join('');
 
-  return `<svg viewBox="0 0 ${W} ${H}" class="pinmap" role="img" aria-label="نقشه‌ی پایه‌های ${PM_ESC(p.fa)}">
-    <rect x="6" y="6" width="${W - 12}" height="${H - 12}" rx="16" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/>
+  return `<svg viewBox="${vbX} ${vbY} ${vbW} ${vbH}" class="pinmap" role="img" aria-label="نقشه‌ی پایه‌های ${PM_ESC(p.fa)}">
+    <rect x="${vbX + 4}" y="${vbY + 4}" width="${vbW - 8}" height="${vbH - 8}" rx="16" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/>
     ${leads}${pmBody(m)}${dots}
-    <text x="${W / 2}" y="${H - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--soft)">دید از بالا · نقشه‌ی پایه‌ها</text>
+    <text x="${vbX + vbW / 2}" y="${vbY + vbH - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--soft)">دید از بالا · نقشه‌ی پایه‌ها</text>
   </svg>`;
 }
 

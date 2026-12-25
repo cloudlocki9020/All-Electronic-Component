@@ -1,14 +1,20 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const Lesson = require('./models/Lesson');
-const Scenario = require('./models/Scenario');
 const User = require('./models/User');
 const Question = require('./models/Question');
-const { stepOk, starsOf } = require('./public/js/cmd.js');
 const Feedback = require('./models/Feedback');
 const Setting = require('./models/Setting');
 const quizLib = require('./lib/quiz');
-const EXAM_TRACKS = ['adv', 'mtcre', 'mtcwe', 'mtcse', 'mtctce', 'mtcume', 'mtcewe', 'ccna', 'ccnp', 'attack'];   // مسیرهای آزمون جدا از MTCNA؛ سؤال‌های بدون track همان MTCNA هستند
+// مسیرهای آزمون از همان فهرست مسیرهای آکادمی (cats.js) می‌آید؛ «core» آزمون اصلی است و بقیه آزمون هر مسیر
+const EXAM_TRACKS = (() => {
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'public/js/cats.js'), 'utf8');
+    const m = /const TRACKS = \[([\s\S]*?)\n\];/.exec(src);
+    return [...m[1].matchAll(/id: '([a-z]+)'/g)].map(x => x[1]).filter(id => id !== 'core');
+  } catch { return ['power', 'signal', 'board']; }
+})();
+// مسیرهای قطعه‌ها هم بخشی از آزمون‌اند (مسیر «قطعه‌شناسی» در TRACKS نیست ولی قطعه‌ها مسیر خودشان را دارند)
+const EXAM_ALL = [...new Set([...EXAM_TRACKS, 'part'])];
 const digestLib = require('./lib/digest');
 const mail = require('./lib/mail');
 const crypto = require('crypto');
@@ -41,24 +47,21 @@ app.use(['/api/login', '/api/register'], limit(10, 15 * 60e3));
 app.get('/healthz', (_, res) => res.send('ok'));
 app.use(express.static('public'));
 
-app.get('/api/lessons', async (_, res) =>
-  res.json(await Lesson.find({}, 'order slug title level summary').sort('order')));
-app.get('/api/lessons/:slug', async (req, res) => {
-  const l = await Lesson.findOne({ slug: req.params.slug });
-  l ? res.json(quizLib.stripQuiz(l)) : res.status(404).json({ error: 'درس پیدا نشد' });   // بدون پاسخ آزمون کوتاه
-});
-
-app.get('/api/scenarios', async (_, res) => res.json((await Scenario.find({}, 'order slug title icon story steps vendor').sort('order')).map(s => ({ order: s.order, slug: s.slug, title: s.title, icon: s.icon, story: s.story, vendor: s.vendor, n: (s.steps || []).length }))));
-app.get('/api/scenarios/:slug', async (req, res) => {
-  const s = await Scenario.findOne({ slug: req.params.slug });
-  s ? res.json(s) : res.status(404).json({ error: 'سناریو پیدا نشد' });
-});
-
-
 // ---- قطعات الکترونیکی (بخش آموزش قطعات) ----
 const PARTS = require('fs').readdirSync(require('path').join(__dirname, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require('./content/parts/' + f));
 app.get('/api/parts', (_, res) => res.json(PARTS));
-app.get('/api/faults', (_, res) => res.json(require('./content/parts/faults').FAULTS));
+// درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
+const FAULTS = (() => {
+  const a = require('./content/parts/faults').FAULTS;
+  let b = [];
+  try { b = require('./content/parts/faults2').FAULTS2 || []; } catch { b = []; }
+  return [...a, ...b];
+})();
+app.get('/api/faults', (_, res) => res.json(FAULTS));
+app.get('/api/faults/:id', (req, res) => {
+  const f = FAULTS.find(x => x.id === req.params.id);
+  f ? res.json(f) : res.status(404).json({ error: 'درس پیدا نشد' });
+});
 app.get('/api/parts/:en', (req, res) => {
   const p = PARTS.find(x => x.en === req.params.en);
   p ? res.json(p) : res.status(404).json({ error: 'قطعه پیدا نشد' });
@@ -104,44 +107,13 @@ app.post('/api/login', async (req, res) => {
   ok ? res.json(await session(u)) : res.status(401).json({ error: 'نام کاربری یا رمز عبور اشتباه است.' });
 });
 app.get('/api/me', auth, (req, res) => res.json({ username: req.user.username, stars: req.user.stars, isAdmin: isAdmin(req.user), exam: req.user.exam, wrongCount: (req.user.wrong || []).length, done: req.user.done, activity: req.user.activity }));
-// تصحیح آزمون کوتاه درس سمت سرور؛ «تمام‌شدن درس» فقط با پاسخ درست تأیید می‌شود (نه ادعای مرورگر)
-app.post('/api/lessons/:slug/check', limit(120, 15 * 60e3), async (req, res) => {
-  const l = await Lesson.findOne({ slug: req.params.slug });
-  if (!l) return res.status(404).json({ error: 'درس پیدا نشد' });
-  const quiz = l.quiz || [], u = await userByToken((req.headers.authorization || '').slice(7));
-  if (req.body.finish === true) {                            // درس بدون آزمون: با رسیدن به آخرین مرحله
-    if (quiz.length) return res.status(400).json({ error: 'این درس آزمون دارد.' });
-    if (u) { await User.updateOne({ _id: u._id }, { $addToSet: { done: l.slug } }); touch(u); await u.save(); }
-    return res.json({ ok: true, done: !!u });
-  }
-  const r = quizLib.checkAnswer(quiz, req.body.q, req.body.option, l.slug);
-  if (!r) return res.status(400).json({ error: 'ورودی نامعتبر' });
-  let done = false;
-  if (r.ok && u) {
-    const upd = await User.findOneAndUpdate({ _id: u._id }, { $addToSet: { ['quizOk.' + l.slug]: req.body.q } }, { new: true });   // اتمیک
-    const got = new Set(((upd && upd.quizOk) || {})[l.slug] || []);
-    if (quiz.every((_, i) => got.has(i))) { await User.updateOne({ _id: u._id }, { $addToSet: { done: l.slug } }); done = true; }
-    touch(u); await u.save();
-  }
-  res.json({ ok: r.ok, why: r.why, done });
-});
+// ثبت امتیاز درس‌های رفع عیب بورد: فقط درس‌های واقعی، ۱ تا ۳ ستاره
 app.post('/api/score', auth, async (req, res) => {
-  const { slug, stars, cmds, pen } = req.body, n = Number(stars);
+  const { slug, stars } = req.body, n = Number(stars);
   if (typeof slug !== 'string' || !(n >= 1 && n <= 3)) return res.status(400).json({ error: 'امتیاز نامعتبر' });
-  const sc = await Scenario.findOne({ slug });
-  if (!sc) return res.status(400).json({ error: 'امتیاز نامعتبر' });
-  // بازبینی دستورها: اگر کاربر دستورهای مراحل را بفرستد، خود سرور درستی‌شان را می‌سنجد و سقف امتیاز را تعیین می‌کند
-  let cap = 3;
-  if (Array.isArray(cmds)) {
-    const steps = sc.steps || [];
-    if (cmds.length !== steps.length) return res.status(400).json({ error: 'فهرست دستورها با مراحل ماموریت نمی‌خواند' });
-    for (let i = 0; i < steps.length; i++) if (!stepOk(steps[i], String(cmds[i] || '').trim()).ok) return res.status(400).json({ error: 'دستوری با هدف مرحله نمی‌خواند' });
-    const p = Number.isInteger(pen) && pen >= 0 ? pen : 0;
-    cap = Math.min(3, starsOf(p));          // سقف از روی اشتباه/راهنمای اعلام‌شده؛ بیشتر از آن قابل ادعا نیست
-  }
-  const final = Math.min(n, cap);
-  await User.updateOne({ _id: req.user._id }, { $max: { ['stars.' + slug]: final } });   // اتمیک، و فقط بهترین نتیجه می‌ماند
-  touch(req.user); await req.user.save(); res.json({ ok: true, stars: final });
+  if (!FAULTS.some(f => f.id === slug)) return res.status(400).json({ error: 'درس نامعتبر' });
+  await User.updateOne({ _id: req.user._id }, { $max: { ['stars.' + slug]: n }, $addToSet: { done: slug } });   // اتمیک، و فقط بهترین نتیجه می‌ماند
+  touch(req.user); await req.user.save(); res.json({ ok: true, stars: n });
 });
 app.get('/api/leaderboard', async (_, res) => {
   const us = await User.find({}, 'username stars');
@@ -152,7 +124,7 @@ app.get('/api/leaderboard', async (_, res) => {
 // ---- بازخورد کاربران ----
 app.post('/api/feedback', limit(8, 15 * 60e3), async (req, res) => {
   const { kind, ref, text } = req.body;
-  if (!['lesson', 'mission', 'question', 'other'].includes(kind) || typeof text !== 'string' || text.trim().length < 3 || text.length > 600)
+  if (!['fault', 'part', 'question', 'other', 'lesson', 'mission'].includes(kind) || typeof text !== 'string' || text.trim().length < 3 || text.length > 600)
     return res.status(400).json({ error: 'متن بازخورد باید ۳ تا ۶۰۰ نویسه باشد.' });
   const tk = (req.headers.authorization || '').slice(7), u = await userByToken(tk);
   await Feedback.create({ kind, ref: String(ref || '').slice(0, 120), text: text.trim(), user: u ? u.username : '' });
@@ -162,22 +134,21 @@ app.post('/api/feedback', limit(8, 15 * 60e3), async (req, res) => {
 // ---- سرفصل‌های دوره (قابل ویرایش از پنل مدیریت؛ در نبود آن، نسخه‌ی پیش‌فرض سایت نشان داده می‌شود) ----
 app.get('/api/syllabus', async (_, res) => { const d = await Setting.findOne({ key: 'syllabus' }); res.json({ value: d ? d.value : null }); });
 // شمارش برای صفحه‌ی «درباره‌ی پروژه» (بدون افشای سؤال‌ها)
-app.get('/api/counts', async (_, res) => { try { res.json({ lessons: await Lesson.countDocuments(), scenarios: await Scenario.countDocuments(), questions: await Question.countDocuments() }); } catch { res.json({}); } });
+app.get('/api/counts', async (_, res) => { try { res.json({ faults: FAULTS.length, parts: PARTS.length, questions: await Question.countDocuments() }); } catch { res.json({ faults: FAULTS.length, parts: PARTS.length }); } });
 const SYL_ST = ['full', 'part', 'none'];
 async function validateSyllabus(v) {
   if (!Array.isArray(v) || !v.length || v.length > 30) return 'سرفصل‌ها باید آرایه‌ای از ۱ تا ۳۰ بخش باشد.';
-  const ls = new Set(), ms = new Set();
+  const ids = new Set();
   for (const m of v) {
     if (!m || typeof m.t !== 'string' || !m.t.trim() || m.t.length > 80 || !Array.isArray(m.items) || !m.items.length || m.items.length > 30) return 'هر بخش به عنوان (t) و فهرست items نیاز دارد.';
     for (const i of m.items) {
       if (!i || typeof i.n !== 'string' || !i.n.trim() || i.n.length > 120 || !SYL_ST.includes(i.s)) return `موضوع «${i && i.n}»: n یا s (full، part یا none) نامعتبر است.`;
-      for (const k of ['l', 'm']) if (i[k] !== undefined && (!Array.isArray(i[k]) || i[k].some(x => typeof x !== 'string'))) return `موضوع «${i.n}»: ${k} باید آرایه‌ای از اسلاگ‌ها باشد.`;
-      (i.l || []).forEach(x => ls.add(x)); (i.m || []).forEach(x => ms.add(x));
+      if (i.l !== undefined && (!Array.isArray(i.l) || i.l.some(x => typeof x !== 'string'))) return `موضوع «${i.n}»: l باید آرایه‌ای از شناسه‌ی درس‌ها باشد.`;
+      (i.l || []).forEach(x => ids.add(x));
     }
   }
-  const [dl, dm] = await Promise.all([Lesson.find({ slug: { $in: [...ls] } }, 'slug'), Scenario.find({ slug: { $in: [...ms] } }, 'slug')]);
-  const missL = [...ls].filter(x => !dl.some(d => d.slug === x)), missM = [...ms].filter(x => !dm.some(d => d.slug === x));
-  return missL.length || missM.length ? 'اسلاگ ناموجود: ' + [...missL.map(x => 'درس ' + x), ...missM.map(x => 'ماموریت ' + x)].join('، ') : null;
+  const miss = [...ids].filter(x => !FAULTS.some(f => f.id === x));
+  return miss.length ? 'درس ناموجود: ' + miss.join('، ') : null;
 }
 
 // ---- پنل مدیریت (فقط ADMIN_USER) ----
@@ -187,14 +158,15 @@ app.post('/api/admin/questions', async (req, res) => {
   const { topic, q, options, answer, why = '' } = req.body;
   if (!topic || !q || !Array.isArray(options) || options.length < 2 || !(answer >= 0 && answer < options.length))
     return res.status(400).json({ error: 'سؤال ناقص است: موضوع، متن، حداقل دو گزینه و پاسخ درست لازم است.' });
-  res.json(await Question.create({ topic, q, options, answer, why, track: EXAM_TRACKS.includes(req.body.track) ? req.body.track : undefined }));
+  res.json(await Question.create({ topic, q, options, answer, why, track: EXAM_ALL.includes(req.body.track) ? req.body.track : undefined }));
 });
 app.delete('/api/admin/questions/:id', async (req, res) => { await Question.deleteOne({ _id: req.params.id }).catch(() => {}); res.json({ ok: true }); });
 
 app.get('/api/admin/feedback', async (_, res) => res.json(await Feedback.find().sort('-createdAt').limit(100)));
 app.delete('/api/admin/feedback/:id', async (req, res) => { await Feedback.deleteOne({ _id: req.params.id }).catch(() => {}); res.json({ ok: true }); });
 async function computeStats() {
-  const [qs, ms, us] = await Promise.all([Question.find({ asked: { $gte: 3 } }), Scenario.find({}, 'slug title icon'), User.find({}, 'stars')]);
+  const [qs, us] = await Promise.all([Question.find({ asked: { $gte: 3 } }), User.find({}, 'stars')]);
+  const ms = FAULTS.map(f => ({ slug: f.id, title: f.fa, icon: f.icon || '🧰' }));
   const hard = qs.map(q => ({ q: q.q, topic: q.topic, asked: q.asked, rate: Math.round(q.wrongCount / q.asked * 100) })).sort((a, b) => b.rate - a.rate).slice(0, 10);
   const missions = ms.map(m => {
     const v = us.map(u => (u.stars || {})[m.slug]).filter(Boolean);
@@ -227,106 +199,76 @@ app.get('/api/admin/syllabus', async (_, res) => { const d = await Setting.findO
 app.put('/api/admin/syllabus', async (req, res) => {
   const err = await validateSyllabus(req.body.value);
   if (err) return res.status(400).json({ error: err });
-  const clean = req.body.value.map(m => ({ t: m.t.trim(), icon: typeof m.icon === 'string' ? m.icon.slice(0, 8) : '', items: m.items.map(i => ({ n: i.n.trim(), s: i.s, l: i.l || [], m: i.m || [] })) }));
+  const clean = req.body.value.map(m => ({ t: m.t.trim(), icon: typeof m.icon === 'string' ? m.icon.slice(0, 8) : '', items: m.items.map(i => ({ n: i.n.trim(), s: i.s, l: i.l || [] })) }));
   await Setting.findOneAndUpdate({ key: 'syllabus' }, { $set: { value: clean } }, { upsert: true });
   res.json({ ok: true });
 });
 app.delete('/api/admin/syllabus', async (_, res) => { await Setting.deleteOne({ key: 'syllabus' }); res.json({ ok: true }); });
 
-const KIND = { lessons: Lesson, scenarios: Scenario };
-app.use('/api/admin/:kind(lessons|scenarios)', (req, _, next) => { req.M = KIND[req.params.kind]; next(); });
-app.get('/api/admin/:kind(lessons|scenarios)', async (req, res) => res.json(await req.M.find({}, 'order slug title').sort('order')));
-app.get('/api/admin/:kind(lessons|scenarios)/:slug', async (req, res) => {
-  const d = await req.M.findOne({ slug: req.params.slug }, '-_id -__v');
-  d ? res.json(d) : res.status(404).json({ error: 'پیدا نشد' });
-});
-// اعتبارسنجی ساختار درس و ماموریت هنگام ذخیره‌ی مدیر: یک اشتباه در JSON نباید صفحه‌ی عمومی را خراب کند
-function validateContent(kind, b) {
-  const nodes = kind === 'lessons' ? b.scene && b.scene.nodes : b.nodes, links = kind === 'lessons' ? b.scene && b.scene.links : b.links;
-  if (!Array.isArray(nodes) || !nodes.length || !Array.isArray(links)) return 'نقشه ناقص است: nodes و links لازم است.';
-  const ids = nodes.map(n => n && n.id);
-  if (ids.some(i => typeof i !== 'string') || new Set(ids).size !== ids.length) return 'شناسه‌ی دستگاه‌ها (id) باید رشته و یکتا باشد.';
-  if (nodes.some(n => typeof n.x !== 'number' || typeof n.y !== 'number')) return 'هر دستگاه به مختصات عددی x و y نیاز دارد.';
-  const has = i => ids.includes(i), L = new Set();
-  for (const l of links) { if (!Array.isArray(l) || l.length !== 2 || !l.every(has)) return `سیم نامعتبر: ${JSON.stringify(l)} (دستگاه ناموجود)`; L.add(l.join('|')); }
-  const linkErr = (arr, what) => { for (const l of arr || []) if (!Array.isArray(l) || !L.has(l.join('|'))) return `${what}: سیم تعریف‌نشده ${JSON.stringify(l)} (ترتیب دو سر باید مثل links باشد)`; return null; };
-  if (kind === 'lessons') {
-    for (const [i, st] of b.steps.entries()) for (const h of (st && st.hop) || []) if (!has(h)) return `مرحله ${i + 1}: hop ناموجود «${h}»`;
-    for (const q of b.quiz || []) if (!q || !Array.isArray(q.options) || !(q.answer >= 0 && q.answer < q.options.length)) return 'پاسخ آزمون کوتاه نامعتبر است.';
-    return null;
-  }
-  if (!b.start || !Array.isArray(b.start.nodes) || !Array.isArray(b.start.links)) return 'start باید nodes و links داشته باشد.';
-  let e = linkErr(b.start.links, 'start') || linkErr(b.bad, 'bad') || linkErr(b.threat, 'threat') || linkErr((b.labels || []).map(x => x && x.link), 'labels');
-  if (e) return e;
-  if (b.start.nodes.some(n => !has(n))) return 'start: دستگاه ناموجود';
-  for (const [i, st] of b.steps.entries()) {
-    const w = `مرحله ${i + 1}`;
-    if (!st || typeof st.hint !== 'string' || typeof st.expect !== 'string') return `${w}: hint و expect لازم است.`;
-    if (!st.win || !Array.isArray(st.win.nodes) || !Array.isArray(st.win.links)) return `${w}: win باید nodes و links داشته باشد (خالی هم مجاز است).`;
-    const off = st.win.off || {};
-    if ([...st.win.nodes, ...(off.nodes || [])].some(n => !has(n))) return `${w}: win دستگاه ناموجود`;
-    e = linkErr(st.win.links, w + ' win') || linkErr(off.links, w + ' win.off'); if (e) return e;
-    try { if (!new RegExp(st.expect, 'i').test(st.hint)) return `${w}: الگوی expect دستور راهنما (hint) را نمی‌پذیرد`; (st.wrong || []).forEach(x => new RegExp(x.re)); } catch { return `${w}: regex نامعتبر`; }
-  }
-  return null;
-}
-app.put('/api/admin/:kind(lessons|scenarios)/:slug', async (req, res) => {
-  if (!/^[a-z0-9][a-z0-9-]{0,59}$/.test(req.params.slug) || ['lab', 'login', 'board', 'exam', 'admin', 'profile', 'cert', 'about'].includes(req.params.slug))
-    return res.status(400).json({ error: 'اسلاگ فقط حروف کوچک انگلیسی، عدد و خط تیره (حداکثر ۶۰ نویسه) و نباید نام رزروشده باشد.' });
-  const body = { ...req.body, slug: req.params.slug }; delete body._id; delete body.__v;
-  if (!body.title || !Array.isArray(body.steps) || !body.steps.length) return res.status(400).json({ error: 'عنوان و حداقل یک مرحله لازم است.' });
-  try { body.steps.forEach(s => { if (s.expect) new RegExp(s.expect); (s.wrong || []).forEach(w => new RegExp(w.re)); }); }
-  catch (e) { return res.status(400).json({ error: 'الگوی regex نامعتبر: ' + e.message }); }
-  const ve = validateContent(req.params.kind, body);
-  if (ve) return res.status(400).json({ error: ve });
-  await req.M.findOneAndUpdate({ slug: req.params.slug }, { $set: body }, { upsert: true });
-  res.json({ ok: true });
-});
-app.delete('/api/admin/:kind(lessons|scenarios)/:slug', async (req, res) => { await req.M.deleteOne({ slug: req.params.slug }); res.json({ ok: true }); });
-
 // ---- آزمون ----
-app.get('/api/exam', async (req, res) =>
-  res.json(await Question.aggregate([{ $match: EXAM_TRACKS.includes(req.query.track) ? { track: req.query.track } : { track: { $nin: EXAM_TRACKS } } }, { $sample: { size: 10 } }, { $project: { answer: 0, why: 0 } }])));
+// بانک سؤال آزمون از محتوای آکادمی ساخته می‌شود: سؤال‌های کوتاه درس‌های رفع عیب + پرسش‌های قطعه‌ها
+const EXAM_BANK = (() => {
+  const out = [];
+  FAULTS.forEach(f => (f.quiz || []).forEach((q, i) => {
+    if (!q || !Array.isArray(q.o) || q.o.length < 2 || !(q.r >= 0 && q.r < q.o.length)) return;
+    out.push({ id: 'f:' + f.id + ':' + i, topic: f.fa, q: q.q, options: q.o, answer: q.r, why: q.why || '', track: null });
+  }));
+  PARTS.forEach(p => (p.faq || []).forEach((x, i) => {
+    if (!x || !x.q || !x.a) return;
+    const other = [p.fa, (p.alt[0] && p.alt[0].fa) || 'خازن ۱۰۰nF', 'مقاومت ۱۰k'];
+    const opts = [...new Set([p.fa, ...other])].slice(0, 4);
+    if (opts.length < 2) return;
+    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: x.q + ' — کدام قطعه؟', options: opts, answer: 0, why: x.a, track: null, part: p.en });
+  }));
+  return out;
+})();
+// انتخاب تصادفی: اول سؤال‌های درس‌های رفع عیب، بعد پرسش‌های قطعه‌ها
+const pickExam = (n = 10, filter = () => true) => {
+  const pool = EXAM_BANK.filter(filter), f = pool.filter(x => x.id[0] === 'f'), p = pool.filter(x => x.id[0] === 'p');
+  const sh = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+  return [...sh(f), ...sh(p)].slice(0, n).map(x => ({ _id: x.id, q: x.q, options: x.options, topic: x.topic }));
+};
+app.get('/api/exam', async (req, res) => {
+  const extra = await Question.find({}, '-_id q options topic track').lean().catch(() => []);
+  const mine = extra.map((q, i) => ({ _id: 'd:' + i, q: q.q, options: q.options, topic: q.topic || 'عمومی' }));
+  const base = pickExam(10 - Math.min(mine.length, 3));
+  res.json([...base, ...mine.slice(0, 3)]);
+});
 app.get('/api/exam/review', auth, async (req, res) => {
-  try {
-    const ids = (req.user.wrong || []).map(i => new mongoose.Types.ObjectId(i));
-    res.json(ids.length ? await Question.aggregate([{ $match: { _id: { $in: ids } } }, { $sample: { size: 10 } }, { $project: { answer: 0, why: 0 } }]) : []);
-  } catch { res.json([]); }
+  const ids = new Set(req.user.wrong || []);
+  res.json(pickExam(10, x => ids.has(x.id)));
 });
 app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
-  try {
-    const { ids = [], answers = {} } = req.body;
-    if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null) return res.status(400).json({ error: 'آزمون نامعتبر' });
-    const qs = await Question.find({ _id: { $in: ids } });
-    if (!qs.length) return res.status(400).json({ error: 'آزمون نامعتبر' });
-    const topics = {};
-    const review = qs.map(q => {
-      const yours = answers[q._id] ?? null, ok = yours === q.answer;
-      const t = topics[q.topic] ||= { topic: q.topic, ok: 0, total: 0 };
-      t.total++; if (ok) t.ok++;
-      return { id: String(q._id), q: q.q, options: q.options, yours, answer: q.answer, why: q.why, ok };
-    });
-    const correct = review.filter(r => r.ok).length, pct = Math.round(correct / qs.length * 100);
-    const tk = (req.headers.authorization || '').slice(7), u = await userByToken(tk);
-    if (u) {
-      // همه‌ی به‌روزرسانی‌ها اتمیک‌اند تا دو آزمون همزمان نتیجه‌ی هم را گم نکنند
-      if (!req.body.review) {
-        const p = EXAM_TRACKS.includes(req.body.track) ? 'exam.' + req.body.track : 'exam';
-        const upd = { $max: { [p + '.best']: pct }, $inc: { [p + '.attempts']: 1 } };
-        if (p === 'exam') upd.$set = { 'exam.last': pct };
-        await User.updateOne({ _id: u._id }, upd);
-      }
-      const good = review.filter(r => r.ok).map(r => r.id), bad = review.filter(r => !r.ok).map(r => r.id);   // فهرست مرور اشتباه‌ها
-      if (good.length) await User.updateOne({ _id: u._id }, { $pull: { wrong: { $in: good } } });
-      if (bad.length) await User.updateOne({ _id: u._id }, { $addToSet: { wrong: { $each: bad } } });
-      touch(u); await u.save();
+  const { ids = [], answers = {} } = req.body;
+  if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null) return res.status(400).json({ error: 'آزمون نامعتبر' });
+  const dbIds = ids.filter(id => id.startsWith('d:'));
+  const dbQs = dbIds.length ? await Question.find({}).lean().catch(() => []) : [];
+  const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
+  const qs = ids.map(id => bank.find(x => x.id === id)).filter(Boolean);
+  if (!qs.length) return res.status(400).json({ error: 'آزمون نامعتبر' });
+  const topics = {};
+  const review = qs.map(q => {
+    const yours = answers[q.id] ?? null, ok = yours === q.answer;
+    const t = topics[q.topic] ||= { topic: q.topic, ok: 0, total: 0 };
+    t.total++; if (ok) t.ok++;
+    return { id: q.id, q: q.q, options: q.options, yours, answer: q.answer, why: q.why, ok };
+  });
+  const correct = review.filter(r => r.ok).length, pct = Math.round(correct / qs.length * 100);
+  const tk = (req.headers.authorization || '').slice(7), u = await userByToken(tk);
+  if (u) {
+    // همه‌ی به‌روزرسانی‌ها اتمیک‌اند تا دو آزمون همزمان نتیجه‌ی هم را گم نکنند
+    if (!req.body.review) {
+      const p = EXAM_ALL.includes(req.body.track) ? 'exam.' + req.body.track : 'exam';
+      const upd = { $max: { [p + '.best']: pct }, $inc: { [p + '.attempts']: 1 } };
+      if (p === 'exam') upd.$set = { 'exam.last': pct };
+      await User.updateOne({ _id: u._id }, upd);
     }
-    Question.bulkWrite(review.map(r => ({ updateOne: { filter: { _id: r.id }, update: { $inc: { asked: 1, wrongCount: r.ok ? 0 : 1 } } } }))).catch(() => {});
-    res.json({ mode: req.body.review ? 'review' : 'exam', track: EXAM_TRACKS.includes(req.body.track) ? req.body.track : 'core', pct, correct, total: qs.length, pass: pct >= 70, topics: Object.values(topics), review, saved: !!u });
-  } catch (e) {
-    if (e.name === 'CastError') return res.status(400).json({ error: 'آزمون نامعتبر' });
-    throw e;
+    const good = review.filter(r => r.ok).map(r => r.id), bad = review.filter(r => !r.ok).map(r => r.id);   // فهرست مرور اشتباه‌ها
+    if (good.length) await User.updateOne({ _id: u._id }, { $pull: { wrong: { $in: good } } });
+    if (bad.length) await User.updateOne({ _id: u._id }, { $addToSet: { wrong: { $each: bad } } });
+    touch(u); await u.save();
   }
+  res.json({ mode: req.body.review ? 'review' : 'exam', track: EXAM_ALL.includes(req.body.track) ? req.body.track : 'core', pct, correct, total: qs.length, pass: pct >= 70, topics: Object.values(topics), review, saved: !!u });
 });
 
 // خطاهای پیش‌بینی‌نشده: پاسخ JSON تمیز، بدون افشای stack
@@ -337,12 +279,8 @@ app.use((err, req, res, next) => {
   res.status(bad ? (err.status || 400) : 500).json({ error: bad ? 'درخواست نامعتبر' : 'خطای سرور' });
 });
 
-const URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/mikrotik_academy';
+const URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/electronic_academy';
 mongoose.connect(URI).then(async () => {
-  await require('./seed')();
-  const qd = require('./content/questions/questions');
-  await Question.collection.bulkWrite(qd.map(x => ({ updateOne: { filter: { q: x.q }, update: { $setOnInsert: x }, upsert: true } })));
-  await Scenario.collection.bulkWrite(require('./content/scenarios/scenarios').concat(require('./content/scenarios/scenarios2'), require('./content/scenarios/scenarios3'), require('./content/scenarios/scenarios4'), require('./content/scenarios/scenarios5'), require('./content/scenarios/scenarios6'), require('./content/scenarios/scenarios7'), require('./content/scenarios/scenarios8'), require('./content/scenarios/scenarios9'), require('./content/scenarios/scenarios10'), require('./content/scenarios/scenarios11'), require('./content/scenarios/scenarios12'), require('./content/scenarios/scenarios13'), require('./content/scenarios/scenarios14'), require('./content/scenarios/scenarios15'), require('./content/scenarios/scenarios16'), require('./content/scenarios/scenarios17'), require('./content/scenarios/scenarios18'), require('./content/scenarios/scenarios19'), require('./content/scenarios/scenarios20'), require('./content/scenarios/scenarios21'), require('./content/scenarios/scenarios22'), require('./content/scenarios/scenarios23'), require('./content/scenarios/scenarios24'), require('./content/scenarios/scenarios25'), require('./content/scenarios/scenarios26'), require('./content/scenarios/scenarios27'), require('./content/scenarios/scenarios28'), require('./content/scenarios/scenarios29'), require('./content/scenarios/scenarios30'), require('./content/scenarios/scenarios31'), require('./content/scenarios/scenarios32'), require('./content/scenarios/scenarios33'), require('./content/scenarios/scenarios34'), require('./content/scenarios/scenarios35'), require('./content/scenarios/scenarios36'), require('./content/scenarios/scenarios37')).map(x => ({ updateOne: { filter: { slug: x.slug }, update: { $setOnInsert: x }, upsert: true } })));
   if (mail.configured()) {                       // ارسال خودکار خلاصه‌ی هفتگی؛ اولین اجرا فقط نقطه‌ی شروع را ثبت می‌کند
     const tick = async () => {
       try {

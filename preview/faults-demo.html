@@ -1,4 +1,4 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خطایابی قطعات · پیش‌نمایش</title><style>/* ===== آکادمی میکروتیک — طراحی تمیز و بازیگوش ===== */
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>خطایابی قطعات · پیش‌نمایش</title><style>/* ===== آکادمی الکترونیک — طراحی تمیز و بازیگوش ===== */
 :root{
   --primary:#4361ee;--primary-d:#2f47c2;--violet:#7b5cff;--accent:#ffb703;--ok:#12b886;--ok-d:#0b8d66;--bad:#f25f5c;
   --bg:#f3f6fc;--card:#fff;--line:#e2e8f3;--text:#17233b;--soft:#62748e;--tint:#eef2ff;
@@ -641,7 +641,7 @@ async function faultsPage() {
   app.innerHTML = skeleton(6);
   const list = await faultsLoad();
   if (!list.length) return (app.innerHTML = '<h1>🧪 خطایابی قطعات</h1><div class="empty">درس‌های خطایابی بارگذاری نشد.</div>');
-  document.title = 'خطایابی قطعات الکترونیک · آکادمی میکروتیک';
+  document.title = 'خطایابی قطعات الکترونیک · آکادمی الکترونیک';
   app.innerHTML = `<h1>🧪 خطایابی قطعات الکترونیک</h1>
   <p class="lead">${list.length} درس با انیمیشن: چطور با مولتی‌متر و نگاه درست، قطعه‌ی خراب را پیدا کنی. هر درس گام‌به‌گام، با صحنه‌ی متحرک و آزمون کوچک.</p>
   <div class="flgrid">${list.map(f => `<a class="flcard" href="#/faults/${encodeURIComponent(f.id)}">
