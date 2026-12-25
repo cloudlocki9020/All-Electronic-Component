@@ -1,0 +1,1840 @@
+<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'>
+<link rel='stylesheet' href='../public/style.css'>
+<style>body{background:#0b111c;margin:0;padding:10px} #g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} .c{background:#111a2b;border-radius:12px;padding:6px} .c svg{width:100%;height:auto} b{color:#9fb2d4;font:12px Vazirmatn}</style>
+</head><body><div id='g'></div>
+<script>// =====================================================================
+//  scenes-art.js — کتابخانه‌ی تصویری صحنه‌ها و قطعه‌ها (SVG برداری، بدون وابستگی)
+//  همه‌ی شکل‌ها در فضای ۳۲۰×۲۰۰ کشیده می‌شوند تا صحنه‌های درس و تصویر قطعه‌ها
+//  از یک زبان تصویری مشترک استفاده کنند: مولتی‌متر واقعی، برد با پد و مسیر،
+//  قطعه‌های SMD با پکیج واقعی‌شان (0603، SOT-23، SOD-123، تاپ‌تان و ...).
+// =====================================================================
+
+const SCA = {
+  // پالت
+  pcb: '#12432f', pcb2: '#0b2c1f', pcbLine: '#1c5a41', mask: '#0a2419',
+  pad: '#d9b25f', pad2: '#a67f33', hole: '#0d1f18',
+  body: '#1c2333', body2: '#10141f', bodyHi: '#2c3550',
+  ink: '#eef4ff', soft: '#9fb2d4', dim: '#6f83a6',
+  gold: '#ffd23f', ok: '#34c97a', bad: '#f2635a', blue: '#5b8cff', violet: '#a07cff',
+  cu: '#e0954a', cu2: '#b06a28',
+  lcd: '#bdf0c8', lcdInk: '#0d3326',
+  red: '#e04a4a', black: '#1a1f2b', yellow: '#f5c542'
+};
+
+// ---------- گرادیان‌ها و فیلترهای مشترک ----------
+// همه‌ی idها با پیشوند sca شروع می‌شوند تا fltSceneFor آن‌ها را یکتا کند.
+const SCA_DEFS = `<defs>
+  <linearGradient id="scaBg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#16213a"/><stop offset="1" stop-color="#0c1424"/>
+  </linearGradient>
+  <linearGradient id="scaPcb" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#155238"/><stop offset="1" stop-color="#0c3323"/>
+  </linearGradient>
+  <linearGradient id="scaPad" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f3d27a"/><stop offset=".55" stop-color="#d2a648"/><stop offset="1" stop-color="#9c7429"/>
+  </linearGradient>
+  <linearGradient id="scaMetal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4f8ff"/><stop offset=".45" stop-color="#c4cee0"/><stop offset="1" stop-color="#8793aa"/>
+  </linearGradient>
+  <linearGradient id="scaDark" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2a3348"/><stop offset="1" stop-color="#141a28"/>
+  </linearGradient>
+  <linearGradient id="scaCase" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#4a5670"/><stop offset=".5" stop-color="#2c3549"/><stop offset="1" stop-color="#1a2030"/>
+  </linearGradient>
+  <linearGradient id="scaLcd" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#d3f7dc"/><stop offset="1" stop-color="#93e0b8"/>
+  </linearGradient>
+  <linearGradient id="scaScreen" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0f2233"/><stop offset="1" stop-color="#07121d"/>
+  </linearGradient>
+  <radialGradient id="scaGlow" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ffd23f" stop-opacity=".9"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="scaHot" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ff7a45" stop-opacity=".95"/><stop offset=".6" stop-color="#ff7a45" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a45" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="scaCool" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#5b8cff" stop-opacity=".55"/><stop offset="1" stop-color="#5b8cff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="scaBar" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#4a7dff"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ffd23f"/>
+  </linearGradient>
+  <linearGradient id="scaFoot" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0b111c" stop-opacity="0"/><stop offset=".45" stop-color="#0b111c" stop-opacity=".92"/><stop offset="1" stop-color="#0b111c"/>
+  </linearGradient>
+  <linearGradient id="scaCap" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#4b5568"/><stop offset=".5" stop-color="#2c3444"/><stop offset="1" stop-color="#1b2130"/>
+  </linearGradient>
+  <linearGradient id="scaTant" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f2c94c"/><stop offset="1" stop-color="#c79a22"/>
+  </linearGradient>
+  <filter id="scaShadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="2.5" stdDeviation="2.2" flood-color="#000" flood-opacity=".5"/>
+  </filter>
+  <filter id="scaBlur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3.5"/></filter>
+  <filter id="scaBlurSm" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <pattern id="scaDots" width="14" height="14" patternUnits="userSpaceOnUse">
+    <circle cx="1.4" cy="1.4" r="1" fill="#ffffff" opacity=".045"/>
+  </pattern>
+</defs>`;
+
+// پس‌زمینه‌ی صحنه (تیره، در هر دو تم یکسان تا متن‌ها خوانا بمانند)
+const scaBack = () => `<rect x="0" y="0" width="320" height="200" rx="14" fill="url(#scaBg)"/>
+  <rect x="0" y="0" width="320" height="200" rx="14" fill="url(#scaDots)"/>`;
+
+// ---------- برد و پایه‌ها ----------
+// برد سبز با حاشیه، سوراخ‌های نصب و خطوط راهنما
+const board = (x = 0, y = 0, w = 320, h = 200) => `<g class="sca-board sc-board">
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#scaPcb)"/>
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#06180f" stroke-width="2" opacity=".7"/>
+  <g opacity=".16" stroke="#bfe8cf" stroke-width=".6" fill="none">
+    ${Array.from({ length: Math.ceil(h / 26) + 1 }, (_, i) => `<path d="M${x} ${y + i * 26} H${x + w}"/>`).join('')}
+    ${Array.from({ length: Math.ceil(w / 34) + 1 }, (_, i) => `<path d="M${x + i * 34} ${y} V${y + h}"/>`).join('')}
+  </g>
+  ${[[x + 9, y + 9], [x + w - 9, y + 9], [x + 9, y + h - 9], [x + w - 9, y + h - 9]].map(([cx, cy]) =>
+    `<circle cx="${cx}" cy="${cy}" r="4.2" fill="url(#scaPad)" stroke="#7d5f22" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="2.1" fill="${SCA.hole}"/>`).join('')}
+</g>`;
+
+// پد مسی (SMD) با براقیت
+const pad = (x, y, w = 12, h = 8) => `<rect class="sca-pad" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${Math.min(2.4, h / 3)}" fill="url(#scaPad)" stroke="#7d5f22" stroke-width=".8"/>`;
+
+// مسیر مسی: زیرِ آن خط تیره‌ی سایه و رویش خط روشن با درخشش
+const trace = (d, w = 4, cls = 'sca-trace') => `<g class="${cls}">
+  <path d="${d}" fill="none" stroke="#081d14" stroke-width="${w + 2.2}" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" stroke="${SCA.cu}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${d}" fill="none" stroke="#ffd9a1" stroke-width="${Math.max(1, w * .32)}" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/></g>`;
+
+// جریان متحرک روی یک مسیر: نقطه‌های نورانی که با stroke-dashoffset جابه‌جا می‌شوند
+const flow = (d, cls = 'sca-flow', color = '#ffe27a') => `<path class="${cls} sc-flowpath" d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 17"/>`;
+
+// اتصال مسیر به زمین (نماد زمین واقعی)
+const gnd = (x, y) => `<g class="sca-gnd" stroke="${SCA.soft}" stroke-width="2" stroke-linecap="round" fill="none">
+  <path d="M${x} ${y} v7"/><path d="M${x - 9} ${y + 7} h18"/><path d="M${x - 6} ${y + 11} h12"/><path d="M${x - 3} ${y + 15} h6"/></g>`;
+
+// ---------- قطعه‌های SMD ----------
+// مقاومت چیپی: بدنه‌ی تیره + دو سر قلع‌اندود + کد روی بدنه (مثلاً 472)
+const resSMD = (cx, cy, w = 40, h = 18, code = '472', cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2, cap = w * .22;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 4, cy, 12, h + 2)}${pad(cx + w / 2 + 4, cy, 12, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.4" fill="url(#scaDark)" stroke="#0a0e17" stroke-width="1.2"/>
+    <rect x="${x}" y="${y}" width="${cap}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + w - cap}" y="${y}" width="${cap}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + cap + 1}" y="${y + 1.5}" width="${w - 2 * cap - 2}" height="${h - 3}" rx="1.5" fill="#fff" opacity=".05"/>
+    <text x="${cx}" y="${cy + h * .22}" text-anchor="middle" font-size="${Math.min(9.5, h * .52)}" font-weight="800" fill="#e9eefb" direction="ltr" style="unicode-bidi:isolate">${code}</text>
+  </g>`;
+};
+
+// خازن MLCC (سرامیکی): بدنه‌ی قهوه‌ای/نخودی + دو سر نقره‌ای
+const capSMD = (cx, cy, w = 26, h = 16, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2, cap = w * .26;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 4, cy, 12, h + 2)}${pad(cx + w / 2 + 4, cy, 12, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#c9a37a" stroke="#7a5a36" stroke-width="1.1"/>
+    <rect x="${x}" y="${y}" width="${cap}" height="${h}" rx="1.8" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + w - cap}" y="${y}" width="${cap}" height="${h}" rx="1.8" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + cap}" y="${y + 1}" width="${w - 2 * cap}" height="${h * .3}" rx="1" fill="#fff" opacity=".22"/>
+  </g>`;
+};
+
+// خازن تانتالی (زرد، نوار مثبت) — Case A/B/C
+const tantSMD = (cx, cy, w = 34, h = 22, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 4, cy, 13, h + 2)}${pad(cx + w / 2 + 4, cy, 13, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#scaTant)" stroke="#8a6a12" stroke-width="1.2"/>
+    <rect x="${x + w - w * .26}" y="${y}" width="${w * .26}" height="${h}" rx="2.5" fill="url(#scaMetal)" stroke="#7a8394" stroke-width=".7"/>
+    <rect x="${x}" y="${y}" width="${w * .2}" height="${h}" rx="2.5" fill="url(#scaMetal)" stroke="#7a8394" stroke-width=".7"/>
+    <rect x="${x + w * .24}" y="${y + 2}" width="3.2" height="${h - 4}" fill="#7a5a10" opacity=".8"/>
+    <text x="${cx - 2}" y="${cy + 3}" text-anchor="middle" font-size="${Math.min(8, h * .36)}" font-weight="800" fill="#5a4208">10µF</text>
+  </g>`;
+};
+
+// خازن الکترولیتی (استوانه‌ای): بدنه + درب براق + علامت منفی + دو پایه
+const elecCap = (cx, cy, r = 22, cls = '') => `<g class="sca-part ${cls}">
+  <rect x="${cx - r * .55}" y="${cy}" width="${r * .4}" height="${r + 10}" rx="2" fill="#9aa7b2"/>
+  <rect x="${cx + r * .15}" y="${cy}" width="${r * .4}" height="${r + 10}" rx="2" fill="#9aa7b2"/>
+  <rect x="${cx - r}" y="${cy - r}" width="${r * 2}" height="${r * 2}" rx="${r * .22}" fill="url(#scaCap)" stroke="#0e131d" stroke-width="1.4"/>
+  <ellipse cx="${cx}" cy="${cy - r}" rx="${r}" ry="${r * .34}" fill="#5d687e" stroke="#0e131d" stroke-width="1.2"/>
+  <path d="M${cx - r * .55} ${cy - r + 1} q${r * .55} -${r * .22} ${r * 1.1} 0" fill="none" stroke="#c9d3e6" stroke-width="1.6" opacity=".7"/>
+  <path d="M${cx + r * .2} ${cy - r * .55} v${r * .55} M${cx + r * .2 - 5} ${cy - r * .55} h10" stroke="#e8eefc" stroke-width="1.8" stroke-linecap="round"/>
+</g>`;
+
+// سلف SMD: بدنه‌ی تیره + دو سر + حلقه‌های ظریف
+const indSMD = (cx, cy, w = 40, h = 20, code = '4R7', cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 4, cy, 12, h + 2)}${pad(cx + w / 2 + 4, cy, 12, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="url(#scaDark)" stroke="#0a0e17" stroke-width="1.2"/>
+    <rect x="${x}" y="${y}" width="${w * .18}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + w * .82}" y="${y}" width="${w * .18}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <text x="${cx}" y="${cy + 3.4}" text-anchor="middle" font-size="${Math.min(9, h * .46)}" font-weight="800" fill="#e9eefb" direction="ltr" style="unicode-bidi:isolate">${code}</text>
+  </g>`;
+};
+
+// دیود SMD (SOD-123/SMA): بدنه‌ی مشکی + نوار کاتد + نشانه‌ی آند/کاتد
+const diodeSMD = (cx, cy, w = 34, h = 18, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 5, cy, 13, h + 2)}${pad(cx + w / 2 + 5, cy, 13, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.6" fill="#232a3a" stroke="#0a0e17" stroke-width="1.2"/>
+    <rect x="${x + w - w * .22}" y="${y}" width="${w * .22}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + w * .72}" y="${y + 1}" width="2.6" height="${h - 2}" fill="${SCA.gold}" opacity=".9"/>
+    <path d="M${x + w * .28} ${cy - h * .2} l${w * .16} ${h * .2} l-${w * .16} ${h * .2} z" fill="#e9eefb" opacity=".75"/>
+    <path d="M${x + w * .44} ${cy - h * .2} v${h * .4}" stroke="#e9eefb" stroke-width="1.6" opacity=".75"/>
+  </g>`;
+};
+
+// LED SMD: بدنه‌ی سفید + نقطه‌ی رنگی + نوار کاتد
+const ledSMD = (cx, cy, w = 26, h = 18, color = '#ffd23f', cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 4, cy, 12, h + 2)}${pad(cx + w / 2 + 4, cy, 12, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.6" fill="#e8e2cf" stroke="#7a745f" stroke-width="1.1"/>
+    <circle cx="${cx - w * .12}" cy="${cy}" r="${h * .3}" fill="${color}" opacity=".9"/>
+    <rect x="${x + w - w * .2}" y="${y}" width="${w * .2}" height="${h}" rx="1.8" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x}" y="${y}" width="${w * .16}" height="${h}" rx="1.8" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+  </g>`;
+};
+
+// LED شیشه‌ای (THT): لنز گرد + پایه‌ها + هاله‌ی نور
+const ledTHT = (cx, cy, r = 13, color = '#ff5b4a', cls = '', glow = true) => `<g class="sca-part ${cls}">
+  ${glow ? `<circle class="sca-ledglow" cx="${cx}" cy="${cy}" r="${r * 2.6}" fill="${color}" opacity=".28" filter="url(#scaBlur)"/>` : ''}
+  <path d="M${cx - r * .45} ${cy + r * .8} v${r * 1.3} M${cx + r * .45} ${cy + r * .8} v${r * .85}" stroke="#c3ccdd" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M${cx - r} ${cy} a${r} ${r} 0 1 1 ${r * 2} 0 v${r * .45} q0 ${r * .55} -${r} ${r * .55} q-${r} 0 -${r} -${r * .55} z" fill="${color}" opacity=".85" stroke="#0b111c" stroke-width="1.2"/>
+  <ellipse cx="${cx - r * .3}" cy="${cy - r * .35}" rx="${r * .32}" ry="${r * .22}" fill="#fff" opacity=".6"/>
+</g>`;
+
+// ماسفت/ترانزیستور SOT-23 (سه پایه: ۱ و ۲ پایین، ۳ بالا) با پایه‌های اسم‌دار
+const sot23 = (cx, cy, label = 'Q1', pins = ['G', 'S', 'D'], cls = '') => {
+  const w = 34, h = 22, x = cx - w / 2, y = cy - h / 2;
+  const names = pins.length === 3 ? pins : ['B', 'E', 'C'];
+  return `<g class="sca-part ${cls}">
+    ${pad(x + 7, y - 9, 9, 9)}${pad(x + w - 7, y - 9, 9, 9)}${pad(cx, y + h + 9, 9, 9)}
+    <path d="M${x - 4} ${y + h} v-9 h${w + 8} v9" fill="none" stroke="#8a94a8" stroke-width="3" stroke-linejoin="round" opacity=".55"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#1a2030" stroke="#05080f" stroke-width="1.3"/>
+    <rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="2" fill="none" stroke="#fff" stroke-width=".8" opacity=".08"/>
+    <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#e9eefb" direction="ltr" style="unicode-bidi:isolate">${label}</text>
+    <text x="${x + 5}" y="${y - 11}" text-anchor="middle" font-size="8" font-weight="800" fill="${SCA.gold}" direction="ltr">${names[0]}</text>
+    <text x="${x + w - 5}" y="${y - 11}" text-anchor="middle" font-size="8" font-weight="800" fill="${SCA.gold}" direction="ltr">${names[1]}</text>
+    <text x="${cx}" y="${y + h + 21}" text-anchor="middle" font-size="8" font-weight="800" fill="${SCA.gold}" direction="ltr">${names[2]}</text>
+  </g>`;
+};
+
+// رگولاتور SOT-223 (سه پایه‌ی کوچک یک‌طرف، تب بزرگ طرف دیگر)
+const sot223 = (cx, cy, label = 'AMS1117', cls = '') => {
+  const w = 46, h = 30, x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${[x + 9, cx, x + w - 9].map(px => pad(px, y - 9, 9, 10)).join('')}
+    ${pad(cx, y + h + 9, 30, 14)}
+    <path d="M${x + 4} ${y + h + 4} h${w - 8} v6 h-${w - 8} z" fill="#8a94a8" opacity=".5"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#1a2030" stroke="#05080f" stroke-width="1.3"/>
+    <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#e9eefb" direction="ltr" style="unicode-bidi:isolate">${label}</text>
+  </g>`;
+};
+
+// آی‌سی: بدنه + پایه‌ها در دو طرف + نقطه‌ی پایه ۱
+const icChip = (cx, cy, w = 90, h = 46, label = 'U1', n = 5, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  const pins = Array.from({ length: n }, (_, i) => x + 14 + i * ((w - 28) / Math.max(1, n - 1)));
+  return `<g class="sca-part ${cls}">
+    ${pins.map(px => `<rect x="${px - 2.5}" y="${y - 9}" width="5" height="9" rx="1.4" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".6"/>
+      <rect x="${px - 2.5}" y="${y + h}" width="5" height="9" rx="1.4" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".6"/>
+      ${pad(px, y - 11, 8, 4)}${pad(px, y + h + 11, 8, 4)}`).join('')}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#1a2030" stroke="#05080f" stroke-width="1.4"/>
+    <rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="2.5" fill="none" stroke="#fff" stroke-width=".9" opacity=".07"/>
+    <circle cx="${x + 9}" cy="${y + 9}" r="2.4" fill="#8b98b4"/>
+    <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#e9eefb" direction="ltr" style="unicode-bidi:isolate">${label}</text>
+  </g>`;
+};
+
+// کریستال SMD (پکیج فلزی بیضی‌گوشه) با دو پد
+const crystalSMD = (cx, cy, w = 46, h = 26, label = '16MHz', cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 5, cy, 13, h + 2)}${pad(cx + w / 2 + 5, cy, 13, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h * .32}" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1.3"/>
+    <rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" rx="${h * .26}" fill="none" stroke="#fff" stroke-width="1" opacity=".45"/>
+    <text x="${cx}" y="${cy + 3.6}" text-anchor="middle" font-size="8.6" font-weight="800" fill="#2a3348" direction="ltr" style="unicode-bidi:isolate">${label}</text>
+  </g>`;
+};
+
+// فیوز SMD (1206/0603): بدنه‌ی سفید + دو سر فلزی + سیم داخلی
+const fuseSMD = (cx, cy, w = 50, h = 22, label = '2A', cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    ${pad(cx - w / 2 - 4, cy, 12, h + 2)}${pad(cx + w / 2 + 4, cy, 12, h + 2)}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.6" fill="#e7ecf7" stroke="#6f7a90" stroke-width="1.2"/>
+    <rect x="${x}" y="${y}" width="${w * .2}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <rect x="${x + w * .8}" y="${y}" width="${w * .2}" height="${h}" rx="2" fill="url(#scaMetal)" stroke="#6f7a90" stroke-width=".7"/>
+    <path d="M${x + w * .2} ${cy} h${w * .6}" stroke="#8f9bb1" stroke-width="1.6" stroke-dasharray="2 2"/>
+    <text x="${cx}" y="${cy - h * .14}" text-anchor="middle" font-size="${Math.min(8, h * .4)}" font-weight="800" fill="#2a3348" direction="ltr" style="unicode-bidi:isolate">${label}</text>
+  </g>`;
+};
+
+// فیوز شیشه‌ای محوری (5x20)
+const fuseGlass = (cx, cy, w = 70, h = 22, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    <rect x="${x}" y="${y}" width="${w * .2}" height="${h}" rx="3" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1.1"/>
+    <rect x="${x + w * .8}" y="${y}" width="${w * .2}" height="${h}" rx="3" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1.1"/>
+    <rect x="${x + w * .17}" y="${y + 2}" width="${w * .66}" height="${h - 4}" rx="3" fill="#d7e8ff" opacity=".22" stroke="#9fb6d6" stroke-width="1"/>
+    <path d="M${x + w * .2} ${cy} h${w * .6}" stroke="#c3ccdd" stroke-width="1.8"/>
+  </g>`;
+};
+
+// کانکتور USB-C (قاب فلزی بیضی + زبانه‌ی داخلی)
+const usbc = (cx, cy, w = 46, h = 22, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1.3"/>
+    <rect x="${x + 4}" y="${y + h * .28}" width="${w - 8}" height="${h * .44}" rx="${h * .2}" fill="#0d1420"/>
+    <rect x="${cx - 3}" y="${y + h * .34}" width="6" height="${h * .32}" rx="1.4" fill="#c9a54e"/>
+  </g>`;
+};
+
+// کانکتور RJ45 (جک شبکه با ۸ پین طلایی و دو LED)
+const rj45 = (cx, cy, w = 54, h = 40, cls = '') => {
+  const x = cx - w / 2, y = cy - h / 2;
+  return `<g class="sca-part ${cls}">
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#c9cfdc" stroke="#5d687e" stroke-width="1.4"/>
+    <rect x="${x + 6}" y="${y + 8}" width="${w - 12}" height="${h - 14}" rx="2" fill="#121826"/>
+    ${Array.from({ length: 8 }, (_, i) => `<rect x="${x + 9 + i * ((w - 18) / 8)}" y="${y + 10}" width="2.6" height="7" fill="${SCA.gold}"/>`).join('')}
+    <rect x="${x + 4}" y="${y - 4}" width="8" height="6" rx="1.5" fill="#8fd6a0" class="sca-linkled"/>
+    <rect x="${x + 16}" y="${y - 4}" width="8" height="6" rx="1.5" fill="#f5c542" class="sca-actled"/>
+  </g>`;
+};
+
+// کابل FPC (نوار نارنجی با خطوط رسانا)
+const fpc = (x1, y1, x2, y2, n = 6, cls = '') => {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, w = 14;
+  const P = (t, s) => `${(x1 + dx * t + nx * s).toFixed(1)} ${(y1 + dy * t + ny * s).toFixed(1)}`;
+  return `<g class="sca-part ${cls}">
+    <path d="M${P(0, -w)} L${P(1, -w)} L${P(1, w)} L${P(0, w)} Z" fill="#d98a3a" stroke="#8a5218" stroke-width="1"/>
+    ${Array.from({ length: n }, (_, i) => { const s = -w + 3 + i * ((2 * w - 6) / (n - 1)); return `<path d="M${P(.04, s)} L${P(.96, s)}" stroke="#ffd9a1" stroke-width="1.1" opacity=".8"/>`; }).join('')}
+    <path d="M${P(0, -w)} L${P(0, w)}" stroke="#f0c060" stroke-width="2.6"/>
+    <path d="M${P(1, -w)} L${P(1, w)}" stroke="#f0c060" stroke-width="2.6"/>
+  </g>`;
+};
+
+// دکمه/سوئیچ تاکتیلی SMD (بدنه‌ی مربعی + کلاهک + دو پا)
+const tactSwitch = (cx, cy, s = 22, cls = '') => `<g class="sca-part ${cls}">
+  ${pad(cx - s * .5, cy + s * .62, 10, 8)}${pad(cx + s * .5, cy + s * .62, 10, 8)}
+  <rect x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" rx="3" fill="#c9cfdc" stroke="#5d687e" stroke-width="1.3"/>
+  <circle cx="${cx}" cy="${cy - 1}" r="${s * .28}" fill="#1a2030" stroke="#5d687e" stroke-width="1.2"/>
+  <circle cx="${cx - s * .1}" cy="${cy - s * .12}" r="${s * .07}" fill="#fff" opacity=".35"/>
+</g>`;
+
+// کویل/سلف بزرگ (حلقه‌های مسی)
+const coilBig = (cx, cy, r = 18, cls = '') => `<g class="sca-part ${cls}">
+  ${[0, 1, 2, 3].map(i => `<ellipse cx="${cx}" cy="${cy - r + i * r * .5}" rx="${r}" ry="${r * .26}" fill="none" stroke="${SCA.cu}" stroke-width="3.2"/>`).join('')}
+  <path d="M${cx - r} ${cy + r * .5} v${r * .5} M${cx + r} ${cy + r * .5} v${r * .5}" stroke="${SCA.cu}" stroke-width="3.2" stroke-linecap="round"/>
+</g>`;
+
+// ---------- ابزارها ----------
+// مولتی‌متر واقعی: بدنه‌ی زرد، نمایشگر LCD، کلید چرخشی با حالت‌ها، سوکت‌های COM و VΩ، دو سیم با نوک قرمز و مشکی.
+// opts: {x,y,w,h, reading, mode, beep, hold, cls, probes:[{x,y,color}]}
+// mode یکی از: 'V' | 'mV' | 'Ω' | 'beep' | 'diode' | 'A' | '°C' | 'Hz' | 'OFF'
+const mm = (o = {}) => {
+  const x = o.x ?? 8, y = o.y ?? 18, w = o.w ?? 92, h = o.h ?? 130;
+  const reading = o.reading ?? '12.0 V';
+  const mode = o.mode ?? 'V';
+  const c = o.cls || '';
+  const beep = !!o.beep;
+  // چیدمان داخلی نسبت به w,h تا در هر اندازه‌ای درست بنشیند
+  const sw = w * .74, sh = h * .3, sx = x + (w - sw) / 2, sy = y + h * .085;
+  const dx = x + w * .1, dy = sy + sh + h * .035, dw = w * .8, dh = h * .2;
+  const kx = x + w / 2, ky = dy + dh + h * .2, kr = w * .3;
+  const j1 = [x + w * .27, y + h - h * .06], j2 = [x + w * .73, y + h - h * .06];
+  // زاویه‌ی کلید چرخشی برای هر حالت
+  const ang = { OFF: -90, V: -20, mV: 20, Ω: 60, beep: 95, diode: 130, A: 165, '°C': -55, Hz: 0 }[mode] ?? -20;
+  const rad = ang * Math.PI / 180, px = kx + Math.cos(rad) * kr * .66, py = ky + Math.sin(rad) * kr * .66;
+  const modes = ['OFF', 'V', 'mV', 'Ω', 'beep', 'diode', 'A'];
+  const mlabel = { OFF: 'OFF', V: 'V⎓', mV: 'mV', Ω: 'Ω', beep: ')))', diode: '▷|', A: 'A' };
+  return `<g class="sca-mm sc-meter ${c}">
+    <rect x="${x + 3}" y="${y + 4}" width="${w}" height="${h}" rx="12" fill="#000" opacity=".35" filter="url(#scaBlurSm)"/>
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="#2c3549" stroke="#0c111c" stroke-width="1.6"/>
+    <path d="M${x + 8} ${y + 6} h${w - 16} a8 8 0 0 1 8 8 v${h * .2} h-${w - 32} v-${h * .2} a8 8 0 0 1 8 -8 z" fill="${SCA.yellow}" opacity=".95"/>
+    <rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="5" fill="#8a6a12" stroke="#0c111c" stroke-width="1.4"/>
+    <rect x="${sx + 3}" y="${sy + 3}" width="${sw - 6}" height="${sh - 6}" rx="3" fill="url(#scaLcd)"/>
+    <text class="sca-read" x="${sx + sw / 2}" y="${sy + sh * .68}" text-anchor="middle" font-size="${Math.min(sh * .62, 17)}" font-weight="800" fill="${SCA.lcdInk}" direction="ltr" style="unicode-bidi:isolate">${reading}</text>
+    ${beep ? `<g class="sca-beep"><circle cx="${sx + sw - 9}" cy="${sy + sh - 8}" r="3" fill="${SCA.ok}"/>
+      <path d="M${sx + sw - 9} ${sy + sh - 14} q3 3 0 6 M${sx + sw - 13} ${sy + sh - 16} q5 5 0 10" fill="none" stroke="${SCA.ok}" stroke-width="1.6" stroke-linecap="round"/></g>` : ''}
+    <text x="${x + w / 2}" y="${y + h * .05}" text-anchor="middle" font-size="${Math.min(9, w * .1)}" font-weight="800" fill="#1b1f2a" direction="ltr">DIGITAL MULTIMETER</text>
+    <rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" rx="6" fill="#1b2232" stroke="#0c111c" stroke-width="1.3"/>
+    <circle cx="${kx}" cy="${ky}" r="${kr}" fill="#151b28" stroke="#0c111c" stroke-width="1.6"/>
+    <circle cx="${kx}" cy="${ky}" r="${kr * .78}" fill="#232c40" stroke="#3a4660" stroke-width="1"/>
+    ${modes.map((m, i) => { const a = ({ OFF: -90, V: -20, mV: 20, Ω: 60, beep: 95, diode: 130, A: 165 }[m]) * Math.PI / 180;
+      const lx = kx + Math.cos(a) * kr * 1.14, ly = ky + Math.sin(a) * kr * 1.14;
+      return `<text x="${lx}" y="${ly + 2.6}" text-anchor="middle" font-size="${Math.max(5.4, w * .062)}" font-weight="800" fill="${m === mode ? SCA.gold : SCA.dim}" direction="ltr">${mlabel[m]}</text>`; }).join('')}
+    <path d="M${kx} ${ky} L${px} ${py}" stroke="${SCA.yellow}" stroke-width="${Math.max(2.6, w * .045)}" stroke-linecap="round"/>
+    <circle cx="${kx}" cy="${ky}" r="${kr * .3}" fill="${SCA.yellow}" stroke="#8a6a12" stroke-width="1"/>
+    <circle cx="${j1[0]}" cy="${j1[1]}" r="${w * .085}" fill="#0b111c" stroke="${SCA.red}" stroke-width="1.6"/>
+    <circle cx="${j2[0]}" cy="${j2[1]}" r="${w * .085}" fill="#0b111c" stroke="#c3ccdd" stroke-width="1.6"/>
+    <text x="${j1[0]}" y="${j1[1] + w * .17}" text-anchor="middle" font-size="${Math.max(5.6, w * .07)}" font-weight="800" fill="${SCA.red}" direction="ltr">VΩ</text>
+    <text x="${j2[0]}" y="${j2[1] + w * .17}" text-anchor="middle" font-size="${Math.max(5.6, w * .07)}" font-weight="800" fill="#c3ccdd" direction="ltr">COM</text>
+  </g>`;
+};
+
+// نوک سیم مولتی‌متر: دسته‌ی رنگی + میله‌ی فلزی + نوک تیز
+const probe = (x1, y1, x2, y2, color = '#e04a4a', cls = 'sca-probe') => {
+  const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1);
+  const mx = x1 + (x2 - x1) * .62, my = y1 + (y2 - y1) * .62;
+  return `<g class="${cls} sc-probe">
+    <path d="M${x1} ${y1} L${mx} ${my}" stroke="${color}" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M${mx} ${my} L${x2} ${y2}" stroke="#d8dfec" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M${x2} ${y2} l${Math.cos(a) * 3} ${Math.sin(a) * 3}" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="${x2}" cy="${y2}" r="2.2" fill="${SCA.gold}"/>
+  </g>`;
+};
+
+// سیم منحنی از سوکت مولتی‌متر تا نوک (لید)
+const lead = (d, color = '#e04a4a') => `<path d="${d}" fill="none" stroke="${color}" stroke-width="2.6" stroke-linecap="round"/>`;
+
+// داغی/گرما: هاله‌ی نارنجی + موج‌های گرما + دماسنج
+const heat = (x, y, s = 1, cls = 'sca-heat') => `<g class="${cls}">
+  <circle cx="${x}" cy="${y}" r="${26 * s}" fill="url(#scaHot)" class="sca-hotspot"/>
+  ${[0, 1, 2].map(i => `<path d="M${x - 8 * s + i * 8 * s} ${y - 6 * s} q-4 ${-7 * s} 0 ${-13 * s} q4 ${-6 * s} 0 ${-12 * s}" fill="none" stroke="#ff8a4c" stroke-width="${2.2 * s}" stroke-linecap="round" class="sca-heatwave" style="animation-delay:${i * .25}s"/>`).join('')}
+</g>`;
+
+// دماسنج کوچک با مقدار
+const thermo = (x, y, t = '71°C', cls = 'sca-thermo') => `<g class="${cls}">
+  <rect x="${x}" y="${y}" width="8" height="26" rx="4" fill="#e8eefc" stroke="#0c111c" stroke-width="1.2"/>
+  <circle cx="${x + 4}" cy="${y + 30}" r="6" fill="#e04a4a" stroke="#0c111c" stroke-width="1.2"/>
+  <rect x="${x + 2}" y="${y + 8}" width="4" height="22" rx="2" fill="#e04a4a"/>
+  <text x="${x + 12}" y="${y + 14}" font-size="10" font-weight="800" fill="#ffb08a" direction="ltr">${t}</text>
+</g>`;
+
+// هویه (پنس لحیم‌کاری) با نوک داغ و قلع
+const iron = (x, y, ang = 0, cls = 'sca-iron') => `<g class="${cls}" transform="rotate(${ang} ${x} ${y})">
+  <rect x="${x}" y="${y}" width="10" height="52" rx="4" fill="#2c3549" stroke="#0c111c" stroke-width="1.3"/>
+  <rect x="${x + 2.5}" y="${y - 16}" width="5" height="20" rx="2" fill="url(#scaMetal)" stroke="#5d687e" stroke-width=".9"/>
+  <path d="M${x + 3} ${y - 16} l2 -9 l2 9 z" fill="#ffb46a"/>
+  <circle cx="${x + 5}" cy="${y - 26}" r="7" fill="url(#scaGlow)" opacity=".9" class="sca-ironhot"/>
+  <circle cx="${x + 4}" cy="${y + 16}" r="2.6" fill="${SCA.ok}"/>
+</g>`;
+
+// قطره‌ی قلع/لحیم (نقره‌ای براق)
+const solderBlob = (x, y, r = 7, cls = 'sca-blob') => `<g class="${cls}">
+  <ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * .7}" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1"/>
+  <ellipse cx="${x - r * .3}" cy="${y - r * .25}" rx="${r * .35}" ry="${r * .2}" fill="#fff" opacity=".7"/>
+</g>`;
+
+// ترک/شکاف (خط زیگزاگ قرمز)
+const crack = (x, y, s = 1, cls = 'sca-crack') => `<path class="${cls}" d="M${x} ${y} l${6 * s} ${5 * s} l-${4 * s} ${5 * s} l${7 * s} ${5 * s} l-${3 * s} ${5 * s}" fill="none" stroke="${SCA.bad}" stroke-width="${2.2 * s}" stroke-linecap="round"/>`;
+
+// دود (برای سوختن)
+const smoke = (x, y, cls = 'sca-smoke') => `<g class="${cls}">
+  ${[0, 1, 2].map(i => `<circle cx="${x + i * 7}" cy="${y}" r="${5 + i * 1.4}" fill="#aab4c8" opacity=".35" style="animation-delay:${i * .3}s"/>`).join('')}
+</g>`;
+
+// جرقه
+const spark = (x, y, cls = 'sca-spark') => `<path class="${cls}" d="M${x} ${y} l-6 9 l7 -4 l-4 10 l9 -12 l-6 2 z" fill="${SCA.gold}" stroke="#fff3b0" stroke-width=".8"/>`;
+
+// برچسب متنی با پس‌زمینه‌ی تیره‌ی نیمه‌شفاف (خوانا روی هر چیزی)
+const tag = (x, y, text, color = SCA.ink, o = {}) => {
+  const fs = o.fs || 9.6, padX = o.padX ?? 5, padY = o.padY ?? 2.6, anchor = o.anchor || 'middle';
+  const n = String(text).length, w = o.w || Math.min(300, n * fs * .56 + padX * 2), h = fs + padY * 2 + 1.5;
+  const bx = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
+  return `<g class="sca-tag">
+    <rect x="${bx}" y="${y - h + padY + 1}" width="${w}" height="${h}" rx="${h / 2}" fill="#0a1220" opacity=".82" stroke="${color}" stroke-width=".8" stroke-opacity=".45"/>
+    <text x="${bx + w / 2}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${color}">${text}</text>
+  </g>`;
+};
+
+// نشان تیک/ضربدر/علامت سؤال
+const tick = (x, y, r = 9, color = SCA.ok, cls = 'sca-tick') => `<g class="${cls}">
+  <circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="#0a1220" stroke-width="1.4"/>
+  <path d="M${x - r * .45} ${y + r * .02} l${r * .34} ${r * .4} l${r * .58} -${r * .8}" fill="none" stroke="#fff" stroke-width="${r * .26}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+const cross = (x, y, r = 9, color = SCA.bad, cls = 'sca-cross') => `<g class="${cls}">
+  <circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="#0a1220" stroke-width="1.4"/>
+  <path d="M${x - r * .38} ${y - r * .38} l${r * .76} ${r * .76} M${x + r * .38} ${y - r * .38} l-${r * .76} ${r * .76}" stroke="#fff" stroke-width="${r * .26}" stroke-linecap="round"/></g>`;
+const ask = (x, y, r = 9, cls = 'sca-ask') => `<g class="${cls}">
+  <circle cx="${x}" cy="${y}" r="${r}" fill="${SCA.violet}" stroke="#0a1220" stroke-width="1.4"/>
+  <text x="${x}" y="${y + r * .38}" text-anchor="middle" font-size="${r * 1.25}" font-weight="800" fill="#fff">?</text></g>`;
+
+// پیکان با سر مثلثی
+const arrow = (x1, y1, x2, y2, color = SCA.soft, w = 2.2, cls = 'sca-arrow') => {
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 6.5;
+  const p = t => `${(x2 - L * Math.cos(a + t)).toFixed(1)},${(y2 - L * Math.sin(a + t)).toFixed(1)}`;
+  return `<g class="${cls}"><path d="M${x1} ${y1} L${x2} ${y2}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" fill="none"/>
+    <path d="M${p(.5)} L${x2} ${y2} L${p(-.5)}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></g>`;
+};
+
+// پیکان خمیده برای چرخش/تکرار
+const spin = (x, y, r = 12, color = SCA.gold, cls = 'sca-spin') => `<g class="${cls}">
+  <path d="M${x - r} ${y} a${r} ${r} 0 1 1 ${r * .5} ${r * .86}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M${x + r * .5} ${y + r * .86} l-5.6 -1.6 M${x + r * .5} ${y + r * .86} l1.6 -5.6" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/></g>`;
+
+// ترمینال/نقطه‌ی تست (دایره‌ی مسی با حلقه)
+const testPoint = (x, y, r = 5, cls = '') => `<g class="${cls}">
+  <circle cx="${x}" cy="${y}" r="${r}" fill="url(#scaPad)" stroke="#7d5f22" stroke-width="1"/>
+  <circle cx="${x}" cy="${y}" r="${r * .38}" fill="${SCA.hole}"/></g>`;
+
+// باتری (قلمی/لی‌پو): بدنه‌ی سبز/آبی + قطب + نوار شارژ
+const battery = (cx, cy, w = 70, h = 26, fill = 3, cls = 'sca-batt') => {
+  const x = cx - w / 2, y = cy - h / 2, cw = (w - 14) / 4;
+  return `<g class="${cls}">
+    <rect x="${x + w - 6}" y="${cy - h * .22}" width="6" height="${h * .44}" rx="2" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1"/>
+    <rect x="${x}" y="${y}" width="${w - 6}" height="${h}" rx="4" fill="#22304a" stroke="#0c111c" stroke-width="1.4"/>
+    ${[0, 1, 2, 3].map(i => `<rect class="sca-battcell" x="${x + 5 + i * cw}" y="${y + 5}" width="${cw - 3}" height="${h - 10}" rx="2" fill="${i < fill ? SCA.ok : '#33415e'}" style="animation-delay:${i * .2}s"/>`).join('')}
+  </g>`;
+};
+
+// قاب تراشه‌ی قفل‌شده (برای قفل خواندن، نوشتن فلش)
+const lock = (x, y, s = 1, open = false, cls = 'sca-lock') => `<g class="${cls}" transform="translate(${x} ${y}) scale(${s})">
+  <path d="M-7 -2 v-5 a7 7 0 0 1 14 0 v${open ? -2 : 5}" fill="none" stroke="${open ? SCA.ok : SCA.bad}" stroke-width="3" stroke-linecap="round"/>
+  <rect x="-10" y="-2" width="20" height="15" rx="3" fill="${open ? SCA.ok : SCA.bad}"/>
+  <circle cx="0" cy="5" r="2.4" fill="#fff"/></g>`;
+
+// پیکره‌ی برد برای درس‌های تصمیم/ترتیب: کارت با آیکن
+const card = (x, y, w, h, label, color = SCA.soft, fs = 9.5, cls = '') => `<g class="${cls}">
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#152036" stroke="${color}" stroke-width="1.1" stroke-opacity=".7"/>
+  <text x="${x + w / 2}" y="${y + h / 2 + fs * .36}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${color}">${label}</text></g>`;
+
+// نمایشگر/کنسول (برای لاگ بوت و فریمور)
+const consoleBox = (x, y, w, h, lines, cls = 'sca-console') => `<g class="${cls}">
+  <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="7" fill="#07101c" stroke="#25395a" stroke-width="1.4"/>
+  <circle cx="${x + 10}" cy="${y + 9}" r="3" fill="#f2635a"/><circle cx="${x + 20}" cy="${y + 9}" r="3" fill="#f5c542"/><circle cx="${x + 30}" cy="${y + 9}" r="3" fill="#34c97a"/>
+  ${lines.map((l, i) => `<text x="${x + 8}" y="${y + 26 + i * 13}" font-size="8.4" font-weight="700" fill="${l[1] || '#bcd0f0'}" direction="ltr" style="unicode-bidi:isolate">${l[0]}</text>`).join('')}
+</g>`;
+
+// خروجی به Node (برای تست‌ها)
+if (typeof module !== 'undefined' && module.exports) module.exports = { SCA, SCA_DEFS };
+</script><script>// صحنه‌های متحرک حرفه‌ای خطایابی — SVG با نور، گرادیان، سایه و انیمیشن‌های هم‌زمان
+// همه‌ی صحنه‌ها یک viewBox دارند (320×200) و رنگ‌ها از پالت مشترک تا در هر تمی درست دیده شوند.
+
+const SC = {
+  // پالت مشترک صحنه‌ها
+  board: '#1b2436', board2: '#141b2a', edge: '#0b111c', copper: '#d98c3a', gold: '#ffd23f',
+  ink: '#e8eefc', soft: '#93a5c4', ok: '#2e8b57', bad: '#e0554b', blue: '#4a7dff', violet: '#8b5cf6'
+};
+
+// سرصفحه‌ی مشترک: گرادیان‌ها، فیلتر نور و شبکه‌ی نقطه‌ای پس‌زمینه
+const scDefs = () => `<defs>
+  <linearGradient id="scBoard" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="${SC.board}"/><stop offset="1" stop-color="${SC.board2}"/>
+  </linearGradient>
+  <linearGradient id="scCopper" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#b9742c"/><stop offset=".5" stop-color="#f0a94f"/><stop offset="1" stop-color="#b9742c"/>
+  </linearGradient>
+  <linearGradient id="scLcd" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#c9f5dd"/><stop offset="1" stop-color="#8fe0bb"/>
+  </linearGradient>
+  <linearGradient id="scMetal" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f2f6ff"/><stop offset=".5" stop-color="#c3ccdd"/><stop offset="1" stop-color="#8d99ae"/>
+  </linearGradient>
+  <radialGradient id="scGlow" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ffd23f" stop-opacity=".95"/><stop offset="1" stop-color="#ffd23f" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="scHot" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ff7a45" stop-opacity=".85"/><stop offset="1" stop-color="#ff7a45" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="scBlur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="scShadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".45"/>
+  </filter>
+  <pattern id="scDots" width="16" height="16" patternUnits="userSpaceOnUse">
+    <circle cx="1.5" cy="1.5" r="1.1" fill="#ffffff" opacity=".055"/>
+  </pattern>
+  <linearGradient id="scFoot" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0b111c" stop-opacity="0"/><stop offset=".45" stop-color="#0b111c" stop-opacity=".92"/><stop offset="1" stop-color="#0b111c"/>
+  </linearGradient>
+  <linearGradient id="scBar" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#4a7dff"/><stop offset=".55" stop-color="#8b5cf6"/><stop offset="1" stop-color="#ffd23f"/>
+  </linearGradient>
+</defs>`;
+
+// نوار پیشرفت رنگی داخل صحنه: در هر ۲۱ صحنه یکسان (بالای صحنه) و با گام درس پر می‌شود.
+// ۵ نقطه‌ی گام + مسیر ۲۹۲ واحدی + برچسب درصد؛ رنگ از گرادیان scBar (آبی → بنفش → طلایی).
+const scBar = () => `<g class="sc-pbar" data-step="1" data-total="5">
+  <rect class="sc-pbg" x="14" y="3" width="292" height="6" rx="3" fill="#ffffff" opacity=".14"/>
+  <rect class="sc-pfill" x="14" y="3" width="58" height="6" rx="3" fill="url(#scBar)"/>
+  <g class="sc-pdots">
+    <circle class="sc-pdot sc-pdot-on" cx="14" cy="3" r="2.6" fill="#ffffff" opacity=".9"/>
+    <circle class="sc-pdot" cx="87" cy="3" r="2.2" fill="#ffffff" opacity=".45"/>
+    <circle class="sc-pdot" cx="160" cy="3" r="2.2" fill="#ffffff" opacity=".45"/>
+    <circle class="sc-pdot" cx="233" cy="3" r="2.2" fill="#ffffff" opacity=".45"/>
+    <circle class="sc-pdot" cx="286" cy="3" r="2.2" fill="#ffffff" opacity=".45"/>
+  </g>
+  <text class="sc-ppct" x="308" y="15" text-anchor="end" font-size="9" font-weight="800" fill="#ffd23f" direction="ltr" style="unicode-bidi:isolate">20%</text>
+</g>`;
+
+// زمینه‌ی مشترک هر صحنه: تخته‌ی تیره + شبکه‌ی نقطه‌ای + هاله‌ی نور
+const scBack = () => `<g><rect x="0" y="0" width="320" height="200" rx="14" fill="url(#scBoard)"/>
+  <rect x="0" y="0" width="320" height="200" rx="14" fill="url(#scDots)"/>
+  <ellipse class="sc-halo" cx="160" cy="104" rx="118" ry="58" fill="#4a7dff" opacity=".10"/></g>`;
+
+// پایه‌ی قطعه (پد مسی) روی برد
+const scPad = (x, y, w = 12, h = 12) => `<rect class="sc-pad" x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="3" fill="url(#scCopper)" opacity=".85"/>`;
+
+// اجزای تصویری از scenes-art.js (SCA_DEFS, board, pad, trace, mm, probe, ...)
+const SC2 = {
+  ink: '#eef4ff', soft: '#9fb2d4', ok: '#34c97a', bad: '#f2635a', blue: '#5b8cff', violet: '#a07cff', gold: '#ffd23f',
+  cu: '#e0954a'
+};
+
+// قالب صحنه: گرادیان‌ها + پس‌زمینه + نوار + فریم‌ها + نوار برچسب پایین
+function scSVG(aria, frames, caps, top) {
+  const n = frames.length;
+  return `<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet" width="320" height="200" class="fltscene" direction="ltr" style="unicode-bidi:isolate" role="img" aria-label="${aria}">
+  ${scDefs()}${SCA_DEFS}${scBack()}${scBar()}
+  ${top || ''}
+  ${frames.map((f, i) => `<g class="sc-fr" data-step="${i}">${f}</g>`).join('\n  ')}
+  <g class="sc-cap">${caps.map((c, i) => `<g class="sc-cap-i" data-step="${i}">
+    <rect x="0" y="162" width="320" height="38" fill="url(#scaFoot)"/>
+    <rect x="8" y="176" width="304" height="20" rx="10" fill="#0b111c" opacity=".92"/>
+    <circle cx="14" cy="186" r="7.5" fill="url(#scaBar)"/>
+    <text x="14" y="189.6" text-anchor="middle" font-size="8.6" font-weight="800" fill="#fff">${i + 1}</text>
+    <text class="sc-captxt" x="27" y="189.8" font-size="10.2" font-weight="700" fill="#e8eefc">${c}</text>
+  </g>`).join('')}</g>
+</svg>`;
+}
+
+// ---------- صحنه‌ی ۱: اتصال‌کوتاه ----------
+const scShort = () => scSVG('اتصال‌کوتاه: از قطع برق تا پیدا کردن قطعه‌ی مقصر', [
+  // ۱) قطع برق: شارژر کشیده شده، برد خاموش، علامت قطع روی خط برق
+  `${board()}
+   <g class="sca-plugoff">
+     <rect x="118" y="10" width="54" height="30" rx="6" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+     <rect x="126" y="14" width="38" height="22" rx="3" fill="url(#scaMetal)" opacity=".5"/>
+     <path d="M132 40 v8 M158 40 v8" stroke="#c3ccdd" stroke-width="3" stroke-linecap="round"/>
+   </g>
+   ${arrow(160, 54, 160, 78, SC2.bad, 2.4)}
+   ${cross(160, 92, 11)}
+   ${tag(160, 122, 'شارژر و باتری را جدا کن', SC2.soft, { fs: 10 })}
+   ${tag(160, 142, 'روی برد برقدار مقاومت نسنج', SC2.bad, { fs: 9 })}`,
+  // ۲) تست خود مولتی‌متر: نوک قرمز و مشکی به هم خورده، بوق می‌دهد
+  `${mm({ x: 10, y: 14, w: 92, h: 128, reading: '0.00 Ω', mode: 'beep', beep: true })}
+   ${probe(98, 128, 190, 92, SC2.bad)}${probe(98, 146, 190, 112, '#1a1f2b')}
+   <path d="M190 92 q14 10 0 20" fill="none" stroke="${SC2.gold}" stroke-width="2.4" stroke-linecap="round" class="sca-pulse"/>
+   ${tag(230, 66, 'دو نوک را به هم بزن', SC2.soft, { fs: 9.4 })}
+   ${tag(230, 86, 'باید بوق بدهد', SC2.ok, { fs: 10 })}`,
+  // ۳) اندازه‌گیری بین VCC و GND: بوق ممتد و علامت خطر
+  `${board()}
+   ${trace('M20 70 H70 V130 H130')}${trace('M300 70 H250 V130 H190')}
+   ${icChip(160, 130, 86, 40, 'VCC', 4)}
+   ${gnd(160, 172)}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: '0.02 Ω', mode: 'beep', beep: true })}
+   ${probe(92, 118, 132, 112, SC2.bad)}${probe(92, 136, 188, 140, '#1a1f2b')}
+   ${tag(232, 40, 'بوق ممتد', SC2.bad, { fs: 10.5 })}
+   ${tag(232, 60, '= اتصال‌کوتاه', SC2.bad, { fs: 9.4 })}`,
+  // ۴) جدا کردن خازن مشکوک: خازن بالا رفته، جای آن خالی، بوق قطع شده
+  `${board()}
+   ${trace('M20 120 H120')}${trace('M200 120 H300')}
+   ${pad(132, 120, 14, 10)}${pad(188, 120, 14, 10)}
+   <g class="sca-lift">
+     ${capSMD(160, 74, 40, 24)}
+     ${arrow(160, 100, 160, 150, SC2.gold, 2.4)}
+   </g>
+   ${tag(160, 46, 'خازن C12 را جدا کن', SC2.gold, { fs: 9.6 })}
+   ${mm({ x: 8, y: 20, w: 86, h: 120, reading: 'OL', mode: 'beep' })}
+   ${probe(90, 120, 136, 116, SC2.bad)}${probe(90, 138, 190, 126, '#1a1f2b')}
+   ${tick(250, 78, 10)}${tag(250, 102, 'بوق قطع شد', SC2.ok, { fs: 9.4 })}`,
+  // ۵) تعویض خازن و اندازه‌گیری جریان با آمپرمتر
+  `${board()}
+   ${trace('M20 120 H120')}${trace('M200 120 H300')}
+   ${flow('M20 120 H300')}
+   ${capSMD(160, 120, 36, 22, 'sca-ok')}
+   ${tick(196, 92, 9)}
+   ${mm({ x: 8, y: 20, w: 86, h: 120, reading: '0.21 A', mode: 'A' })}
+   ${probe(90, 122, 150, 112, SC2.bad)}${probe(90, 140, 170, 128, '#1a1f2b')}
+   ${tag(236, 62, 'جریان طبیعی', SC2.ok, { fs: 9.8 })}`
+], ['قطع برق', 'تست خود مولتی‌متر', 'اندازه‌گیری روی خط', 'جدا کردن قطعه', 'تعویض و تست']);
+
+// ---------- صحنه‌ی ۲: فیوز ----------
+const scFuse = () => scSVG('فیوز: پیدا کردن، تست، تعویض و تست نهایی', [
+  // ۱) پیدا کردن فیوز کنار ورودی برق
+  `${board()}
+   ${trace('M16 110 H80')}${trace('M240 110 H304')}
+   ${usbc(44, 78, 40, 18)}
+   ${fuseSMD(160, 110, 56, 24, '2A')}
+   ${tag(160, 62, 'F1 کنار ورودی برق', SC2.gold, { fs: 10 })}
+   ${arrow(160, 72, 160, 96, SC2.gold, 2.2)}`,
+  // ۲) تست بوق فیوز: بی‌صدا و OL = سوخته
+  `${board()}
+   ${trace('M16 120 H120')}${trace('M200 120 H304')}
+   ${fuseSMD(160, 120, 56, 24, '2A')}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: 'OL', mode: 'beep' })}
+   ${probe(92, 116, 130, 112, SC2.bad)}${probe(92, 134, 190, 112, '#1a1f2b')}
+   ${tag(236, 56, 'بی‌صدا = سوخته', SC2.bad, { fs: 10 })}
+   ${cross(236, 80, 10)}`,
+  // ۳) پیدا کردن علت: خط تغذیه به زمین چسبیده
+  `${board()}
+   ${trace('M16 100 H130')}${trace('M190 100 H304')}
+   ${resSMD(160, 100, 34, 16, '0R')}
+   ${gnd(160, 150)}
+   ${flow('M160 112 V140', 'sca-flow sca-flow-bad', '#ff8a6a')}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: '0.01 Ω', mode: 'Ω', beep: true })}
+   ${probe(92, 110, 138, 100, SC2.bad)}${probe(92, 128, 160, 148, '#1a1f2b')}
+   ${tag(236, 56, 'اتصال‌کوتاه بعد از فیوز', SC2.bad, { fs: 9 })}
+   ${tag(236, 78, 'اول آن را رفع کن', SC2.gold, { fs: 9 })}`,
+  // ۴) فیوز تازه با همان آمپر و ولتاژ
+  `${board()}
+   ${trace('M16 110 H120')}${trace('M200 110 H304')}
+   ${fuseSMD(160, 110, 56, 24, '2A')}
+   ${tick(210, 80, 10)}
+   ${tag(160, 58, 'همان آمپر · همان ولتاژ', SC2.gold, { fs: 10 })}
+   ${tag(160, 76, '2A · 32V', SC2.soft, { fs: 9 })}`,
+  // ۵) تست نهایی: ولتاژ بعد از فیوز
+  `${board()}
+   ${trace('M16 110 H120')}${trace('M200 110 H304')}
+   ${fuseSMD(160, 110, 56, 24, '2A')}
+   ${flow('M16 110 H304')}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: '12.1 V', mode: 'V' })}
+   ${probe(92, 110, 136, 112, SC2.bad)}${probe(92, 128, 190, 128, '#1a1f2b')}
+   ${tick(250, 60, 10)}${tag(250, 84, 'ولتاژ رسید', SC2.ok, { fs: 9.4 })}`
+], ['پیدا کردن فیوز', 'تست بوق', 'تست اتصال‌کوتاه', 'فیوز درست', 'تست نهایی']);
+
+// ---------- صحنه‌ی ۳: دیود ----------
+const scDiode = () => scSVG('تست دیود: حالت دیود، قطب‌بندی و خواندن عدد', [
+  // ۱) حالت دیود روی مولتی‌متر
+  `${mm({ x: 14, y: 14, w: 96, h: 132, reading: '▷|', mode: 'diode' })}
+   ${tag(210, 54, 'کلید را روی ▷| بگذار', SC2.soft, { fs: 10 })}
+   ${tag(210, 78, 'قرمز = مثبت · مشکی = منفی', SC2.soft, { fs: 9 })}`,
+  // ۲) پیدا کردن آند و کاتد روی دیود
+  `${board()}
+   ${trace('M16 120 H110')}${trace('M210 120 H304')}
+   ${diodeSMD(160, 120, 60, 30)}
+   ${tag(126, 74, 'آند', SC2.ok, { fs: 10 })}${tag(200, 74, 'کاتد (نوار)', SC2.bad, { fs: 10 })}
+   ${arrow(126, 80, 132, 104, SC2.ok, 1.8)}${arrow(200, 80, 194, 104, SC2.bad, 1.8)}`,
+  // ۳) خواندن عدد در جهت درست
+  `${board()}
+   ${trace('M16 120 H110')}${trace('M210 120 H304')}
+   ${diodeSMD(160, 120, 60, 30)}
+   ${flow('M40 120 H120', 'sca-flow', '#ffe27a')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.62 V', mode: 'diode' })}
+   ${probe(92, 112, 130, 112, SC2.bad)}${probe(92, 130, 190, 112, '#1a1f2b')}
+   ${tag(238, 56, 'سیلیکونی ۰.۵–۰.۷ ولت', SC2.ok, { fs: 8.6 })}`,
+  // ۴) برعکس کردن نوک‌ها: OL
+  `${board()}
+   ${trace('M16 120 H110')}${trace('M210 120 H304')}
+   ${diodeSMD(160, 120, 60, 30)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: 'OL', mode: 'diode' })}
+   ${probe(92, 112, 190, 112, SC2.bad)}${probe(92, 130, 130, 112, '#1a1f2b')}
+   ${tag(238, 56, 'برعکس کن → بی‌نهایت', SC2.soft, { fs: 9 })}`,
+  // ۵) نتیجه در یک نگاه: جدول
+  `${card(14, 40, 140, 30, 'یک طرف عدد', SC2.soft, 9.5)}${tick(168, 55, 9)}${tag(230, 59, 'سالم', SC2.ok, { fs: 10 })}
+   ${card(14, 76, 140, 30, 'یک طرف OL', SC2.soft, 9.5)}${tick(168, 91, 9)}${tag(230, 95, 'سالم', SC2.ok, { fs: 10 })}
+   ${card(14, 112, 140, 30, 'هر دو OL', SC2.soft, 9.5)}${cross(168, 127, 9)}${tag(230, 131, 'قطعی', SC2.bad, { fs: 10 })}
+   ${card(14, 148, 140, 30, 'هر دو صفر', SC2.soft, 9.5)}${cross(168, 163, 9)}${tag(230, 167, 'سوخته', SC2.bad, { fs: 10 })}`
+], ['حالت دیود', 'پیدا کردن آند', 'خواندن عدد', 'برعکس کردن', 'نتیجه']);
+
+// ---------- صحنه‌ی ۴: خازن ----------
+const scCap = () => scSVG('خازن: ظاهر، تخلیه، تست اتصال‌کوتاه، نشتی و ظرفیت', [
+  // ۱) ظاهر: خازن الکترولیتی با سر تورم‌کرده
+  `${elecCap(110, 96, 34)}
+   <path class="sca-bulge" d="M76 62 q34 -12 68 0" fill="none" stroke="${SC2.bad}" stroke-width="3.6" stroke-linecap="round"/>
+   ${cross(200, 60, 11)}
+   ${tag(200, 86, 'تورم = خراب', SC2.bad, { fs: 10 })}
+   ${tag(160, 168, 'سر خازن باید تخت باشد', SC2.soft, { fs: 10 })}`,
+  // ۲) تخلیه با مقاومت
+  `${board()}
+   ${elecCap(160, 92, 30)}
+   ${resSMD(70, 130, 44, 18, '100Ω')}
+   ${trace('M70 112 V130 H120')}${trace('M70 148 V170 H160')}
+   ${tag(160, 36, 'با مقاومت ۱۰۰ اهم تخلیه کن', SC2.gold, { fs: 10 })}
+   ${tag(160, 178, 'بدون تخلیه: جرقه و آسیب', SC2.bad, { fs: 8.6 })}`,
+  // ۳) تست اتصال‌کوتاه: بوق ممتد
+  `${board()}
+   ${elecCap(160, 96, 30)}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: 'BEEP', mode: 'beep', beep: true })}
+   ${probe(92, 112, 128, 96, SC2.bad)}${probe(92, 130, 192, 96, '#1a1f2b')}
+   ${tag(240, 56, 'بوق ممتد', SC2.bad, { fs: 10 })}
+   ${tag(240, 78, '= اتصال‌کوتاه', SC2.bad, { fs: 9 })}`,
+  // ۴) تست نشتی: عدد باید بالا برود
+  `${board()}
+   ${elecCap(160, 96, 30)}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: '2.4 MΩ', mode: 'Ω' })}
+   ${probe(92, 112, 128, 96, SC2.bad)}${probe(92, 130, 192, 96, '#1a1f2b')}
+   ${arrow(238, 90, 238, 40, SC2.ok, 2.2)}
+   ${tag(238, 110, 'عدد باید بالا برود', SC2.ok, { fs: 9 })}`,
+  // ۵) سنجش ظرفیت با خازن‌سنج
+  `${board()}
+   ${elecCap(160, 96, 30)}
+   ${tag(160, 144, '47 µF', SC2.ink, { fs: 11 })}
+   ${mm({ x: 8, y: 16, w: 88, h: 124, reading: '46.8 µF', mode: 'Ω' })}
+   ${probe(92, 112, 128, 96, SC2.bad)}${probe(92, 130, 192, 96, '#1a1f2b')}
+   ${tick(250, 60, 10)}${tag(250, 84, 'نزدیک ۴۷', SC2.ok, { fs: 9.4 })}`
+], ['بررسی ظاهر', 'تخلیه‌ی خازن', 'تست اتصال‌کوتاه', 'تست نشتی', 'سنجش ظرفیت']);
+
+// ---------- صحنه‌ی ۵: ماسفت ----------
+const scSw = () => scSVG('ماسفت: پایه‌ها، دیود بدنه، روشن و خاموش کردن', [
+  // ۱) سه پایه‌ی SOT-23
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${tag(160, 40, 'سه پایه: G · S · D', SC2.soft, { fs: 10 })}
+   ${tag(160, 166, 'روی برد با کد پیدا می‌شود', SC2.soft, { fs: 9 })}`,
+  // ۲) دیود بدنه: در جهت درست افت ولتاژ ~۰.۵ ولت
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   <path class="sca-bodyd" d="M204 108 l22 0 m0 0 l-7 -5 m7 5 l-7 5" fill="none" stroke="${SC2.gold}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.48 V', mode: 'diode' })}
+   ${probe(92, 112, 152, 132, SC2.bad)}${probe(92, 130, 178, 92, '#1a1f2b')}
+   ${tag(160, 44, 'دیود بدنه‌ی داخل ماسفت', SC2.soft, { fs: 9.4 })}`,
+  // ۳) روشن‌کردن با ولتاژ گیت
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   <rect class="sca-chan" x="146" y="94" width="28" height="12" rx="5" fill="${SC2.gold}" opacity=".75"/>
+   ${battery(70, 60, 56, 20, 2)}
+   ${tag(70, 84, 'VGS = 4.5V', SC2.blue, { fs: 9.4 })}
+   ${arrow(100, 64, 148, 92, SC2.blue, 2)}
+   ${tag(238, 56, 'روشن شد', SC2.ok, { fs: 10 })}${tick(238, 80, 10)}`,
+  // ۴) خاموش‌کردن: گیت به سورس، درین و سورس OL
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: 'OL', mode: 'diode' })}
+   ${probe(92, 112, 152, 132, SC2.bad)}${probe(92, 130, 178, 92, '#1a1f2b')}
+   ${tag(232, 56, 'گیت به سورس', SC2.soft, { fs: 9.4 })}
+   ${tag(232, 78, '→ خاموش', SC2.soft, { fs: 9.4 })}`,
+  // ۵) روی برد: گیت ۳ تا ۱۰ ولت
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.2 V', mode: 'V' })}
+   ${probe(92, 112, 152, 132, SC2.bad)}${probe(92, 130, 232, 150, '#1a1f2b')}
+   ${gnd(232, 156)}
+   ${tag(236, 60, 'روی برد', SC2.soft, { fs: 9.4 })}
+   ${tag(236, 82, 'گیت ۳ تا ۱۰ ولت', SC2.gold, { fs: 9 })}`
+], ['پایه‌ها', 'دیود بدنه', 'روشن‌کردن', 'خاموش‌کردن', 'روی برد']);
+
+// ---------- صحنه‌ی ۶: رگولاتور ----------
+const scReg = () => scSVG('رگولاتور: ورودی، خروجی، دما و دو حالت خرابی', [
+  // ۱) ولتاژ ورودی
+  `${board()}
+   ${trace('M16 124 H112')}
+   ${sot223(160, 124, 'AMS1117')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '12.0 V', mode: 'V' })}
+   ${probe(92, 112, 60, 124, SC2.bad)}${probe(92, 130, 100, 150, '#1a1f2b')}
+   ${gnd(60, 150)}
+   ${tag(238, 56, 'ولتاژ ورودی', SC2.soft, { fs: 10 })}`,
+  // ۲) خروجی درست
+  `${board()}
+   ${trace('M16 124 H112')}${trace('M208 124 H304')}
+   ${sot223(160, 124, 'AMS1117')}
+   ${flow('M208 124 H304')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.31 V', mode: 'V' })}
+   ${probe(92, 112, 252, 124, SC2.bad)}${probe(92, 130, 290, 150, '#1a1f2b')}
+   ${gnd(290, 156)}
+   ${tag(238, 56, 'خروجی درست', SC2.ok, { fs: 10 })}${tick(238, 80, 10)}`,
+  // ۳) دمای بدنه: داغی = جریان بار زیاد
+  `${board()}
+   ${sot223(160, 124, 'AMS1117')}
+   ${heat(160, 118, 1)}
+   ${thermo(250, 54, '71°C')}
+   ${tag(160, 46, 'داغی = جریان بار زیاد', SC2.soft, { fs: 9.6 })}`,
+  // ۴) خروجی صفر: اول ورودی را بسنج
+  `${board()}
+   ${trace('M16 124 H112')}
+   ${sot223(160, 124, 'AMS1117')}
+   ${cross(250, 124, 11)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.00 V', mode: 'V' })}
+   ${probe(92, 112, 252, 124, SC2.bad)}${probe(92, 130, 290, 150, '#1a1f2b')}
+   ${tag(238, 56, 'خروجی صفر', SC2.bad, { fs: 10 })}
+   ${tag(238, 78, 'اول ورودی را بسنج', SC2.soft, { fs: 9 })}`,
+  // ۵) خروجی = ورودی: رگولاتور سوخته (عبور مستقیم)
+  `${board()}
+   ${trace('M16 124 H112')}${trace('M208 124 H304')}
+   ${sot223(160, 124, 'AMS1117')}
+   ${flow('M16 124 H304', 'sca-flow-bad', '#ff8a6a')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '12.0 V', mode: 'V' })}
+   ${probe(92, 112, 252, 124, SC2.bad)}${probe(92, 130, 290, 150, '#1a1f2b')}
+   ${tag(238, 56, 'خروجی = ورودی', SC2.bad, { fs: 10 })}
+   ${tag(238, 78, '→ سوخته', SC2.bad, { fs: 10 })}`
+], ['ورودی', 'خروجی', 'دمای بدنه', 'خروجی صفر', 'خروجی = ورودی']);
+
+// ---------- صحنه‌ی ۷: آی‌سی ----------
+const scChip = () => scSVG('آی‌سی: تغذیه، کلاک، ریست، پایه‌ها و داغی', [
+  // ۱) تغذیه‌ی آی‌سی
+  `${board()}
+   ${trace('M16 70 H100')}
+   ${icChip(160, 110, 96, 46, 'U1 · MCU', 5)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 130, 152, SC2.bad)}${probe(92, 130, 100, 70, '#1a1f2b')}
+   ${tag(238, 56, 'تغذیه‌ی VCC', SC2.soft, { fs: 10 })}`,
+  // ۲) نوسان کریستال
+  `${board()}
+   ${icChip(120, 120, 80, 44, 'U1', 4)}
+   ${crystalSMD(250, 110, 54, 26, '25MHz')}
+   ${trace('M166 120 H220')}
+   ${path_wave(188, 84, 44, 8, 3)}
+   ${tag(250, 60, 'کریستال باید نوسان کند', SC2.soft, { fs: 9 })}`,
+  // ۳) خط ریست باید بالا باشد
+  `${board()}
+   ${icChip(160, 110, 96, 46, 'U1', 5)}
+   ${trace('M16 70 H120 V100')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 60, 70, SC2.bad)}${probe(92, 130, 120, 100, '#1a1f2b')}
+   ${tag(236, 56, 'RST باید بالا باشد', SC2.soft, { fs: 9.4 })}
+   ${tick(236, 80, 10)}`,
+  // ۴) تست پایه‌ها: دیود بدنه‌ی داخلی، بدون اتصال‌کوتاه
+  `${board()}
+   ${icChip(160, 110, 96, 46, 'U1', 5)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.45 V', mode: 'diode' })}
+   ${probe(92, 112, 132, 80, SC2.bad)}${probe(92, 130, 188, 80, '#1a1f2b')}
+   ${tag(238, 56, 'هر پایه به GND', SC2.soft, { fs: 9 })}
+   ${tag(238, 78, 'نه صفر، نه OL', SC2.gold, { fs: 9 })}`,
+  // ۵) داغی و تعویض
+  `${board()}
+   ${icChip(160, 110, 96, 46, 'U1', 5)}
+   ${heat(160, 108, 1.1)}
+   ${thermo(250, 54, '80°C')}
+   ${tag(160, 46, 'داغی بی‌دلیل = مشکوک', SC2.bad, { fs: 9.6 })}
+   ${tag(160, 170, 'تعویض با قطعه‌ی همان مدل', SC2.soft, { fs: 9 })}`
+], ['تغذیه', 'نوسان کریستال', 'خط ریست', 'تست پایه‌ها', 'داغی و تعویض']);
+
+// موج مربعی/سینوسی کوچک روی صحنه
+function path_wave(x, y, w, amp, cycles, color = SC2.blue, cls = 'sca-wave') {
+  const step = w / (cycles * 2);
+  let d = `M${x} ${y}`;
+  for (let i = 0; i < cycles * 2; i++) d += ` q${step / 2} ${i % 2 ? amp : -amp} ${step} 0`;
+  return `<path class="${cls}" d="${d}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
+}
+
+// ---------- صحنه‌ی ۸: مسیر شکسته ----------
+const scTrace = () => scSVG('مسیر شکسته: پیدا کردن، تست بوق، ترمیم با وایر', [
+  // ۱) پیدا کردن مسیر
+  `${board()}
+   ${trace('M16 110 H100')}${trace('M220 110 H304')}
+   ${pad(160, 110, 14, 12)}
+   ${tag(160, 62, 'مسیر بین دو پد', SC2.soft, { fs: 10 })}
+   ${arrow(160, 70, 160, 96, SC2.gold, 2.2)}`,
+  // ۲) تست بوق: مسیر قطع است → OL
+  `${board()}
+   ${trace('M16 110 H100')}${trace('M220 110 H304')}
+   ${pad(160, 110, 14, 12)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: 'OL', mode: 'beep' })}
+   ${probe(92, 112, 100, 110, SC2.bad)}${probe(92, 130, 220, 110, '#1a1f2b')}
+   ${tag(238, 56, 'بوق نمی‌دهد', SC2.bad, { fs: 10 })}`,
+  // ۳) پد کنده و ترک
+  `${board()}
+   ${trace('M16 110 H100')}${trace('M220 110 H304')}
+   ${crack(128, 100, 1.1)}
+   ${pad(160, 110, 14, 12)}
+   ${cross(160, 110, 9)}
+   ${tag(160, 62, 'ترک یا پد کنده', SC2.bad, { fs: 10 })}`,
+  // ۴) ترمیم با وایر: سیم مسی روی شکاف
+  `${board()}
+   ${trace('M16 110 H100')}${trace('M220 110 H304')}
+   ${pad(160, 110, 14, 12)}
+   <path class="sca-wire" d="M100 110 Q130 88 160 104 T220 110" fill="none" stroke="#f5a04a" stroke-width="3.4" stroke-linecap="round"/>
+   <path class="sca-wire" d="M100 110 Q130 88 160 104 T220 110" fill="none" stroke="#ffe27a" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+   ${tick(250, 62, 10)}
+   ${tag(160, 50, 'سیم وایر روی شکاف', SC2.gold, { fs: 10 })}`,
+  // ۵) تست دوباره: بوق می‌دهد
+  `${board()}
+   ${trace('M16 110 H100')}${trace('M220 110 H304')}
+   ${pad(160, 110, 14, 12)}
+   <path d="M100 110 Q130 88 160 104 T220 110" fill="none" stroke="#f5a04a" stroke-width="3.2" stroke-linecap="round"/>
+   ${flow('M16 110 H304')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.3 Ω', mode: 'beep', beep: true })}
+   ${probe(92, 112, 100, 110, SC2.bad)}${probe(92, 130, 220, 110, '#1a1f2b')}
+   ${tick(238, 56, 10)}${tag(238, 80, 'بوق می‌دهد', SC2.ok, { fs: 9.4 })}`
+], ['پیدا کردن مسیر', 'تست بوق', 'پد کنده', 'ترمیم با وایر', 'تست دوباره']);
+
+// ---------- صحنه‌ی ۹: لحیم سرد ----------
+const scSolder = () => scSVG('لحیم سرد: شناختن، تست، لحیم‌کاری دوباره و تمیزکاری', [
+  // ۱) ظاهر لحیم سرد: کدر و ترک‌خورده
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 8, 'sca-blob sca-blob-cold')}${solderBlob(184, 110, 8, 'sca-blob sca-blob-cold')}
+   ${crack(140, 104, .8)}
+   ${tag(160, 62, 'لحیم کدر و ترک‌خورده', SC2.bad, { fs: 10 })}
+   ${tag(160, 170, 'با ذره‌بین ببین', SC2.soft, { fs: 9 })}`,
+  // ۲) تست بوق: گاهی وصل، گاهی قطع
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 8)}${solderBlob(184, 110, 8)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.4 Ω', mode: 'beep', beep: true })}
+   ${probe(92, 112, 130, 110, SC2.bad)}${probe(92, 130, 190, 110, '#1a1f2b')}
+   ${tag(238, 56, 'تکان بده', SC2.soft, { fs: 9.4 })}
+   ${tag(238, 78, 'عدد ثابت نیست', SC2.gold, { fs: 9 })}`,
+  // ۳) گرم کن و قلع تازه بزن
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${iron(96, 96, 18)}
+   ${solderBlob(184, 110, 8)}
+   ${spark(140, 104)}
+   ${tag(160, 62, 'هویه + قلع تازه', SC2.gold, { fs: 10 })}
+   ${tag(160, 170, 'لحیم قبلی را بردار', SC2.soft, { fs: 9 })}`,
+  // ۴) تمیزکاری با لاک الکل
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 7)}${solderBlob(184, 110, 7)}
+   <rect class="sca-clean" x="118" y="96" width="84" height="28" rx="8" fill="#ffffff" opacity=".14"/>
+   ${tag(160, 62, 'با لاک الکل تمیز کن', SC2.soft, { fs: 10 })}`,
+  // ۵) تست نهایی: بوق ثابت
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 7)}${solderBlob(184, 110, 7)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.4 Ω', mode: 'beep', beep: true })}
+   ${probe(92, 112, 130, 110, SC2.bad)}${probe(92, 130, 190, 110, '#1a1f2b')}
+   ${tick(238, 56, 10)}${tag(238, 80, 'عدد ثابت', SC2.ok, { fs: 9.4 })}`
+], ['ظاهر لحیم', 'تست بوق', 'گرم کن و نو کن', 'تمیزکاری', 'تست نهایی']);
+
+// ---------- صحنه‌ی ۱۰: آداپتور ----------
+const scSupply = () => scSVG('آداپتور: ولتاژ بی‌بار، زیر بار، قطبیت، موج و جایگزین', [
+  // ۱) ولتاژ بی‌بار
+  `${board()}
+   <rect x="20" y="96" width="58" height="40" rx="7" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+   <text x="49" y="120" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.ink}" direction="ltr">12V 2A</text>
+   ${trace('M78 116 H130')}
+   ${mm({ x: 150, y: 16, w: 88, h: 122, reading: '12.1 V', mode: 'V' })}
+   ${probe(210, 130, 136, 116, SC2.bad)}${probe(236, 130, 160, 150, '#1a1f2b')}
+   ${tag(240, 56, 'بی‌بار', SC2.soft, { fs: 10 })}`,
+  // ۲) زیر بار: افت ولتاژ
+  `${board()}
+   <rect x="20" y="96" width="58" height="40" rx="7" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+   <text x="49" y="120" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.ink}" direction="ltr">12V 2A</text>
+   ${trace('M78 116 H130')}
+   ${resSMD(170, 116, 44, 18, '10Ω')}
+   ${mm({ x: 150, y: 16, w: 88, h: 122, reading: '9.6 V', mode: 'V' })}
+   ${probe(210, 130, 136, 116, SC2.bad)}${probe(236, 130, 196, 116, '#1a1f2b')}
+   ${tag(240, 56, 'زیر بار افت کرد', SC2.bad, { fs: 9 })}`,
+  // ۳) قطبیت و کانکتور
+  `${board()}
+   <rect x="24" y="92" width="60" height="42" rx="7" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+   <circle cx="54" cy="122" r="6" fill="#0c111c" stroke="${SC2.bad}" stroke-width="2"/>
+   <circle cx="54" cy="104" r="6" fill="#0c111c" stroke="${SC2.soft}" stroke-width="2"/>
+   <text x="100" y="108" font-size="10" font-weight="800" fill="${SC2.soft}" direction="ltr">−</text>
+   <text x="100" y="128" font-size="10" font-weight="800" fill="${SC2.gold}" direction="ltr">+</text>
+   ${tag(220, 60, 'قطبیت را نگاه کن', SC2.gold, { fs: 9.6 })}
+   ${tag(220, 82, 'وسط منفی، بیرون مثبت', SC2.soft, { fs: 9 })}`,
+  // ۴) موج و نویز
+  `${board()}
+   <rect x="20" y="96" width="58" height="40" rx="7" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+   <text x="49" y="120" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.ink}" direction="ltr">12V 2A</text>
+   ${path_wave(96, 116, 180, 10, 7, SC2.bad, 'sca-wave sca-wave-bad')}
+   ${tag(160, 62, 'موج باید صاف باشد', SC2.soft, { fs: 10 })}`,
+  // ۵) جایگزین: همان ولتاژ و حداقل همان جریان
+  `${board()}
+   <rect x="20" y="96" width="58" height="40" rx="7" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+   <text x="49" y="120" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.ink}" direction="ltr">12V 2A</text>
+   ${arrow(86, 116, 150, 116, SC2.gold, 2.4)}
+   <rect x="156" y="96" width="60" height="40" rx="7" fill="#2c3549" stroke="${SC2.ok}" stroke-width="1.6"/>
+   <text x="186" y="120" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.ok}" direction="ltr">12V 3A</text>
+   ${tick(250, 116, 10)}
+   ${tag(160, 62, 'جایگزین: همان ولتاژ، جریان برابر یا بیشتر', SC2.gold, { fs: 8.6 })}`
+], ['ولتاژ بی‌بار', 'زیر بار', 'قطبیت و کانکتور', 'موج و نویز', 'جایگزین']);
+
+// ---------- صحنه‌ی ۱۱: بوت‌لوپ ----------
+const scBoot = () => scSVG('بوت‌لوپ: لاگ کنسول، افت ولتاژ، ریست، فریمور و کلاک', [
+  // ۱) لاگ کنسول
+  `${consoleBox(30, 30, 260, 100, [['UART: Bad CRC', '#bcd0f0'], ['Watchdog reset', '#f5c542'], ['Booting... (loop)', '#f2635a']])}
+   ${tag(160, 152, 'لاگ UART را بخوان', SC2.soft, { fs: 10 })}`,
+  // ۲) افت ولتاژ زیر بار
+  `${board()}
+   ${icChip(160, 110, 90, 42, 'SoC', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '2.9 V', mode: 'V' })}
+   ${probe(92, 112, 132, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(236, 56, 'ولتاژ زیر بار افتاد', SC2.bad, { fs: 9.4 })}
+   ${tag(236, 78, 'ریل ۳.۳ ولت', SC2.soft, { fs: 9 })}`,
+  // ۳) خط ریست: هر چند ثانیه یک پالس ریست
+  `${board()}
+   ${icChip(160, 110, 90, 42, 'SoC', 4)}
+   ${trace('M16 70 H110 V100')}
+   ${path_wave(20, 60, 120, 7, 3, SC2.bad, 'sca-wave sca-wave-bad')}
+   ${resetGlyph(250, 70)}
+   ${tag(160, 160, 'ریست مکرر = راه‌اندازی دوباره', SC2.soft, { fs: 9.4 })}`,
+  // ۴) فریمور و حافظه
+  `${board()}
+   ${icChip(90, 110, 70, 40, 'SoC', 4)}
+   ${icChip(240, 110, 70, 40, 'FLASH', 4)}
+   ${trace('M130 110 H200')}
+   ${lock(240, 60, 1.1)}
+   ${tag(160, 46, 'فریمور را دوباره بنویس', SC2.gold, { fs: 9.6 })}
+   ${tag(240, 150, 'بکاپ اول!', SC2.soft, { fs: 9 })}`,
+  // ۵) کلاک و کریستال
+  `${board()}
+   ${icChip(110, 120, 76, 42, 'SoC', 4)}
+   ${crystalSMD(250, 110, 54, 26, '25MHz')}
+   ${trace('M152 120 H220')}
+   ${path_wave(176, 84, 44, 8, 3)}
+   ${tag(160, 46, 'کلاک باید نوسان کند', SC2.soft, { fs: 9.4 })}
+   ${tick(250, 62, 10)}`
+], ['لاگ کنسول', 'ولتاژ زیر بار', 'خط ریست', 'فریمور و حافظه', 'کلاک و کریستال']);
+
+// نشانگر ریست (چرخش)
+const resetGlyph = (x, y, cls = 'sca-reset') => spin(x, y, 13, SC2.bad, cls);
+
+// ---------- صحنه‌ی ۱۲: ترتیب درست خطایابی ----------
+const scOrder = () => scSVG('ترتیب درست خطایابی: از بیرون به درون', [
+  // ۱) ظاهر
+  `${board()}
+   ${elecCap(160, 100, 30)}
+   ${heat(160, 96, .8)}
+   ${spark(140, 80)}
+   ${tag(160, 44, '۱. ظاهر: سوختگی، تورم، لحیم ترک‌خورده', SC2.soft, { fs: 9 })}
+   ${tick(250, 60, 10)}`,
+  // ۲) ورودی
+  `${board()}
+   ${usbc(40, 96, 40, 18)}
+   ${trace('M62 96 H110')}
+   ${fuseSMD(150, 96, 50, 22, '2A')}
+   ${trace('M176 96 H230')}
+   ${mm({ x: 210, y: 16, w: 88, h: 118, reading: '12.1 V', mode: 'V' })}
+   ${probe(268, 124, 190, 96, SC2.bad)}${probe(292, 124, 230, 128, '#1a1f2b')}
+   ${tag(160, 44, '۲. ورودی: برق می‌رسد؟', SC2.soft, { fs: 9.4 })}`,
+  // ۳) ولتاژهای تغذیه: ریل‌ها
+  `${board()}
+   ${sot223(80, 100, 'U1')}
+   ${trace('M110 100 H150')}
+   ${icChip(200, 100, 80, 40, 'SoC', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 118, reading: '3.31 V', mode: 'V' })}
+   ${probe(92, 112, 150, 100, SC2.bad)}${probe(92, 130, 170, 140, '#1a1f2b')}
+   ${tag(160, 44, '۳. ریل‌های تغذیه را یکی‌یکی بسنج', SC2.soft, { fs: 8.8 })}`,
+  // ۴) سیگنال: کلاک و خطوط
+  `${board()}
+   ${icChip(110, 120, 76, 42, 'SoC', 4)}
+   ${crystalSMD(250, 110, 54, 26, '25MHz')}
+   ${trace('M152 120 H220')}
+   ${path_wave(176, 84, 44, 8, 3)}
+   ${tag(160, 46, '۴. سیگنال: کلاک، ریست، داده', SC2.soft, { fs: 9.4 })}`,
+  // ۵) قطعه‌ی مقصر
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${cross(210, 70, 10)}
+   ${heat(160, 100, .9)}
+   ${tag(160, 44, '۵. حالا قطعه‌ی مقصر را پیدا و عوض کن', SC2.gold, { fs: 8.6 })}`
+], ['ظاهر', 'ورودی', 'ولتاژهای تغذیه', 'سیگنال', 'قطعه']);
+
+// ---------- صحنه‌ی ۱۳: USB ----------
+const scUsb = () => scSVG('USB: ولتاژ VBUS، خطوط دیتا، محافظ ESD، کانکتور و کنترلر', [
+  // ۱) ولتاژ VBUS روی پین‌های کانکتور
+  `${board()}
+   ${usbc(60, 90, 54, 24)}
+   ${trace('M86 90 H130')}
+   ${testPoint(130, 90, 5)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '5.02 V', mode: 'V' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 150, 150, '#1a1f2b')}
+   ${gnd(150, 156)}
+   ${tag(238, 56, 'VBUS باید ۵ ولت باشد', SC2.soft, { fs: 9 })}`,
+  // ۲) خطوط دیتا: D+ و D− به سمت کنترلر
+  `${board()}
+   ${usbc(50, 96, 50, 22)}
+   ${trace('M76 90 H150 V100 H220')}${trace('M76 104 H140 V120 H220')}
+   ${icChip(250, 110, 64, 40, 'CH340', 3)}
+   ${tag(160, 46, 'D+ و D− باید به کنترلر برسند', SC2.soft, { fs: 9 })}
+   ${tag(160, 160, 'یک مسیر قطع = پورت شناسایی نمی‌شود', SC2.bad, { fs: 8.4 })}`,
+  // ۳) محافظ ESD
+  `${board()}
+   ${usbc(50, 96, 50, 22)}
+   ${trace('M76 96 H140')}
+   ${sot23(170, 120, 'ESD', ['D+', 'D−', 'GND'])}
+   ${gnd(170, 160)}
+   ${tag(160, 46, 'دیود ESD خطوط را به زمین می‌بندد', SC2.soft, { fs: 8.8 })}
+   ${cross(230, 80, 10)}${tag(250, 84, 'سوخته = اتصال‌کوتاه', SC2.bad, { fs: 8.2, anchor: 'start' })}`,
+  // ۴) کانکتور: پایه‌های شکسته یا کثیف
+  `${board()}
+   ${usbc(160, 100, 70, 30)}
+   ${crack(180, 110, .8)}${crack(200, 104, .8)}
+   ${tag(160, 46, 'کانکتور: پایه‌ی شکسته، لحیم ترک‌خورده', SC2.bad, { fs: 8.8 })}
+   ${tag(160, 160, 'با ذره‌بین و تست بوق پایه‌ها', SC2.soft, { fs: 9 })}`,
+  // ۵) کنترلر USB: تغذیه و کلاک
+  `${board()}
+   ${icChip(130, 110, 80, 44, 'CH340', 4)}
+   ${crystalSMD(250, 110, 52, 24, '12MHz')}
+   ${trace('M172 110 H220')}
+   ${path_wave(188, 84, 44, 8, 3)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.3 V', mode: 'V' })}
+   ${probe(92, 112, 110, 130, SC2.bad)}${probe(92, 130, 130, 130, '#1a1f2b')}
+   ${tag(240, 56, 'تغذیه + کلاک کنترلر', SC2.soft, { fs: 9 })}`
+], ['ولتاژ VBUS', 'خطوط دیتا', 'محافظ ESD', 'کانکتور', 'کنترلر USB']);
+
+// ---------- صحنه‌ی ۱۴: بک‌لایت ----------
+const scBacklight = () => scSVG('بک‌لایت: کابل FPC، ولتاژ پنل، کلاک، کنترلر و تعویض', [
+  // ۱) کابل FPC بین برد و پنل
+  `${board()}
+   ${fpc(110, 90, 200, 70, 6)}
+   <rect x="20" y="60" width="80" height="60" rx="6" fill="#101826" stroke="#3a4660" stroke-width="1.4"/>
+   <text x="60" y="96" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.soft}" direction="ltr">PANEL</text>
+   ${tag(160, 46, 'کابل FPC را چک کن', SC2.soft, { fs: 10 })}
+   ${tag(160, 160, 'باز و بسته کن؛ لحیم ترک‌خورده پیدا می‌شود', SC2.soft, { fs: 8.6 })}`,
+  // ۲) ولتاژ پنل
+  `${board()}
+   ${fpc(110, 90, 200, 70, 6)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '18.2 V', mode: 'V' })}
+   ${probe(92, 112, 200, 70, SC2.bad)}${probe(92, 130, 220, 130, '#1a1f2b')}
+   ${tag(240, 56, 'ولتاژ بک‌لایت', SC2.soft, { fs: 9.4 })}
+   ${tag(240, 78, 'حدود ۱۵ تا ۲۰ ولت', SC2.gold, { fs: 8.8 })}`,
+  // ۳) کلاک و داده
+  `${board()}
+   ${icChip(90, 110, 70, 40, 'DRV', 4)}
+   ${trace('M126 110 H210')}
+   ${path_wave(130, 84, 60, 8, 4)}
+   ${tag(160, 46, 'کلاک و داده باید برسند', SC2.soft, { fs: 9.4 })}
+   ${tick(250, 110, 10)}`,
+  // ۴) کنترلر تصویر
+  `${board()}
+   ${icChip(160, 110, 90, 44, 'LCD IC', 5)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 132, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(240, 56, 'تغذیه‌ی کنترلر', SC2.soft, { fs: 9.4 })}
+   ${tag(240, 78, 'و پایه‌های خروجی', SC2.gold, { fs: 8.8 })}`,
+  // ۵) تعویض پنل
+  `${board()}
+   ${fpc(110, 90, 200, 70, 6)}
+   ${tick(250, 56, 11)}
+   ${tag(160, 46, 'پنل سالم را تست کن', SC2.ok, { fs: 10 })}
+   ${tag(160, 160, 'اگر روشن شد، پنل قبلی خراب بود', SC2.soft, { fs: 9 })}`
+], ['کابل FPC', 'ولتاژهای پنل', 'کلاک و داده', 'کنترلر تصویر', 'جایگزینی']);
+
+// ---------- صحنه‌ی ۱۵: مدار شارژ ----------
+const scCharge = () => scSVG('مدار شارژ: کانکتور، آی‌سی شارژ، شنت، باتری و حفاظت', [
+  // ۱) کانکتور و کابل: جریان نمی‌رسد
+  `${board()}
+   ${usbc(50, 96, 54, 24)}
+   ${trace('M80 96 H150')}
+   ${tag(160, 46, 'کانکتور شارژ را چک کن', SC2.soft, { fs: 10 })}
+   ${cross(230, 70, 10)}${tag(240, 94, '0.00 A', SC2.bad, { fs: 10 })}`,
+  // ۲) آی‌سی شارژ
+  `${board()}
+   ${icChip(160, 100, 80, 44, 'CHG IC', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '5.0 V', mode: 'V' })}
+   ${probe(92, 112, 136, 78, SC2.bad)}${probe(92, 130, 186, 78, '#1a1f2b')}
+   ${heat(160, 100, .7)}
+   ${tag(240, 56, 'تغذیه دارد؟', SC2.soft, { fs: 9.4 })}
+   ${tag(240, 78, 'داغی = مشکوک', SC2.bad, { fs: 9 })}`,
+  // ۳) مقاومت شنت
+  `${board()}
+   ${trace('M16 100 H100')}
+   ${resSMD(150, 100, 48, 18, '0.01Ω')}
+   ${trace('M180 100 H304')}
+   ${flow('M16 100 H304')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '50 mV', mode: 'mV' })}
+   ${probe(92, 112, 122, 100, SC2.bad)}${probe(92, 130, 178, 100, '#1a1f2b')}
+   ${tag(240, 56, 'افت ولتاژ شنت', SC2.soft, { fs: 9.4 })}
+   ${tag(240, 78, '= جریان شارژ', SC2.gold, { fs: 9 })}`,
+  // ۴) باتری و کانکتور
+  `${battery(150, 90, 110, 34, 2)}
+   ${tag(160, 46, 'باتری و کانکتور آن', SC2.soft, { fs: 10 })}
+   ${mm({ x: 8, y: 110, w: 84, h: 80, reading: '3.7 V', mode: 'V' })}
+   ${probe(92, 150, 100, 90, SC2.bad)}${probe(92, 168, 200, 90, '#1a1f2b')}`,
+  // ۵) حفاظت باتری
+  `${board()}
+   ${battery(150, 90, 110, 34, 3)}
+   ${sot23(250, 130, 'PROT', ['B+', 'B−', 'G'])}
+   ${lock(250, 60, 1)}
+   ${tag(160, 46, 'آی‌سی حفاظت باتری', SC2.soft, { fs: 10 })}
+   ${tag(160, 160, 'اگر قفل شده: باتری را جدا و شارژ کن', SC2.soft, { fs: 8.6 })}`
+], ['کانکتور و کابل', 'آی‌سی شارژ', 'مقاومت شنت', 'باتری و کانکتور', 'حفاظت باتری']);
+
+// ---------- صحنه‌ی ۱۶: داغ‌شدن ----------
+const scOverheat = () => scSVG('داغ‌شدن: پیدا کردن نقطه‌ی داغ، جریان، قطعه‌ی مشکوک و بار', [
+  // ۱) پیدا کردن نقطه‌ی داغ
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'PMIC', 4)}
+   ${heat(160, 108, 1.2)}
+   ${thermo(250, 54, '82°C')}
+   ${tag(160, 46, 'نقطه‌ی داغ را پیدا کن', SC2.bad, { fs: 10 })}`,
+  // ۲) اندازه‌گیری جریان
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'PMIC', 4)}
+   ${heat(160, 108, .8)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.85 A', mode: 'A' })}
+   ${probe(92, 112, 122, 110, SC2.bad)}${probe(92, 130, 200, 110, '#1a1f2b')}
+   ${tag(240, 56, 'جریان بی‌دلیل', SC2.bad, { fs: 9.4 })}`,
+  // ۳) قطعه‌ی مشکوک
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${heat(160, 98, .9)}
+   ${ask(230, 70, 11)}
+   ${tag(160, 46, 'قطعه‌ی مشکوک را جدا کن', SC2.gold, { fs: 10 })}`,
+  // ۴) بار بعد از قطعه
+  `${board()}
+   ${trace('M16 110 H110')}
+   ${resSMD(160, 110, 44, 18, '0Ω')}
+   ${trace('M190 110 H304')}
+   ${cross(160, 110, 9)}
+   ${tag(160, 46, 'بار بعد از قطعه اتصال‌کوتاه است؟', SC2.soft, { fs: 9 })}
+   ${tag(160, 160, 'جدا کن: اگر داغی رفت، قطعه سالم است', SC2.soft, { fs: 8.6 })}`,
+  // ۵) تعویض با احتیاط
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${tick(230, 70, 11)}
+   ${tag(160, 46, 'تعویض با همان مدل', SC2.ok, { fs: 10 })}
+   ${tag(160, 160, 'و تست دما بعد از روشن شدن', SC2.soft, { fs: 9 })}`
+], ['پیدا کردن نقطه‌ی داغ', 'اندازه‌گیری جریان', 'قطعه‌ی مشکوک', 'بار بعد از قطعه', 'تعویض با احتیاط']);
+
+// ---------- صحنه‌ی ۱۷: اسیلاتور ----------
+const scOsc = () => scSVG('اسیلاتور: خازن‌های بار، موج، لحیم و تغذیه', [
+  // ۱) کریستال و خازن‌های بار
+  `${board()}
+   ${crystalSMD(160, 96, 64, 30, '25MHz')}
+   ${capSMD(80, 140, 26, 16)}${capSMD(240, 140, 26, 16)}
+   ${trace('M140 96 V120 H80 V132')}${trace('M180 96 V120 H240 V132')}
+   ${tag(160, 46, 'کریستال + دو خازن بار', SC2.soft, { fs: 10 })}`,
+  // ۲) نوسان: باید موج مربعی ببینی
+  `${board()}
+   ${crystalSMD(160, 96, 64, 30, '25MHz')}
+   ${path_wave(60, 150, 200, 9, 5)}
+   ${tag(160, 46, 'با اسیلوسکوپ: موج باید باشد', SC2.soft, { fs: 9.4 })}`,
+  // ۳) لحیم و مسیر
+  `${board()}
+   ${crystalSMD(160, 96, 64, 30, '25MHz')}
+   ${crack(132, 96, .8)}${crack(188, 96, .8)}
+   ${solderBlob(128, 96, 7, 'sca-blob sca-blob-cold')}${solderBlob(192, 96, 7, 'sca-blob sca-blob-cold')}
+   ${tag(160, 46, 'لحیم و مسیر پایه‌های کریستال', SC2.bad, { fs: 9 })}`,
+  // ۴) تغذیه‌ی نوسان‌ساز
+  `${board()}
+   ${crystalSMD(160, 96, 64, 30, '25MHz')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 130, 96, SC2.bad)}${probe(92, 130, 190, 96, '#1a1f2b')}
+   ${tag(240, 56, 'تغذیه‌ی پایه‌ها', SC2.soft, { fs: 9.4 })}`,
+  // ۵) تعویض
+  `${board()}
+   ${crystalSMD(160, 96, 64, 30, '25MHz')}
+   ${tick(230, 56, 11)}
+   ${path_wave(60, 150, 200, 9, 5, SC2.ok)}
+   ${tag(160, 46, 'تعویض کریستال و تست موج', SC2.ok, { fs: 9.6 })}`
+], ['کریستال و خازن بار', 'نوسان', 'لحیم و مسیر', 'تغذیه‌ی نوسان‌ساز', 'تعویض']);
+
+// ---------- صحنه‌ی ۱۸: LCD سگمنتی ----------
+const scLcd = () => scSVG('LCD سگمنتی: بازتاب نور، ولتاژ بایاس، نوار Zebra، خطوط COM/SEG و درایور', [
+  // ۱) بازتاب نور
+  `<rect x="40" y="46" width="240" height="96" rx="8" fill="#cfe8d8" stroke="#0c111c" stroke-width="1.6"/>
+   <text x="160" y="110" text-anchor="middle" font-size="46" font-weight="800" fill="#22303f" direction="ltr" letter-spacing="6">888</text>
+   <g class="sca-rays">${[0, 1, 2].map(i => `<path d="M60 ${60 + i * 18} l30 -18" stroke="${SC2.gold}" stroke-width="2" opacity=".7"/>`).join('')}</g>
+   ${tag(160, 30, 'بازتاب نور و زاویه‌ی دید', SC2.soft, { fs: 10 })}`,
+  // ۲) ولتاژ بایاس
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'LCD DRV', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.0 V', mode: 'V' })}
+   ${probe(92, 112, 122, 110, SC2.bad)}${probe(92, 130, 198, 110, '#1a1f2b')}
+   ${tag(240, 56, 'ولتاژ بایاس LCD', SC2.soft, { fs: 9.4 })}`,
+  // ۳) نوار Zebra
+  `<rect x="60" y="46" width="200" height="60" rx="6" fill="#cfe8d8" stroke="#0c111c" stroke-width="1.6"/>
+   ${Array.from({ length: 14 }, (_, i) => `<rect x="${78 + i * 12}" y="106" width="8" height="26" fill="#2c3549" stroke="#0c111c" stroke-width=".8"/>`).join('')}
+   ${tag(160, 160, 'نوار Zebra بین LCD و برد', SC2.gold, { fs: 10 })}`,
+  // ۴) خطوط COM/SEG
+  `${board()}
+   ${Array.from({ length: 8 }, (_, i) => `<path d="M40 ${60 + i * 14} H280" stroke="${i % 2 ? SC2.blue : SC2.gold}" stroke-width="1.6" opacity=".75"/>`).join('')}
+   ${tag(160, 46, 'خطوط COM و SEG باید پیوسته باشند', SC2.soft, { fs: 9 })}`,
+  // ۵) درایور LCD
+  `${board()}
+   ${icChip(160, 110, 90, 44, 'LCD IC', 5)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(240, 56, 'تغذیه‌ی درایور', SC2.soft, { fs: 9.4 })}
+   ${tag(240, 78, 'و اتصال LCD', SC2.gold, { fs: 9 })}`
+], ['بازتاب نور', 'ولتاژ بایاس', 'نوار Zebra', 'خطوط COM/SEG', 'درایور LCD']);
+
+// ---------- صحنه‌ی ۱۹: اترنت ----------
+const scEthernet = () => scSVG('اترتنت: چراغ لینک، کانکتور، ترانس، محافظ و PHY', [
+  // ۱) چراغ لینک
+  `${board()}
+   ${rj45(160, 100, 80, 56)}
+   ${tag(160, 46, 'چراغ لینک روشن است؟', SC2.soft, { fs: 10 })}
+   ${cross(250, 70, 10)}`,
+  // ۲) کانکتور RJ45
+  `${board()}
+   ${rj45(160, 100, 80, 56)}
+   ${crack(140, 100, .8)}
+   ${tag(160, 46, 'پایه‌های کانکتور', SC2.bad, { fs: 10 })}`,
+  // ۳) ترانس مگجک
+  `${board()}
+   ${rj45(60, 100, 70, 50)}
+   ${trace('M100 100 H130')}
+   ${icChip(200, 100, 80, 44, 'PHY', 4)}
+   ${coilBig(140, 140, 12)}
+   ${tag(160, 46, 'ترانس داخلی مگجک', SC2.soft, { fs: 10 })}`,
+  // ۴) محافظ ESD
+  `${board()}
+   ${sot23(160, 110, 'ESD', ['D+', 'D−', 'GND'])}
+   ${gnd(160, 160)}
+   ${tag(160, 46, 'محافظ ESD خطوط شبکه', SC2.soft, { fs: 10 })}
+   ${cross(240, 70, 10)}`,
+  // ۵) PHY
+  `${board()}
+   ${icChip(160, 110, 84, 44, 'PHY', 5)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 132, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${crystalSMD(250, 150, 50, 22, '25MHz')}
+   ${tag(240, 56, 'تغذیه و کلاک PHY', SC2.soft, { fs: 9 })}`
+], ['چراغ لینک', 'کانکتور RJ45', 'ترانس مگجک', 'محافظ ESD', 'PHY']);
+
+// ---------- صحنه‌ی ۲۰: فریمور ----------
+const scFirmware = () => scSVG('فریمور: تشخیص، حالت بازیابی، بکاپ فلش، نوشتن و تست', [
+  // ۱) تشخیص
+  `${consoleBox(30, 30, 260, 100, [['UART: Bad CRC', '#bcd0f0'], ['No bootable device', '#f5c542'], ['Kernel panic', '#f2635a']])}
+   ${tag(160, 152, 'پیام‌های UART را بخوان', SC2.soft, { fs: 10 })}`,
+  // ۲) حالت بازیابی
+  `${board()}
+   ${tactSwitch(160, 90, 26)}
+   ${flow('M160 116 V150')}
+   ${tag(160, 46, 'دکمه‌ی ریست/بوت را نگه دار', SC2.gold, { fs: 9.6 })}
+   ${tag(160, 170, 'وارد حالت بازیابی شو', SC2.soft, { fs: 9 })}`,
+  // ۳) بکاپ فلش
+  `${board()}
+   ${icChip(160, 110, 90, 44, 'FLASH', 5)}
+   ${lock(250, 70, 1.1)}
+   ${tag(160, 46, 'اول بکاپ بگیر', SC2.gold, { fs: 10 })}
+   ${arrow(160, 140, 160, 160, SC2.soft, 2)}`,
+  // ۴) نوشتن مجدد
+  `${board()}
+   ${icChip(160, 110, 90, 44, 'FLASH', 5)}
+   ${flow('M60 110 H300')}
+   <rect class="sca-bootbar" x="60" y="70" width="20" height="10" rx="5" fill="${SC2.ok}"/>
+   ${tag(160, 46, 'فریمور را دوباره بنویس', SC2.soft, { fs: 10 })}`,
+  // ۵) تست نهایی
+  `${board()}
+   ${icChip(160, 110, 90, 44, 'FLASH', 5)}
+   ${tick(250, 70, 11)}
+   ${tag(160, 46, 'تست: دستگاه بوت می‌شود؟', SC2.ok, { fs: 10 })}`
+], ['تشخیص', 'حالت بازیابی', 'بکاپ فلش', 'نوشتن مجدد', 'تست نهایی']);
+
+// ---------- صحنه‌ی ۲۱: برد روشن نمی‌شود ----------
+const scNoPower = () => scSVG('برد روشن نمی‌شود: آداپتور، ورودی، ریل‌ها، کوتاه‌شدن و نشانه‌ی حیات', [
+  // ۱) آداپتور
+  `<rect x="20" y="80" width="70" height="44" rx="7" fill="#2c3549" stroke="#0c111c" stroke-width="1.4"/>
+   <text x="55" y="106" text-anchor="middle" font-size="9" font-weight="800" fill="${SC2.ink}" direction="ltr">12V 2A</text>
+   ${trace('M90 102 H140')}
+   ${mm({ x: 160, y: 16, w: 88, h: 122, reading: '12.1 V', mode: 'V' })}
+   ${probe(220, 130, 146, 102, SC2.bad)}${probe(246, 130, 170, 140, '#1a1f2b')}
+   ${tag(240, 56, 'آداپتور سالم؟', SC2.soft, { fs: 10 })}`,
+  // ۲) ورودی برد
+  `${board()}
+   ${usbc(44, 92, 44, 20)}
+   ${trace('M68 92 H120')}
+   ${fuseSMD(160, 92, 54, 24, '2A')}
+   ${trace('M190 92 H270')}
+   ${tag(160, 46, 'ورودی برد: ولتاژ رسیده؟', SC2.soft, { fs: 9.6 })}
+   ${mm({ x: 210, y: 16, w: 88, h: 110, reading: '12.0 V', mode: 'V' })}
+   ${probe(268, 124, 200, 92, SC2.bad)}${probe(292, 124, 270, 130, '#1a1f2b')}`,
+  // ۳) ریل‌های تغذیه
+  `${board()}
+   ${sot223(80, 110, 'U1')}
+   ${trace('M110 110 H150')}
+   ${icChip(200, 110, 80, 42, 'SoC', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.31 V', mode: 'V' })}
+   ${probe(92, 112, 150, 110, SC2.bad)}${probe(92, 130, 170, 140, '#1a1f2b')}
+   ${tag(240, 56, 'ریل‌های تغذیه', SC2.soft, { fs: 9.6 })}`,
+  // ۴) کوتاه‌شدن ریل
+  `${board()}
+   ${trace('M16 110 H140')}
+   ${capSMD(160, 110, 34, 20)}
+   ${trace('M180 110 H304')}
+   ${cross(160, 110, 10)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.01 Ω', mode: 'Ω', beep: true })}
+   ${probe(92, 112, 138, 110, SC2.bad)}${probe(92, 130, 188, 110, '#1a1f2b')}
+   ${tag(240, 56, 'ریل اتصال‌کوتاه', SC2.bad, { fs: 9.4 })}`,
+  // ۵) نشانه‌ی حیات
+  `${board()}
+   ${icChip(120, 110, 80, 42, 'SoC', 4)}
+   ${ledTHT(240, 110, 11, '#34c97a')}
+   ${trace('M162 110 H220')}
+   ${tag(160, 46, 'نشانه‌ی حیات: LED یا آمپر', SC2.ok, { fs: 9.6 })}
+   ${tick(250, 160, 10)}`
+], ['آداپتور', 'ورودی برد', 'ریل‌های تغذیه', 'کوتاه‌شدن ریل', 'نشانه‌ی حیات']);
+
+// ---------- صحنه‌ی ۲۲: لحیم سرد (۲) ----------
+const scColdJoint = () => scSVG('لحیم سرد: پیدا کردن، تست ضربه، پیوستگی، لحیم تازه و تست نهایی', [
+  // ۱) پیدا کردن نقطه‌ی مشکوک
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 8, 'sca-blob sca-blob-cold')}${solderBlob(184, 110, 8, 'sca-blob sca-blob-cold')}
+   ${crack(140, 104, .8)}
+   ${tag(160, 46, 'نقطه‌ی مشکوک را پیدا کن', SC2.soft, { fs: 10 })}`,
+  // ۲) تست ضربه
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 8)}${solderBlob(184, 110, 8)}
+   ${spark(136, 100)}
+   ${tag(160, 46, 'نوک سرد را به قطعه بزن', SC2.gold, { fs: 9.6 })}
+   ${tag(160, 160, 'کار کرد یا قطع شد؟ همان مقصر است', SC2.soft, { fs: 8.6 })}`,
+  // ۳) بررسی پیوستگی
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 8)}${solderBlob(184, 110, 8)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.4 Ω', mode: 'beep', beep: true })}
+   ${probe(92, 112, 130, 110, SC2.bad)}${probe(92, 130, 190, 110, '#1a1f2b')}
+   ${tag(240, 56, 'عدد باید ثابت بماند', SC2.soft, { fs: 9 })}`,
+  // ۴) لحیم تازه
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${iron(96, 96, 18)}
+   ${solderBlob(184, 110, 8)}
+   ${spark(140, 104)}
+   ${tag(160, 46, 'لحیم تازه + شارژ', SC2.gold, { fs: 10 })}`,
+  // ۵) تست نهایی
+  `${board()}
+   ${resSMD(160, 110, 44, 20, '472')}
+   ${solderBlob(136, 110, 7)}${solderBlob(184, 110, 7)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.4 Ω', mode: 'beep', beep: true })}
+   ${probe(92, 112, 130, 110, SC2.bad)}${probe(92, 130, 190, 110, '#1a1f2b')}
+   ${tick(240, 56, 11)}${tag(240, 80, 'بدون قطعی', SC2.ok, { fs: 9.4 })}`
+], ['پیدا کردن نقطه', 'تست ضربه', 'بررسی پیوستگی', 'لحیم تازه', 'تست نهایی']);
+
+// ---------- صحنه‌ی ۲۳: آب‌خوردگی ----------
+const scCorrosion = () => scSVG('آب‌خوردگی: بازرسی، شست‌وشو، خشک کردن، تست با جریان محدود و ترمیم مسیر', [
+  // ۱) بازرسی: لکه‌ی سبز/زنگ روی برد
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'U1', 4)}
+   <circle cx="130" cy="96" r="10" fill="#6ad19a" opacity=".5" filter="url(#scaBlurSm)"/>
+   <circle cx="196" cy="128" r="8" fill="#b06a28" opacity=".55" filter="url(#scaBlurSm)"/>
+   ${tag(160, 46, 'لکه‌ی سبز و زنگ‌زده', SC2.bad, { fs: 10 })}`,
+  // ۲) شست‌وشو با ایزوپروپیل
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'U1', 4)}
+   <rect class="sca-wash" x="90" y="80" width="140" height="60" rx="12" fill="#5b8cff" opacity=".22"/>
+   ${tag(160, 46, 'شست‌وشو با الکل ایزوپروپیل', SC2.blue, { fs: 9.6 })}`,
+  // ۳) خشک کردن
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'U1', 4)}
+   ${heat(160, 100, .8)}
+   ${thermo(250, 54, '60°C')}
+   ${tag(160, 46, 'کامل خشک کن', SC2.gold, { fs: 10 })}`,
+  // ۴) تست با جریان محدود
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'U1', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.10 A', mode: 'A' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(240, 56, 'جریان محدود', SC2.soft, { fs: 9.4 })}
+   ${tag(240, 78, 'تا اتصال‌کوتاه پیدا شود', SC2.gold, { fs: 8.6 })}`,
+  // ۵) ترمیم مسیر
+  `${board()}
+   ${trace('M16 110 H100')}${trace('M220 110 H304')}
+   <path d="M100 110 Q160 80 220 110" fill="none" stroke="#f5a04a" stroke-width="3.2" stroke-linecap="round"/>
+   ${pad(160, 110, 14, 12)}
+   ${tick(250, 62, 10)}
+   ${tag(160, 46, 'مسیر سوخته را با وایر ترمیم کن', SC2.gold, { fs: 9.6 })}`
+], ['بازرسی', 'شست‌وشو', 'خشک کردن', 'تست محدود', 'ترمیم مسیر']);
+
+// ---------- صحنه‌ی ۲۴: نویز ----------
+const scNoise = () => scSVG('نویز: بررسی ریل، خازن فیلتر، زمین و شیلد، مسیر حساس و تست نهایی', [
+  // ۱) نویز ریل
+  `${board()}
+   ${path_wave(40, 110, 240, 12, 9, SC2.bad, 'sca-wave sca-wave-bad')}
+   ${tag(160, 46, 'ریل تغذیه نویز دارد', SC2.bad, { fs: 10 })}`,
+  // ۲) خازن فیلتر
+  `${board()}
+   ${trace('M16 110 H120')}
+   ${capSMD(160, 110, 36, 22)}
+   ${trace('M190 110 H304')}
+   ${gnd(160, 160)}
+   ${tag(160, 46, 'خازن فیلتر کنار ریل', SC2.gold, { fs: 10 })}`,
+  // ۳) زمین و شیلد
+  `${board()}
+   ${icChip(160, 100, 84, 42, 'SoC', 4)}
+   <rect x="110" y="70" width="100" height="66" rx="6" fill="none" stroke="${SC2.soft}" stroke-width="2.4" stroke-dasharray="5 4"/>
+   ${gnd(160, 160)}
+   ${tag(160, 46, 'زمین مشترک و شیلد', SC2.soft, { fs: 10 })}`,
+  // ۴) مسیر حساس
+  `${board()}
+   ${trace('M16 110 H304', 2)}
+   ${path_wave(60, 84, 200, 6, 6, SC2.bad, 'sca-wave sca-wave-bad')}
+   ${tag(160, 46, 'مسیر حساس کنار منبع نویز', SC2.bad, { fs: 9.6 })}`,
+  // ۵) تست نهایی
+  `${board()}
+   ${path_wave(40, 110, 240, 3, 9, SC2.ok)}
+   ${tick(250, 62, 11)}
+   ${tag(160, 46, 'موج باید صاف شود', SC2.ok, { fs: 10 })}`
+], ['نویز ریل', 'خازن فیلتر', 'زمین و شیلد', 'مسیر حساس', 'تست نهایی']);
+
+// ---------- صحنه‌ی ۲۵: کلید ----------
+const scSwitch = () => scSVG('کلید: تست خود کلید، تمیز کردن تماس، مسیر، پایه‌ی میکرو و تعویض', [
+  // ۱) تست خود کلید
+  `${board()}
+   ${tactSwitch(160, 100, 34)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: 'OL', mode: 'beep' })}
+   ${probe(92, 112, 146, 116, SC2.bad)}${probe(92, 130, 174, 116, '#1a1f2b')}
+   ${tag(240, 56, 'فشردن باید بوق بدهد', SC2.soft, { fs: 9 })}`,
+  // ۲) تمیز کردن تماس
+  `${board()}
+   ${tactSwitch(160, 100, 34)}
+   <rect class="sca-clean" x="120" y="80" width="80" height="46" rx="10" fill="#ffffff" opacity=".14"/>
+   ${spark(160, 88)}
+   ${tag(160, 46, 'با الکل تماس را تمیز کن', SC2.soft, { fs: 9.6 })}`,
+  // ۳) مسیر و مقاومت
+  `${board()}
+   ${tactSwitch(120, 110, 30)}
+   ${trace('M136 110 H180')}
+   ${resSMD(230, 110, 44, 18, '10k')}
+   ${trace('M252 110 H304')}
+   ${tag(160, 46, 'مسیر کلید و مقاومت سری', SC2.soft, { fs: 9.6 })}`,
+  // ۴) پایه‌ی میکرو
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'MCU', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(240, 56, 'پایه‌ی میکرو عوض می‌شود؟', SC2.soft, { fs: 8.8 })}`,
+  // ۵) تعویض کلید
+  `${board()}
+   ${tactSwitch(160, 100, 34)}
+   ${tick(240, 62, 11)}
+   ${tag(160, 46, 'تعویض کلید', SC2.ok, { fs: 10 })}`
+], ['تست خود کلید', 'تمیز کردن تماس', 'مسیر و مقاومت', 'پایه‌ی میکرو', 'تعویض کلید']);
+
+// ---------- صحنه‌ی ۲۶: حافظه‌ی SPI ----------
+const scSpiFlash = () => scSVG('حافظه‌ی SPI: تغذیه و پایه‌ها، برنامه‌ریز، خطوط SPI، نویز کلاک و بازنویسی', [
+  // ۱) تغذیه و پایه‌ها
+  `${board()}
+   ${icChip(160, 100, 84, 42, 'W25Q64', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 132, 80, SC2.bad)}${probe(92, 130, 190, 80, '#1a1f2b')}
+   ${tag(240, 56, 'VCC و GND', SC2.soft, { fs: 9.6 })}`,
+  // ۲) اتصال برنامه‌ریز (کلیپس)
+  `${board()}
+   ${icChip(160, 100, 84, 42, 'W25Q64', 4)}
+   <rect x="118" y="72" width="84" height="12" rx="4" fill="#2c3549" stroke="${SC2.gold}" stroke-width="1.4"/>
+   ${fpc(160, 84, 160, 130, 4)}
+   ${tag(160, 46, 'کلیپس برنامه‌ریز روی چیپ', SC2.gold, { fs: 9.6 })}`,
+  // ۳) خطوط SPI
+  `${board()}
+   ${icChip(90, 110, 70, 42, 'PROG', 4)}
+   ${icChip(240, 110, 70, 42, 'FLASH', 4)}
+   ${trace('M126 100 H204')}${trace('M126 110 H204')}${trace('M126 120 H204')}${trace('M126 130 H204')}
+   ${tag(160, 46, 'CS · CLK · DI · DO', SC2.soft, { fs: 9.6 })}`,
+  // ۴) نویز کلاک
+  `${board()}
+   ${path_wave(40, 110, 240, 12, 12, SC2.bad, 'sca-wave sca-wave-bad')}
+   ${tag(160, 46, 'کلاک نویزی = خطای نوشتن', SC2.bad, { fs: 9.6 })}`,
+  // ۵) بازنویسی
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'W25Q64', 4)}
+   ${flow('M40 110 H300')}
+   <rect class="sca-bootbar" x="60" y="70" width="20" height="10" rx="5" fill="${SC2.ok}"/>
+   ${tag(160, 46, 'فریمور را دوباره بنویس', SC2.ok, { fs: 10 })}`
+], ['تغذیه و پایه‌ها', 'اتصال برنامه‌ریز', 'خطوط SPI', 'نویز کلاک', 'بازنویسی']);
+
+// ---------- صحنه‌ی ۲۷: JTAG/SWD ----------
+const scJtag = () => scSVG('JTAG/SWD: تغذیه‌ی هدف، خطوط SWD، خط ریست، قفل خواندن و سرعت', [
+  // ۱) تغذیه‌ی هدف
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'MCU', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '3.30 V', mode: 'V' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(240, 56, 'تغذیه‌ی برد هدف', SC2.soft, { fs: 9.4 })}`,
+  // ۲) خطوط SWD
+  `${board()}
+   ${icChip(200, 110, 76, 42, 'MCU', 4)}
+   <rect x="30" y="86" width="60" height="48" rx="6" fill="#2c3549" stroke="${SC2.gold}" stroke-width="1.4"/>
+   <text x="60" y="112" text-anchor="middle" font-size="8.4" font-weight="800" fill="${SC2.gold}" direction="ltr">SWD</text>
+   ${trace('M90 98 H160 V100 H180')}${trace('M90 122 H150 V120 H180')}
+   ${tag(160, 46, 'SWDIO و SWCLK', SC2.soft, { fs: 9.6 })}`,
+  // ۳) خط ریست
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'MCU', 4)}
+   ${trace('M16 70 H120 V100')}
+   ${resetGlyph(250, 70)}
+   ${tag(160, 46, 'خط ریست را وصل کن', SC2.gold, { fs: 9.6 })}`,
+  // ۴) قفل خواندن
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'MCU', 4)}
+   ${lock(250, 70, 1.2)}
+   ${tag(160, 46, 'قفل خواندن حافظه', SC2.bad, { fs: 9.6 })}`,
+  // ۵) سرعت و تست
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'MCU', 4)}
+   ${tick(250, 70, 11)}
+   ${tag(160, 46, 'سرعت را کم کن و وصل شو', SC2.ok, { fs: 9.6 })}`
+], ['تغذیه‌ی هدف', 'خطوط SWD', 'خط ریست', 'قفل خواندن', 'سرعت و تست']);
+
+// ---------- صحنه‌ی ۲۸: LED و نور پس‌زمینه ----------
+const scLedStrip = () => scSVG('LED و نور پس‌زمینه: تست دیود، ولتاژ درایور، مقاومت سری، فرمان و تعویض', [
+  // ۱) تست LED با حالت دیود
+  `${board()}
+   ${ledSMD(160, 100, 44, 28, '#ffd23f')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '1.8 V', mode: 'diode' })}
+   ${probe(92, 112, 140, 100, SC2.bad)}${probe(92, 130, 180, 100, '#1a1f2b')}
+   ${tag(240, 56, 'LED باید کم‌روشن شود', SC2.soft, { fs: 9 })}`,
+  // ۲) ولتاژ درایور
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'LED DRV', 4)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '12.4 V', mode: 'V' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(240, 56, 'ولتاژ درایور', SC2.soft, { fs: 9.4 })}`,
+  // ۳) مقاومت سری
+  `${board()}
+   ${trace('M16 100 H100')}
+   ${resSMD(150, 100, 44, 18, '10Ω')}
+   ${trace('M180 100 H304')}
+   ${flow('M16 100 H304')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.3 Ω', mode: 'Ω' })}
+   ${probe(92, 112, 122, 100, SC2.bad)}${probe(92, 130, 178, 100, '#1a1f2b')}
+   ${tag(240, 56, 'مقاومت سری', SC2.soft, { fs: 9.4 })}`,
+  // ۴) فرمان EN/PWM
+  `${board()}
+   ${icChip(160, 110, 84, 42, 'LED DRV', 4)}
+   ${path_wave(60, 70, 120, 8, 4)}
+   ${tag(160, 46, 'فرمان EN و PWM', SC2.gold, { fs: 9.6 })}`,
+  // ۵) تعویض و تست
+  `${board()}
+   ${ledSMD(160, 100, 44, 28, '#ffd23f')}
+   ${tick(250, 56, 11)}
+   ${tag(160, 46, 'تعویض LED و تست', SC2.ok, { fs: 10 })}`
+], ['تست LED', 'ولتاژ درایور', 'مقاومت سری', 'فرمان EN/PWM', 'تعویض و تست']);
+
+// ---------- صحنه‌ی ۲۹: پمپ و فن ----------
+const scPump = () => scSVG('پمپ و فن: تست موتور، ولتاژ خروجی، ماسفت سوئیچ، دیود محافظ و فرمان PWM', [
+  // ۱) تست موتور
+  `${board()}
+   <circle cx="160" cy="100" r="26" fill="#2c3549" stroke="#0c111c" stroke-width="1.6"/>
+   <g class="sca-fan">${[0, 60, 120, 180, 240, 300].map(a => `<path d="M160 100 l${(Math.cos(a * Math.PI / 180) * 20).toFixed(1)} ${(Math.sin(a * Math.PI / 180) * 20).toFixed(1)}" stroke="${SC2.soft}" stroke-width="4" stroke-linecap="round"/>`).join('')}</g>
+   ${tag(160, 46, 'موتور را مستقیم به منبع وصل کن', SC2.soft, { fs: 9.4 })}`,
+  // ۲) ولتاژ خروجی
+  `${board()}
+   <circle cx="160" cy="100" r="26" fill="#2c3549" stroke="#0c111c" stroke-width="1.6"/>
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '12.0 V', mode: 'V' })}
+   ${probe(92, 112, 140, 100, SC2.bad)}${probe(92, 130, 180, 100, '#1a1f2b')}
+   ${tag(240, 56, 'ولتاژ خروجی', SC2.soft, { fs: 9.4 })}`,
+  // ۳) ماسفت سوئیچ
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${heat(160, 98, .8)}
+   ${tag(160, 46, 'ماسفت سوئیچ', SC2.gold, { fs: 9.6 })}`,
+  // ۴) دیود محافظ
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${diodeSMD(250, 110, 34, 18)}
+   ${tag(160, 46, 'دیود محافظ کنار بار', SC2.soft, { fs: 9.6 })}`,
+  // ۵) فرمان PWM
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${path_wave(40, 60, 140, 8, 4)}
+   ${tag(160, 46, 'فرمان PWM از میکرو', SC2.gold, { fs: 9.6 })}`
+], ['تست موتور', 'ولتاژ خروجی', 'ماسفت سوئیچ', 'دیود محافظ', 'فرمان PWM']);
+
+// ---------- صحنه‌ی ۳۰: ماسفت سوخته ----------
+const scMosfet = () => scSVG('ماسفت سوخته: اندازه‌گیری ریل، تقسیم مسیر، تست ماسفت، برداشتن قطعه و تعویض', [
+  // ۱) اندازه‌گیری ریل
+  `${board()}
+   ${trace('M16 110 H304')}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.02 Ω', mode: 'Ω', beep: true })}
+   ${probe(92, 112, 60, 110, SC2.bad)}${probe(92, 130, 260, 110, '#1a1f2b')}
+   ${tag(240, 56, 'ریل اتصال‌کوتاه', SC2.bad, { fs: 9.4 })}`,
+  // ۲) تقسیم مسیر: ماسفت را بردار
+  `${board()}
+   ${trace('M16 110 H120')}${trace('M200 110 H304')}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'], 'sca-lift')}
+   ${tag(160, 46, 'ماسفت را بردار', SC2.gold, { fs: 10 })}
+   ${arrow(160, 128, 160, 146, SC2.gold, 2.2)}`,
+  // ۳) تست ماسفت خارج از مدار
+  `${board()}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '0.0 V', mode: 'diode' })}
+   ${probe(92, 112, 152, 132, SC2.bad)}${probe(92, 130, 178, 92, '#1a1f2b')}
+   ${tag(240, 56, 'هر دو طرف صفر = سوخته', SC2.bad, { fs: 8.8 })}`,
+  // ۴) برداشتن قطعه
+  `${board()}
+   ${trace('M16 110 H120')}${trace('M200 110 H304')}
+   ${pad(140, 110, 14, 12)}${pad(180, 110, 14, 12)}
+   ${iron(120, 90, 16)}
+   ${spark(150, 104)}
+   ${tag(160, 46, 'با هویه و قلع‌کش بردار', SC2.soft, { fs: 9.6 })}`,
+  // ۵) تعویض و تست
+  `${board()}
+   ${trace('M16 110 H120')}${trace('M200 110 H304')}
+   ${sot23(160, 100, 'Q1', ['G', 'S', 'D'])}
+   ${tick(250, 56, 11)}
+   ${mm({ x: 8, y: 16, w: 88, h: 122, reading: '12.0 V', mode: 'V' })}
+   ${probe(92, 112, 130, 90, SC2.bad)}${probe(92, 130, 190, 90, '#1a1f2b')}
+   ${tag(160, 46, 'تعویض و تست', SC2.ok, { fs: 10 })}`
+], ['اندازه‌گیری ریل', 'تقسیم مسیر', 'تست ماسفت', 'برداشتن قطعه', 'تعویض و تست']);
+
+// ---------- صحنه‌ی ۳۱: تصمیم نهایی ----------
+const scDecision = () => scSVG('تصمیم نهایی: جمع‌بندی یافته‌ها، هزینه، دسترسی به قطعه، ریسک و تصمیم', [
+  // ۱) جمع‌بندی یافته‌ها
+  `${board()}
+   ${icChip(160, 100, 84, 42, 'U1', 4)}
+   ${tick(60, 60, 10)}${tick(90, 60, 10)}${cross(120, 60, 10)}
+   ${tag(160, 46, 'یافته‌ها را بنویس', SC2.soft, { fs: 10 })}`,
+  // ۲) هزینه‌ی تعمیر
+  `${card(30, 70, 120, 44, 'هزینه‌ی تعمیر', SC2.gold, 9.5)}
+   ${card(170, 70, 120, 44, 'قیمت دستگاه', SC2.soft, 9.5)}
+   ${tag(160, 46, 'هزینه را با قیمت دستگاه بسنج', SC2.soft, { fs: 9.4 })}`,
+  // ۳) دسترسی به قطعه
+  `${card(30, 70, 120, 44, 'قطعه در بازار؟', SC2.soft, 9.5)}
+   ${tick(210, 92, 11)}${cross(250, 92, 11)}
+   ${tag(160, 46, 'آیا قطعه پیدا می‌شود؟', SC2.gold, { fs: 9.6 })}`,
+  // ۴) ریسک و کیفیت
+  `${card(30, 70, 120, 44, 'ریسک تعمیر', SC2.bad, 9.5)}
+   ${card(170, 70, 120, 44, 'کیفیت نتیجه', SC2.ok, 9.5)}
+   ${tag(160, 46, 'ریسک را بسنج', SC2.soft, { fs: 9.6 })}`,
+  // ۵) تصمیم و تست
+  `${card(30, 70, 120, 44, 'تعمیر کن', SC2.ok, 10)}
+   ${card(170, 70, 120, 44, 'عوضش کن', SC2.bad, 10)}
+   ${tick(90, 130, 11)}
+   ${tag(160, 46, 'تصمیم نهایی + تست', SC2.gold, { fs: 10 })}`
+], ['جمع‌بندی یافته‌ها', 'هزینه‌ی تعمیر', 'دستیابی به قطعه', 'ریسک و کیفیت', 'تصمیم و تست']);
+
+// جدول صحنه‌ها
+const SCENES = {
+  short: scShort, fuse: scFuse, diode: scDiode, cap: scCap, sw: scSw, reg: scReg, chip: scChip,
+  trace: scTrace, solder: scSolder, supply: scSupply, boot: scBoot, order: scOrder,
+  usb: scUsb, backlight: scBacklight, charge: scCharge, overheat: scOverheat, osc: scOsc,
+  lcd: scLcd, ethernet: scEthernet, firmware: scFirmware, nopower: scNoPower,
+  coldjoint: scColdJoint, corrosion: scCorrosion, noise: scNoise, switch: scSwitch, spiflash: scSpiFlash,
+  jtag: scJtag, ledstrip: scLedStrip, pump: scPump, mosfet: scMosfet, decision: scDecision
+};
+
+// نام صحنه از روی شناسه‌ی درس (چون meter درس‌های جدید نام صحنه‌ی خودشان را دارد)
+const SCENE_OF_FAULT = {
+  'f-no-power': 'nopower', 'f-boot-loop': 'boot', 'f-usb': 'usb', 'f-backlight': 'backlight',
+  'f-charge': 'charge', 'f-overheat': 'overheat', 'f-osc': 'osc', 'f-lcd': 'lcd',
+  'f-ethernet': 'ethernet', 'f-firmware': 'firmware',
+  'f-cold-joint': 'coldjoint', 'f-water-damage': 'corrosion', 'f-noise': 'noise', 'f-switch': 'switch',
+  'f-spi-flash': 'spiflash', 'f-jtag': 'jtag', 'f-led-dead': 'ledstrip', 'f-pump': 'pump',
+  'f-mosfet-burn': 'mosfet', 'f-decision': 'decision'
+};
+
+// انتخاب صحنه: اول از روی درس، بعد از روی meter، آخر short
+const sceneOf = f => (f && SCENE_OF_FAULT[f.id]) || (f && f.meter) || 'short';
+const fltScene = kind => (SCENES[kind] || SCENES.short)();
+
+// نوار پیشرفت رنگی داخل صحنه: مسیر خالی، بخش پرشده و برچسب درصد (۳۲۰ واحد عرض صحنه)
+function fltStepBar(el, i, total) {
+  if (!el) return;
+  const bar = el.querySelector('.sc-pbar');
+  if (!bar) return;
+  const t = Math.max(1, total || 1);
+  const k = Math.max(0, Math.min(1, (i + 1) / t));
+  const w = Math.round(292 * k);
+  const fill = bar.querySelector('.sc-pfill');
+  const pct = bar.querySelector('.sc-ppct');
+  if (fill) fill.setAttribute('width', String(w));
+  if (pct) pct.textContent = Math.round(k * 100) + '%';
+  bar.setAttribute('data-step', String(i + 1));
+  bar.setAttribute('data-total', String(t));
+  const dots = bar.querySelectorAll('.sc-pdot');
+  dots.forEach((d, j) => d.classList.toggle('sc-pdot-on', j <= i));
+}
+
+// ---------- هم‌زمان‌کردن صحنه با گام درس ----------
+// هر صحنه پنج فریم دارد (data-step). فریم گام جاری روشن و پررنگ است و بقیه‌ی
+// فریم‌ها محو و کم‌رنگ پشت آن می‌مانند؛ برچسب گام هم فقط برای فریم جاری دیده می‌شود.
+function fltStepScene(el, key, i) {
+  if (!el) return;
+  el.querySelectorAll('.sc-fr').forEach(f => {
+    const on = Number(f.getAttribute('data-step')) === Number(i);
+    f.classList.toggle('sc-on', on);
+    f.classList.toggle('sc-off', !on);
+  });
+  el.querySelectorAll('.sc-cap-i').forEach(c => {
+    c.classList.toggle('sc-on', Number(c.getAttribute('data-step')) === Number(i));
+  });
+  el.setAttribute('data-step', String(i));
+}
+
+// شناسه‌ی یکتا برای صحنه: گرادیان‌ها و فیلترها id مشترک دارند و اگر دو صحنه در یک صفحه باشند
+// باید پسوند یکتا بگیرند تا مرجع url(#...) به گرادیان صحنه‌ی دیگر اشاره نکند.
+let __scSeq = 0;
+function fltSceneFor(f) {
+  const n = ++__scSeq;
+  return fltScene(sceneOf(f)).replace(/id="(sc[A-Za-z]+)"/g, `id="$1-${n}"`).replace(/url\(#(sc[A-Za-z]+)\)/g, `url(#$1-${n})`);
+}
+</script>
+<script>
+const q=new URLSearchParams(location.search); const list=(q.get('s')||'short,fuse,diode').split(',');
+const g=document.getElementById('g');
+list.forEach(k=>{
+  for(let i=0;i<5;i++){
+    const d=document.createElement('div'); d.className='c';
+    d.innerHTML='<b>'+k+' #'+(i+1)+'</b>'+fltScene(k);
+    g.appendChild(d);
+    const sv=d.querySelector('svg');
+    sv.querySelectorAll('.sc-fr').forEach(f=>{const on=f.getAttribute('data-step')===String(i); f.style.opacity=on?1:0;});
+    sv.querySelectorAll('.sc-cap-i').forEach(c=>{c.style.opacity=c.getAttribute('data-step')===String(i)?1:0;});
+  }
+});
+</script></body></html>

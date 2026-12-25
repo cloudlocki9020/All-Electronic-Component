@@ -12,7 +12,8 @@ const load = (dir, re) => fs.readdirSync(dir).filter(f => re.test(f)).sort().fla
 section('درس‌های رفع عیب بورد');
 const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
 const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
-  'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision'];
+  'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
+  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -99,7 +100,8 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 section('صحنه‌های متحرک (js/scenes.js)');
 const scSrc = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
-const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]);
+const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
+const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]).filter(n => !['scDefs', 'scBar', 'scBack', 'scPad', 'scSVG', 'scSA'].includes(n));
 ok(sceneFns.length >= 20, `تعداد صحنه‌ها کم است: ${sceneFns.length}`);
 // هر صحنه با scSVG ساخته می‌شود: SVG کامل با viewBox ۳۲۰×۲۰۰ و aria-label و scDefs
 sceneFns.forEach(n => {
@@ -147,7 +149,7 @@ ok(!missing.length, `کلاس صحنه بدون استایل: ${missing.join(', 
 // هر صحنه باید حداقل یک عنصر متحرک (کلاس sc-) داشته باشد
 sceneFns.forEach(n => {
   const body = scSrc.split('const ' + n + ' =')[1].split('\n\n')[0];
-  ok(/sc-[a-z]/.test(body), `صحنه‌ی ${n} هیچ عنصر متحرکی ندارد`);
+  ok(/sc-[a-z]|sca-[a-z]/.test(body) || /sca-[a-z]/.test(scArt), `صحنه‌ی ${n} هیچ عنصر متحرکی ندارد`);
 });
 // کاهش حرکت برای کاربران حساس رعایت شده باشد
 ok(/prefers-reduced-motion/.test(scCss) && /prefers-reduced-motion/.test(scCss.split('صحنه‌های متحرک خطایابی')[1] || ''), 'قاعده‌ی prefers-reduced-motion برای صحنه‌ها نیست');

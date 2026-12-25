@@ -33,7 +33,8 @@ test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر �
 });
 test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
   const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
-    'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision'];
+    'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
+    'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown'];
   faults.forEach(f => assert.ok(ok.includes(f.meter), `${f.id} → ${f.meter}`));
 });
 

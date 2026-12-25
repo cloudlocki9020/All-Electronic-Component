@@ -43,7 +43,14 @@ const limit = (max, ms) => (req, res, next) => {
   h.push(now); hits.set(k, h); next();
 };
 app.use(express.json({ limit: '200kb' }));
-app.use(['/api/login', '/api/register'], limit(10, 15 * 60e3));
+// فقط تلاش‌های ناموفق شمرده می‌شوند: درخواست نامعتبر (۴۰۰) و تلاش تکراری، سهمیه را مصرف نمی‌کنند
+const lim = (max, ms) => (req, res, next) => {
+  const k = req.ip + req.path, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < ms);
+  if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  res.on('finish', () => { if (res.statusCode !== 400 && res.statusCode !== 409) { const c = (hits.get(k) || []).filter(t => Date.now() - t < ms); c.push(Date.now()); hits.set(k, c); } });
+  next();
+};
+app.use(['/api/login', '/api/register'], lim(10, 15 * 60e3));
 app.get('/healthz', (_, res) => res.send('ok'));
 app.use(express.static('public'));
 
@@ -57,7 +64,17 @@ const FAULTS = (() => {
   try { b = require('./content/parts/faults2').FAULTS2 || []; } catch { b = []; }
   let c = [];
   try { c = require('./content/parts/faults3').FAULTS3 || []; } catch { c = []; }
-  return [...a, ...b, ...c];
+  let d = [];
+  try { d = require('./content/parts/faults4').FAULTS4 || []; } catch { d = []; }
+  let e = [];
+  try { e = require('./content/parts/faults5').FAULTS5 || []; } catch { e = []; }
+  let f = [];
+  try { f = require('./content/parts/faults6').FAULTS6 || []; } catch { f = []; }
+  let g = [];
+  try { g = require('./content/parts/faults7').FAULTS7 || []; } catch { g = []; }
+  let h = [];
+  try { h = require('./content/parts/faults8').FAULTS8 || []; } catch { h = []; }
+  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h];
 })();
 app.get('/api/faults', (_, res) => res.json(FAULTS));
 app.get('/api/faults/:id', (req, res) => {
@@ -120,7 +137,7 @@ app.post('/api/score', auth, async (req, res) => {
 app.get('/api/leaderboard', async (_, res) => {
   const us = await User.find({}, 'username stars');
   res.json(us.map(u => ({ username: u.username, total: Object.values(u.stars).reduce((a, b) => a + b, 0), missions: Object.keys(u.stars).length }))
-    .filter(u => u.total).sort((a, b) => b.total - a.total).slice(0, 20));
+    .filter(u => u.total).sort((a, b) => b.total - a.total).slice(0, 50));
 });
 
 // ---- بازخورد کاربران ----

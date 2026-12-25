@@ -105,6 +105,7 @@ async function render() {
     else if (r.name === 'exam') await examPage();
     else if (r.name === 'profile') await profilePage();
     else if (r.name === 'cert') await certPage();
+    else if (r.name === 'bench') await benchPage(r.arg);
     else if (r.name === 'board') await board();
     else if (r.name === 'about') await aboutPage();
     else if (r.name === 'project') await projectPage();

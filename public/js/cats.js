@@ -6,7 +6,8 @@ const TRACKS = [
   { id: 'core', t: 'مبانی و تست قطعه', icon: '🔌', desc: 'مولتی‌متر، اتصال‌کوتاه، فیوز، دیود، خازن، ماسفت، لحیم و ترتیب درست خطایابی' },
   { id: 'power', t: 'تغذیه و رگولاتور', icon: '⚡', desc: 'آداپتور، ریل‌های ولتاژ، رگولاتور خطی و سوئیچینگ' },
   { id: 'signal', t: 'سیگنال و دیجیتال', icon: '📈', desc: 'آی‌سی، کریستال، حافظه و فریمور' },
-  { id: 'board', t: 'رفع عیب بورد', icon: '🧰', desc: 'برد روشن نمی‌شود، بوت‌لوپ، USB، شارژ، داغ‌شدن، نمایشگر، اترنت' }
+  { id: 'board', t: 'رفع عیب بورد', icon: '🧰', desc: 'برد روشن نمی‌شود، بوت‌لوپ، USB، شارژ، داغ‌شدن، نمایشگر، اترنت' },
+  { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏', desc: 'مولتی‌متر از صفر (ولتاژ، مقاومت، جریان، نوک‌گذاری) و اسیلوسکوپ (ریپل، کلاک، PWM)' }
 ];
 
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
@@ -17,6 +18,13 @@ const TRACK_OF_METER = {
   supply: 'power', reg: 'power',
   // سیگنال و دیجیتال
   chip: 'signal', boot: 'signal',
+  // کار با ابزار اندازه‌گیری
+  mminro: 'tools', mmvolt: 'tools', mmohm: 'tools', mmamp: 'tools', mmprobe: 'tools',
+  scopeintro: 'tools', scoperipple: 'tools', scopeclock: 'tools', scopepwm: 'tools',
+  rework: 'tools', wick: 'tools', prog: 'tools',
+  injection: 'tools', rosin: 'tools', esr: 'tools', half: 'tools', siginj: 'tools', curr: 'tools',
+  water: 'tools', cracked: 'tools', surge: 'tools', padlift: 'tools', tempfix: 'tools', modular: 'tools',
+  lcrcap: 'tools', lcrind: 'tools', testtran: 'tools', testunknown: 'tools',
 };
 // دسته‌بندی قطعه‌ها (PCAT) به مسیر
 const TRACK_OF_CAT = { r: 'part', k: 'part', l: 'part', d: 'part', t: 'part', u: 'signal', m: 'part', q: 'signal', b: 'signal', f: 'power', y: 'power' };
@@ -35,7 +43,8 @@ const CATS = [
   { id: 'core', t: 'مبانی و تست قطعه', icon: '🔎' },
   { id: 'power', t: 'تغذیه و رگولاتور', icon: '⚡' },
   { id: 'signal', t: 'آی‌سی، حافظه و فریمور', icon: '🧠' },
-  { id: 'board', t: 'رفع عیب بورد', icon: '🧰' }
+  { id: 'board', t: 'رفع عیب بورد', icon: '🧰' },
+  { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏' }
 ];
 const OTHER_CAT = { id: 'other', t: 'سایر', icon: '📚' };
 const catOfFault = f => CATS.find(c => c.id === trackOfFault(f)) || OTHER_CAT;

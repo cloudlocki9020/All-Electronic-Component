@@ -949,6 +949,7 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .fltscene .sc-cap-i { opacity: 0; transition: opacity .35s ease; }
 .fltscene .sc-cap-i.sc-on { opacity: 1; }
 .fltscene .sc-cap-i text { direction: rtl; unicode-bidi: plaintext; }
+.fltscene .sc-cap-i .sc-captxt { text-anchor: start; }
 /* در حالت کم‌حرکت فریم‌های خاموش کمی روشن‌تر می‌مانند تا محتوا گم نشود */
 @media (prefers-reduced-motion: reduce) {
   .fltscene .sc-fr.sc-off { opacity: .22; filter: none; }
@@ -989,3 +990,150 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .fltscene .sc-fr.sc-on { opacity: 1; }
 /* متن برچسب گام: راست‌چین و ایزوله تا در RTL بریده یا جابه‌جا نشود */
 .fltscene .sc-captxt { direction: rtl; unicode-bidi: plaintext; text-anchor: start; }
+
+/* ============ صحنه‌های تازه (scenes-art.js / scenes2.js) ============ */
+/* کتابخانه‌ی تصویری: برد، قطعه‌های SMD، مولتی‌متر واقعی و ابزارها.
+   کلاس‌ها با sca- شروع می‌شوند تا با کلاس‌های قدیمی sc- قاطی نشوند. */
+.fltscene [class*="sca-"] { transform-box: fill-box; transform-origin: center; }
+.fltscene .sca-trace { transition: opacity .3s ease; }
+.fltscene .sca-pad { rx: 2px; }
+/* جریان روی مسیر: نقطه‌های نورانی که جلو می‌روند */
+.fltscene .sca-flow { stroke-dashoffset: 0; animation: scaFlow 1.9s linear infinite; filter: drop-shadow(0 0 2px rgba(255,226,122,.6)); }
+.fltscene .sca-flow-bad { animation: scaFlowBad 1.2s linear infinite; }
+@keyframes scaFlow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -40; } }
+@keyframes scaFlowBad { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -40; } }
+/* بوق مولتی‌متر */
+.fltscene .sca-beep { animation: scaBeep 1.1s ease-in-out infinite; }
+@keyframes scaBeep { 0%,100% { opacity: .35; transform: scale(1); } 15%,45% { opacity: 1; transform: scale(1.18); } 30% { opacity: .55; transform: scale(1); } }
+/* نوک سیم‌ها روی قطعه */
+.fltscene .sca-probe { animation: scaProbe 2.4s ease-in-out infinite; }
+@keyframes scaProbe { 0%,100% { transform: translate(0,0); } 50% { transform: translate(1.6px,-1.2px); } }
+/* هاله‌ی نور و گرما */
+.fltscene .sca-hotspot { animation: scaHot 2.2s ease-in-out infinite; }
+@keyframes scaHot { 0%,100% { opacity: .4; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.14); } }
+.fltscene .sca-heatwave { animation: scaHeatwave 1.7s ease-in-out infinite; }
+@keyframes scaHeatwave { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px) scale(1.1); } }
+/* هویه‌ی داغ */
+.fltscene .sca-ironhot { animation: scaIronhot 1.4s ease-in-out infinite; }
+@keyframes scaIronhot { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
+/* لحیم/قلع براق */
+.fltscene .sca-blob { animation: scaBlob 2.1s ease-in-out infinite; }
+.fltscene .sca-blob-cold { animation: scaWarn 1.6s ease-in-out infinite; }
+@keyframes scaBlob { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08,.94); } }
+/* جرقه و دود */
+.fltscene .sca-spark { animation: scaSpark 2.4s linear infinite; }
+@keyframes scaSpark { 0%,55%,100% { opacity: 0; transform: scale(.6); } 62% { opacity: 1; transform: scale(1.1); } 78% { opacity: .8; transform: scale(1); } 88% { opacity: 0; transform: scale(.8); } }
+.fltscene .sca-smoke { animation: scaSmoke 2.6s linear infinite; }
+@keyframes scaSmoke { 0% { opacity: 0; transform: translateY(4px) scale(.7); } 30% { opacity: .5; } 100% { opacity: 0; transform: translate(10px,-30px) scale(1.5); } }
+/* ترک و نشانه‌ها */
+.fltscene .sca-crack { animation: scaWarn 1.8s ease-in-out infinite; }
+.fltscene .sca-pulse { animation: scaPulse 1.6s ease-out infinite; }
+@keyframes scaPulse { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.9); } }
+.fltscene .sca-tick { animation: scaGate 2.2s ease-in-out infinite; }
+.fltscene .sca-cross { animation: scaGate 2s ease-in-out infinite; }
+.fltscene .sca-ask { animation: scaGate 2.6s ease-in-out infinite; }
+@keyframes scaGate { 0%,100% { opacity: .45; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.1); } }
+/* پیکان و چرخش */
+.fltscene .sca-arrow path { animation: scaDash 1.8s linear infinite; }
+@keyframes scaDash { to { stroke-dashoffset: -30; } }
+.fltscene .sca-spin, .fltscene .sca-reset { animation: scaSpin 2.4s linear infinite; }
+@keyframes scaSpin { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+/* برداشتن قطعه (در گام ۴ صحنه‌ی اتصال‌کوتاه) */
+.fltscene .sca-lift { animation: scaLift 2.4s ease-in-out infinite; }
+@keyframes scaLift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+/* موج کلاک / نویز */
+.fltscene .sca-wave { animation: scaWarn 2.4s ease-in-out infinite; }
+.fltscene .sca-wave-bad { animation: scaWarn 1.2s ease-in-out infinite; }
+/* نوار بوت و پالس باتری */
+.fltscene .sca-bootbar { animation: scaBootbar 2.8s cubic-bezier(.4,0,.2,1) infinite; }
+@keyframes scaBootbar { 0% { width: 16px; opacity: .7; } 55% { width: 216px; opacity: 1; } 72% { width: 216px; opacity: .35; } 100% { width: 16px; opacity: .35; } }
+.fltscene .sca-battcell { animation: scaBatt 2.6s ease-in-out infinite; }
+@keyframes scaBatt { 0%,100% { opacity: .25; } 45%,75% { opacity: 1; } }
+/* روشن‌شدن کانال ماسفت و پرتوهای LCD */
+.fltscene .sca-chan { animation: scaChan 2.2s ease-in-out infinite; }
+@keyframes scaChan { 0%,100% { opacity: .1; } 45%,70% { opacity: .85; } }
+.fltscene .sca-rays { animation: scaRays 2s ease-in-out infinite; }
+@keyframes scaRays { 0%,100% { opacity: .2; } 50% { opacity: .95; } }
+/* تمیزکاری */
+.fltscene .sca-clean { animation: scaClean 2.2s ease-in-out infinite; }
+@keyframes scaClean { 0%,100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+/* فن */
+.fltscene .sca-fan { animation: scaFan 1.6s linear infinite; }
+@keyframes scaFan { 0% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+/* تورم سر خازن */
+.fltscene .sca-bulge { animation: scaWarn 2s ease-in-out infinite; }
+/* توقف کامل انیمیشن‌ها در حالت کم‌حرکت */
+@media (prefers-reduced-motion: reduce) {
+  .fltscene [class*="sca-"] { animation: none !important; }
+}
+
+/* اجزای ساختاری کتابخانه (بدون انیمیشن مستقل) */
+.fltscene .sca-board { transition: opacity .3s ease; }
+.fltscene .sca-gnd { opacity: .85; }
+.fltscene .sca-part { transition: opacity .3s ease, filter .3s ease; }
+.fltscene .sca-mm { filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)); }
+.fltscene .sca-tag text { direction: rtl; unicode-bidi: plaintext; }
+.fltscene .sca-read { letter-spacing: .3px; }
+.fltscene .sca-ledglow { animation: scaLedGlow 1.6s ease-in-out infinite; }
+@keyframes scaLedGlow { 0%,100% { opacity: .18; } 50% { opacity: .5; } }
+.fltscene .sca-linkled { animation: scaLedBlink 1.4s steps(1,end) infinite; }
+.fltscene .sca-actled { animation: scaLedBlink 1.4s steps(1,end) infinite .5s; }
+@keyframes scaLedBlink { 0%,60% { opacity: 1; } 61%,100% { opacity: .25; } }
+.fltscene .sca-bodyd { animation: scaWarn 2s ease-in-out infinite; }
+.fltscene .sca-wire { animation: scaDash 1.6s linear infinite; }
+.fltscene .sca-wash { animation: scaWarn 2s ease-in-out infinite; }
+.fltscene .sca-plugoff { animation: scaWarn 2.2s ease-in-out infinite; }
+
+/* ---------- اسیلوسکوپ: صفحه، موج، پراب ---------- */
+.fltscene .sca-scope { filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+.fltscene .sca-scgrid { animation: scaGrid 4s linear infinite; }
+.fltscene .sca-sknob circle { transition: stroke .2s; }
+.fltscene .sca-sprobe { animation: scaProbe 3s ease-in-out infinite; }
+.fltscene .sca-sprobe path { stroke-dasharray: 4 3; }
+@keyframes scaGrid { 0% { opacity: .55 } 50% { opacity: .95 } 100% { opacity: .55 } }
+@keyframes scaProbe { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-2px) } }
+@media (prefers-reduced-motion: reduce) {
+  .fltscene .sca-scgrid, .fltscene .sca-sprobe { animation: none; }
+}
+
+/* ================= کارگاه تعمیرکار (صفحه‌ی #/bench) ================= */
+.benchbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px}
+.benchbar select.search{width:auto;flex:1 1 260px;min-width:200px}
+.benchprog{font-weight:800;font-size:var(--fs-sm);color:var(--soft);border:2px solid var(--line);border-radius:99px;padding:4px 14px}
+.benchprog.ok{color:#fff;background:var(--ok);border-color:var(--ok)}
+.checklist{list-style:none;counter-reset:ck;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.checklist li{counter-increment:ck}
+.checklist .chk{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;transition:border-color .15s,background .15s}
+.checklist .chk:hover{border-color:var(--primary)}
+.checklist .chk input{flex:none;width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok);cursor:pointer}
+.checklist .chk span{font-size:var(--fs-md);line-height:var(--lh-tight)}
+.checklist .chk input:checked + span{color:var(--soft);text-decoration:line-through}
+.checklist .chk:has(input:checked){background:var(--tint);border-color:var(--ok)}
+.benchacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.jobform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:center}
+.jobform .btn{min-height:var(--tap)}
+.joblist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.joblist li{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.joblist li small{font-size:var(--fs-xs)}
+.joblist li .copy{padding:4px 10px;line-height:1.4}
+.reftable{display:flex;flex-direction:column;gap:2px}
+.refrow{display:grid;grid-template-columns:minmax(140px,1.2fr) minmax(120px,1.4fr) minmax(110px,.8fr);gap:12px;align-items:center;padding:9px 2px;border-bottom:1px dashed var(--line);font-size:var(--fs-sm)}
+.refrow:last-child{border-bottom:0}
+.refrow b{font-weight:800}
+.refrow code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--fs-sm);background:var(--tint);border-radius:8px;padding:3px 8px;direction:ltr;text-align:center;color:var(--primary)}
+.codeout{min-height:64px;display:flex;align-items:center;justify-content:center;margin-top:12px}
+.codecard{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 26px;border:2px solid var(--ok);border-radius:18px;background:var(--tint)}
+.codeval{font-size:var(--fs-xl);font-weight:900;color:var(--ok-d)}
+.codehelp{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:var(--fs-sm);line-height:var(--lh-tight)}
+.codehelp b{color:var(--primary)}
+.bad{color:var(--bad);font-weight:800}
+@media (max-width:560px){.refrow{grid-template-columns:1fr;gap:2px}}
+@media (prefers-color-scheme:dark){.codeval{color:var(--ok)}}
+
+/* نشان بردهای قطعه در صفحه‌ی قطعه */
+.pboard{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}
+.pboard span{font-size:var(--fs-xs);font-weight:700;color:var(--primary);background:var(--tint);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+
+/* برچسب بردها در کارت قطعه */
+.pcard .ptags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.pcard .ptags i{font-style:normal;font-size:var(--fs-xs);font-weight:700;color:var(--primary);background:var(--tint);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
