@@ -991,7 +991,7 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 /* متن برچسب گام: راست‌چین و ایزوله تا در RTL بریده یا جابه‌جا نشود */
 .fltscene .sc-captxt { direction: rtl; unicode-bidi: plaintext; text-anchor: start; }
 
-/* ============ صحنه‌های تازه (scenes-art.js / scenes2.js) ============ */
+/* ============ صحنه‌های تازه (scenes-art.js / scenes.js) ============ */
 /* کتابخانه‌ی تصویری: برد، قطعه‌های SMD، مولتی‌متر واقعی و ابزارها.
    کلاس‌ها با sca- شروع می‌شوند تا با کلاس‌های قدیمی sc- قاطی نشوند. */
 .fltscene [class*="sca-"] { transform-box: fill-box; transform-origin: center; }
@@ -1137,3 +1137,29 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 /* برچسب بردها در کارت قطعه */
 .pcard .ptags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .pcard .ptags i{font-style:normal;font-size:var(--fs-xs);font-weight:700;color:var(--primary);background:var(--tint);border:1px solid var(--line);border-radius:99px;padding:1px 9px}
+
+/* ---------- کارت آزمون هر مسیر یادگیری ---------- */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.tcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text);font:inherit;text-align:right;cursor:pointer;box-shadow:var(--shadow);transition:transform .12s,border-color .15s}
+.tcard:hover{transform:translateY(-3px);border-color:var(--primary)}
+.tcard-ico{font-size:1.5rem}
+.tcard b{font-size:var(--fs-md)}
+.tcard small{line-height:1.6}
+.tcard-foot{margin-top:auto;font-size:var(--fs-xs);font-weight:700;color:var(--primary)}
+
+/* ---------- کد رنگی مقاومت در کارگاه ---------- */
+.colorgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 14px}
+.colorgrid label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:var(--fs-sm)}
+.colorgrid select{min-height:var(--tap)}
+.colorbar{display:flex;align-items:stretch;height:38px;border-radius:10px;overflow:hidden;border:1px solid var(--line);margin:12px auto 0;max-width:420px}
+.colorbar i{flex:1;height:100%;display:block}
+.colorbar i:last-child{flex:0 0 16%}
+
+/* ---------- چاپ: فقط متن درس ---------- */
+@media print{.cta,.ptnav,.cchip,.colorbar,.colorgrid,.chipbar{display:none!important}}
+
+/* ---------- جشن تمام‌شدن درس ---------- */
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+.confetti i{position:absolute;top:-12px;left:var(--x);width:9px;height:14px;border-radius:2px;background:var(--c);opacity:.9;animation:confettiFall var(--d) ease-in forwards}
+@keyframes confettiFall{to{transform:translateY(102vh) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}}

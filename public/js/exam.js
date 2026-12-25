@@ -1,17 +1,26 @@
 const EXAM_MIN = 15;
 async function examPage() {
-  let wrong = 0, best = {};
-  if (tok()) { const r = await fetch('/api/me', { headers: hdr() }).catch(() => null); if (r && r.ok) { const m = await r.json(); wrong = m.wrongCount || 0; best = Object.fromEntries(TRACKS.filter(t => t.id !== 'core' && m.exam && m.exam[t.id]).map(t => [t.id, m.exam[t.id].best])); } }
+  let wrong = 0, best = {}, tracks = {};
+  if (tok()) { const r = await fetch('/api/me', { headers: hdr() }).catch(() => null); if (r && r.ok) { const m = await r.json(); wrong = m.wrongCount || 0; best = Object.fromEntries(TRACKS.filter(t => t.id !== 'core' && m.exam && m.exam[t.id]).map(t => [t.id, m.exam[t.id].best])); tracks = (m.exam && m.exam) || {}; } }
+  const T = TRACKS.find(t => t.id === 'core');
   app.innerHTML = `<h1>📝 آزمون آکادمی الکترونیک</h1>
   <p>۱۰ سؤال تصادفی از درس‌های رفع عیب و قطعه‌ها در ${EXAM_MIN} دقیقه. نمره‌ی قبولی ۷۰٪ است و در پایان کارنامه‌ی هر مبحث را می‌بینید.</p>
-  <div class="cta"><button class="btn" id="go">شروع آزمون</button>${wrong ? `<button class="btn ghost" id="rv">🔁 مرور اشتباه‌ها (${wrong})</button>` : ''}</div>
-  ${wrong ? '<p class="muted">مرور اشتباه‌ها فقط سؤال‌هایی را می‌پرسد که قبلاً غلط جواب داده‌اید و روی نمره‌ی آزمون اثر ندارد.</p>' : ''}`;
+  <div class="cta"><button class="btn" id="go">شروع آزمون جامع</button>${wrong ? `<button class="btn ghost" id="rv">🔁 مرور اشتباه‌ها (${wrong})</button>` : ''}</div>
+  ${wrong ? '<p class="muted">مرور اشتباه‌ها فقط سؤال‌هایی را می‌پرسد که قبلاً غلط جواب داده‌اید و روی نمره‌ی آزمون اثر ندارد.</p>' : ''}
+  <h2>🎯 آزمون هر مسیر یادگیری</h2>
+  <p class="muted">فقط سؤال‌های همان مسیر را می‌پرسد و نمره‌اش جدا ذخیره می‌شود.</p>
+  <div class="tgrid">${TRACKS.map(t => {
+    const r = tracks[t.id] || {};
+    return `<button class="tcard" data-track="${t.id}"><span class="tcard-ico">${t.icon}</span><b>${esc(t.t)}</b><small class="muted">${esc(t.desc || '')}</small>
+      <span class="tcard-foot">${r.best != null ? `بهترین: ${r.best}٪ · ${r.attempts || 0} بار` : 'هنوز آزمون نداده‌ای'}</span></button>`;
+  }).join('')}</div>`;
   document.getElementById('go').onclick = () => startExam(false);
   const rv = document.getElementById('rv'); if (rv) rv.onclick = () => startExam(true);
+  app.querySelectorAll('.tcard').forEach(b => b.onclick = () => startExam(false, b.dataset.track));
 }
 
 async function startExam(review, track) {
-  const qs = await (await fetch(review ? '/api/exam/review' : '/api/exam', { headers: hdr() })).json();
+  const qs = await (await fetch(review ? '/api/exam/review' : '/api/exam' + (track ? '?track=' + encodeURIComponent(track) : ''), { headers: hdr() })).json();
   if (!Array.isArray(qs)) { app.innerHTML = `<h1>خطا</h1><p>${esc(qs.error || 'سؤال‌ها بارگذاری نشد.')}</p><a class="btn" href="#/exam">بازگشت</a>`; return; }
   if (!qs.length) { app.innerHTML = review ? '<h1>🎉 اشتباهی برای مرور ندارید</h1><p>آزمون بدهید تا سؤال‌های غلط اینجا جمع شوند.</p>' : '<h1>سؤالی پیدا نشد</h1><p>برای این آزمون هنوز سؤالی ثبت نشده است.</p>'; return; }
   const ans = {}; let i = 0, left = EXAM_MIN * 60, done = false;
@@ -40,7 +49,7 @@ async function startExam(review, track) {
     report(d);
   };
   const tm = setInterval(() => {
-    if (location.hash !== '#/exam') return clearInterval(tm);
+    if (!document.getElementById('t')) return clearInterval(tm);   // از صفحه‌ی آزمون بیرون رفته‌ایم
     const t = document.getElementById('t'); left--;
     if (t) { t.textContent = '⏱ ' + fmt(left); t.classList.toggle('low', left < 60); }
     if (left <= 0) finish();
@@ -52,10 +61,11 @@ function report(d) {
   app.innerHTML = `<h1>${d.mode === 'review' ? 'نتیجه‌ی مرور اشتباه‌ها' : d.track !== 'core' ? 'کارنامه‌ی آزمون ' + ((TRACKS.find(t => t.id === d.track) || {}).t || d.track) : 'کارنامه'}</h1><p class="score">${d.pct}٪</p>
   <div class="bubble">🧰 ${d.pass ? 'قبول شدی! آماده‌ی خطایابی روی برد واقعی هستی.' : 'هنوز کمی مانده. مباحث ضعیف را مرور کن و دوباره امتحان بده.'}</div>
   <p>${d.correct} پاسخ درست از ${d.total}${d.saved ? (d.mode === 'review' ? ' · سؤال‌های درست از فهرست مرور حذف شدند' : ' · نتیجه روی حساب شما ذخیره شد') : ' · برای ذخیره‌ی نتیجه <a href="#/login">وارد شوید</a>'}</p>
-  <h2>نتیجه‌ی هر مبحث</h2>${d.topics.map(t => `<div class="trow"><span>${t.topic}</span><div class="bar"><i style="width:${t.ok / t.total * 100}%"></i></div><span>${t.ok}/${t.total}</span></div>`).join('')}
-  <h2>مرور اشتباه‌ها</h2>${d.review.filter(r => !r.ok).map(r => `<div class="rev"><b>${r.q}</b><br>پاسخ شما: ${r.yours === null ? 'بدون پاسخ' : r.options[r.yours]}<br>پاسخ درست: ${r.options[r.answer]}<br><small>${r.why}</small><br><button class="copy fbq" data-q="${r.id}">گزارش مشکل در این سؤال</button></div>`).join('') || '<p>هیچ اشتباهی نداشتید! 🎉</p>'}
-  <button class="btn" id="again">آزمون دوباره</button>`;
+  <h2>نتیجه‌ی هر مبحث</h2>${d.topics.map(t => `<div class="trow"><span>${esc(t.topic)}</span><div class="bar"><i style="width:${t.ok / t.total * 100}%"></i></div><span>${t.ok}/${t.total}</span></div>`).join('')}
+  <h2>مرور اشتباه‌ها</h2>${d.review.filter(r => !r.ok).map(r => `<div class="rev"><b>${esc(r.q)}</b><br>پاسخ شما: ${r.yours === null ? 'بدون پاسخ' : esc(r.options[r.yours])}<br>پاسخ درست: ${esc(r.options[r.answer])}<br><small>${esc(r.why || '')}</small><br><button class="copy fbq" data-q="${r.id}">گزارش مشکل در این سؤال</button></div>`).join('') || '<p>هیچ اشتباهی نداشتید! 🎉</p>'}
+  <div class="cta"><button class="btn" id="again">آزمون دوباره</button><button class="btn ghost" id="printrep">🖨 چاپ کارنامه</button></div>`;
   document.getElementById('again').onclick = examPage;
+  const pr = document.getElementById('printrep'); if (pr) pr.onclick = () => window.print();
   app.querySelectorAll('.fbq').forEach(b => b.onclick = async () => {
     const t = prompt('مشکل این سؤال چیست؟ (مثلاً پاسخ اشتباه یا مبهم)');
     if (t && t.trim().length >= 3) b.textContent = (await sendFeedback('question', b.dataset.q, t)) === true ? '✓ ثبت شد' : 'ثبت نشد';
