@@ -1,6 +1,6 @@
 {
   "name": "electronic-academy",
-  "version": "1.2.0",
+  "version": "1.4.0",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-data.js",

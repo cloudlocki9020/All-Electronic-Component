@@ -25,6 +25,7 @@ const TRACK_OF_METER = {
   injection: 'tools', rosin: 'tools', esr: 'tools', half: 'tools', siginj: 'tools', curr: 'tools',
   water: 'tools', cracked: 'tools', surge: 'tools', padlift: 'tools', tempfix: 'tools', modular: 'tools',
   lcrcap: 'tools', lcrind: 'tools', testtran: 'tools', testunknown: 'tools',
+  cmos: 'board', fan: 'board', battery: 'board', cable: 'board',
 };
 // دسته‌بندی قطعه‌ها (PCAT) به مسیر
 const TRACK_OF_CAT = { r: 'part', k: 'part', l: 'part', d: 'part', t: 'part', u: 'signal', m: 'part', q: 'signal', b: 'signal', f: 'power', y: 'power' };

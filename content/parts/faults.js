@@ -1,3 +1,5 @@
+// توضیح پاسخ درست هر سؤال کوتاه (جدول جدا در quiz-why.js)
+const QUIZ_WHY = require('./quiz-why.js');
 // آموزش خطایابی قطعات الکترونیک — درس‌های گام‌به‌گام با صحنه‌ی متحرک
 // هر درس: id, fa (عنوان), en, icon, tool (ابزار لازم), intro, steps[], meter (نوع صحنه), quiz[]
 // صحنه‌ها: 'short' (کوتاه/باز)، 'diode' (افت ولتاژ دیود)، 'cap' (خازن)، 'fuse' (فیوز)، 'sw' (کلید/ماسفت)،
@@ -198,4 +200,6 @@ module.exports.FAULTS_ALL = FAULTS
   .concat(require('./faults5.js').FAULTS5)
   .concat(require('./faults6.js').FAULTS6)
   .concat(require('./faults7.js').FAULTS7)
-  .concat(require('./faults8.js').FAULTS8);
+  .concat(require('./faults8.js').FAULTS8)
+  .concat(require('./faults9.js').FAULTS9)
+  .map(f => ({ ...f, quiz: (f.quiz || []).map((q, i) => (q.why ? q : { ...q, why: QUIZ_WHY[f.id + '|' + i] || '' })) }));

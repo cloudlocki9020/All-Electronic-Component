@@ -9,7 +9,7 @@ services:
     depends_on: [mongo]
     ports: ["3000:3000"]
     environment:
-      MONGO_URI: mongodb://mongo:27017/mikrotik_academy
+      MONGO_URI: mongodb://mongo:27017/electronic_academy
       ADMIN_USER: ${ADMIN_USER:-}
       TOKEN_DAYS: ${TOKEN_DAYS:-30}
       SMTP_URL: ${SMTP_URL:-}
