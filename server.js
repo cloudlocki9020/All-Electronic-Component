@@ -228,12 +228,14 @@ const EXAM_BANK = (() => {
     if (!q || !Array.isArray(q.o) || q.o.length < 2 || !(q.r >= 0 && q.r < q.o.length)) return;
     out.push({ id: 'f:' + f.id + ':' + i, topic: f.fa, q: q.q, options: q.o, answer: q.r, why: q.why || '', track: trackOfFault(f) });
   }));
+  // faq هر قطعه آرایه‌ی [سؤال, پاسخ] است (نه شیء با کلید q/a)؛ هر دو شکل پشتیبانی می‌شود
   PARTS.forEach(p => (p.faq || []).forEach((x, i) => {
-    if (!x || !x.q || !x.a) return;
+    const qq = Array.isArray(x) ? x[0] : x && x.q, aa = Array.isArray(x) ? x[1] : x && x.a;
+    if (!qq || !aa) return;
     const other = [p.fa, (p.alt[0] && p.alt[0].fa) || 'خازن ۱۰۰nF', 'مقاومت ۱۰k'];
     const opts = [...new Set([p.fa, ...other])].slice(0, 4);
     if (opts.length < 2) return;
-    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: x.q + ' — کدام قطعه؟', options: opts, answer: 0, why: x.a, track: 'part', part: p.en });
+    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: qq + ' — کدام قطعه؟', options: opts, answer: 0, why: aa, track: 'part', part: p.en });
   }));
   return out;
 })();
