@@ -13,7 +13,7 @@ section('درس‌های رفع عیب بورد');
 const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
 const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
   'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
-  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown', 'cmos', 'fan', 'battery', 'cable'];
+  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown', 'cmos', 'fan', 'battery', 'cable', 'waternew'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {

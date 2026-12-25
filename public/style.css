@@ -1163,3 +1163,6 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .confetti i{position:absolute;top:-12px;left:var(--x);width:9px;height:14px;border-radius:2px;background:var(--c);opacity:.9;animation:confettiFall var(--d) ease-in forwards}
 @keyframes confettiFall{to{transform:translateY(102vh) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.confetti{display:none}}
+/* قطره‌های آب روی برد (صحنه‌ی آب‌خوردگی) */
+.fltscene .sca-drop path { animation: scaDrop 2.4s ease-in infinite; }
+@keyframes scaDrop { 0% { opacity: 0; transform: translateY(-10px); } 25% { opacity: .9; } 70% { opacity: .8; transform: translateY(6px); } 100% { opacity: 0; transform: translateY(12px); } }
