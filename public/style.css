@@ -1166,3 +1166,10 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 /* قطره‌های آب روی برد (صحنه‌ی آب‌خوردگی) */
 .fltscene .sca-drop path { animation: scaDrop 2.4s ease-in infinite; }
 @keyframes scaDrop { 0% { opacity: 0; transform: translateY(-10px); } 25% { opacity: .9; } 70% { opacity: .8; transform: translateY(6px); } 100% { opacity: 0; transform: translateY(12px); } }
+
+/* روش تست سریع در صفحه‌ی قطعه */
+.qtest .qtsteps { list-style: none; counter-reset: qt; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.qtest .qtsteps li { counter-increment: qt; position: relative; padding: 10px 14px 10px 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card2, rgba(255,255,255,.03)); }
+.qtest .qtsteps li::before { content: counter(qt); position: absolute; inset-inline-start: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #5b8cff); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.qtest .qtsteps li b { display: block; margin-bottom: 2px; }
+.qtest .qtsteps li span { color: var(--soft, #9aa7b2); font-size: 13px; line-height: 1.7; }
