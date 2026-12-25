@@ -33,7 +33,13 @@ const SYLLABUS = [
     { n: 'LED و نور پس‌زمینه', s: 'full', l: ['f-led-dead'] },
     { n: 'پمپ و فن', s: 'full', l: ['f-pump'] },
     { n: 'ماسفت سوخته و ریل اتصال‌کوتاه', s: 'full', l: ['f-mosfet-burn'] },
-    { n: 'تشخیص نهایی: تعمیر یا تعویض؟', s: 'full', l: ['f-decision'] }] }
+    { n: 'تشخیص نهایی: تعمیر یا تعویض؟', s: 'full', l: ['f-decision'] }] },
+  { t: 'ایمنی و روش‌های تست', icon: '⚠️', items: [
+    { n: 'ایمنی برق‌گرفتگی و ارت', s: 'full', l: ['f-safety-shock'] },
+    { n: 'لامپ تست و محدودکننده‌ی جریان', s: 'full', l: ['f-test-lamp'] },
+    { n: 'تست گرم و سرد', s: 'full', l: ['f-hot-cold-test'] },
+    { n: 'جایگزینی قطعه و معیارهای انتخاب', s: 'full', l: ['f-part-substitute'] },
+    { n: 'قطع برق میزکار و ایمنی محیط', s: 'full', l: ['f-bench-power'] }] }
 ];
 
 async function aboutPage() {

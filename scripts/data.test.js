@@ -34,7 +34,7 @@ test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر �
 test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
   const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
     'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
-    'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown', 'cmos', 'fan', 'battery', 'cable', 'waternew'];
+    'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown', 'cmos', 'fan', 'battery', 'cable', 'waternew', 'shock', 'testlamp', 'hotcold', 'substitute', 'benchsafety'];
   faults.forEach(f => assert.ok(ok.includes(f.meter), `${f.id} → ${f.meter}`));
 });
 
@@ -157,6 +157,30 @@ test('pinmap: قطعه‌های چندپایه‌ی گروهی باز شده‌�
 });
 
 // ---------- توضیح پاسخ درس‌ها ----------
+
+// ---------- تست گرم و سرد و دیتاشیت قطعه ----------
+const thermal = require(path.join(root, 'public/js/parts-thermal.js'));
+
+test('thermal: هر قطعه گام‌های تست گرم و سرد دارد', () => {
+  parts.forEach(p => {
+    const st = thermal.thermalTest(p);
+    assert.ok(Array.isArray(st) && st.length >= 5, p.en);
+    st.forEach(x => assert.ok(x.t && x.d && x.d.length > 20, p.en + ' → ' + x.t));
+  });
+});
+test('thermal: نوع تست برای قطعه‌ی خازن و آی‌سی درست تشخیص داده می‌شود', () => {
+  const cap = parts.find(p => /capacitor|خازن/i.test(p.en + ' ' + p.fa));
+  const ic = parts.find(p => p.cat === 'u');
+  assert.strictEqual(thermal.thKind(cap), 'cap');
+  assert.strictEqual(thermal.thKind(ic), 'ic');
+});
+test('thermal: خلاصه‌ی دیتاشیت مشخصات قطعه را برمی‌گرداند', () => {
+  const p = parts.find(x => (x.rating || []).length);
+  const d = thermal.dsSummary(p);
+  assert.strictEqual(d.ratings.length, p.rating.length);
+  assert.ok(d.note.length > 10);
+});
+
 test('درس‌ها: هر سؤال کوتاه توضیح پاسخ (why) دارد', () => {
   faults.forEach(f => f.quiz.forEach((q, i) => {
     assert.ok(typeof q.why === 'string' && q.why.trim().length >= 10, `${f.id} سؤال ${i + 1}`);

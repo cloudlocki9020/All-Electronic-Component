@@ -207,4 +207,5 @@ module.exports.FAULTS_ALL = FAULTS
   .concat(require('./faults7.js').FAULTS7)
   .concat(require('./faults8.js').FAULTS8)
   .concat(require('./faults9.js').FAULTS9)
+  .concat(require('./faults10.js').FAULTS10)
   .map(f => ({ ...f, quiz: (f.quiz || []).map((q, i) => (q.why ? q : { ...q, why: QUIZ_WHY[f.id + '|' + i] || '' })) }));

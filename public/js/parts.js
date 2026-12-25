@@ -140,6 +140,8 @@ async function partPage(en) {
       <h2>♻️ جایگزین‌ها</h2><ul class="palt">${(p.alt || []).map(a => `<li><b>${esc(a.fa || a.en)}</b><em>${esc(a.en || '')}${a.note ? ' · ' + esc(a.note) : ''}</em></li>`).join('')}</ul></section>
   </div>
   ${(typeof quickTestHTML === 'function') ? quickTestHTML(p) : ''}
+  ${(typeof thermalTestHTML === 'function') ? thermalTestHTML(p) : ''}
+  ${(typeof dsHTML === 'function') ? dsHTML(p) : ''}
   <section class="pbox"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>
   ${same.length ? `<h2>🔎 مشابه‌های دیگر</h2><div class="pgrid">${same.map(x => `<a class="pcard" href="#/parts/${encodeURIComponent(x.en)}"><span class="part-art">${partArt(x)}</span><span class="pbody"><b>${esc(x.fa)}</b><small dir="ltr">${esc(x.en)}</small><em>${esc(x.pack)}</em></span><span class="pgo">›</span></a>`).join('')}</div>` : ''}`;
   document.getElementById('pboard').onclick = () => { location.hash = '#/faults'; };

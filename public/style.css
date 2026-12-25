@@ -1173,3 +1173,18 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .qtest .qtsteps li::before { content: counter(qt); position: absolute; inset-inline-start: 12px; top: 10px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #5b8cff); color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .qtest .qtsteps li b { display: block; margin-bottom: 2px; }
 .qtest .qtsteps li span { color: var(--soft, #9aa7b2); font-size: 13px; line-height: 1.7; }
+
+/* ============ صحنه‌های ایمنی، لامپ تست، گرم و سرد، جایگزینی ============ */
+/* جرقه‌ی قوی‌تر و موج حرارتی ملایم برای صحنه‌های تازه */
+.fltscene .sca-arc { animation: scaArc 1.8s linear infinite; }
+@keyframes scaArc { 0%,60%,100% { opacity: 0; } 66% { opacity: 1; } 76% { opacity: .35; } 86% { opacity: .9; } }
+.fltscene .sca-cold { animation: scaCold 2.2s ease-in-out infinite; }
+@keyframes scaCold { 0%,100% { opacity: .25; transform: scale(.94); } 50% { opacity: .9; transform: scale(1.06); } }
+.fltscene .sca-hand { animation: scaWarn 2.4s ease-in-out infinite; }
+.fltscene .sca-bolt { animation: scaArc 1.5s linear infinite; }
+
+/* جدول خلاصه‌ی دیتاشیت */
+.dstable { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: .95em; }
+.dstable th, .dstable td { border: 1px solid var(--line); padding: 7px 10px; text-align: right; }
+.dstable th { background: rgba(255,255,255,.04); font-weight: 800; }
+.dstable td:first-child { color: var(--soft); }
