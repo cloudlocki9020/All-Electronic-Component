@@ -2488,6 +2488,60 @@ const scCable = () => scSVG('کابل و شارژر: ولتاژ بی‌بار، 
 ], ['شارژر', 'ولتاژ بی‌بار', 'ولتاژ زیر بار', 'تست پیوستگی', 'مقایسه با سالم']);
 
 
+// ---------- صحنه‌ی تازه: برد آب‌خورده (سناریوی کامل تعمیر) ----------
+const scWaterNew = () => scSVG('برد آب‌خورده: قطع برق، شست‌وشو با الکل، خشک کردن، پیدا کردن مسیر خورده و بازسازی', [
+  // ۱) آب روی برد و برق وصل است — خطر
+  `${scaBoard()}
+   ${icChip(168, 100, 78, 36, 'U1', 5)}
+   ${resSMD(80, 74, 34, 14, '103')}
+   ${capSMD(240, 78, 24, 14)}
+   <g class="sca-drop">
+     <path d="M120 62 q-6 10 0 14 q6 -4 0 -14 z" fill="#5b8cff" opacity=".85"/>
+     <path d="M190 70 q-5 8 0 12 q5 -3 0 -12 z" fill="#5b8cff" opacity=".8"/>
+     <path d="M236 92 q-5 8 0 12 q5 -3 0 -12 z" fill="#5b8cff" opacity=".75"/>
+   </g>
+   <ellipse cx="160" cy="118" rx="72" ry="26" fill="#5b8cff" opacity=".18" class="sca-pulse"/>
+   ${spark(132, 104)}${spark(196, 112)}
+   ${ptag(160, 52, 'آب بین پایه‌ها = اتصال‌کوتاه', SC2.bad, { fs: 9 })}`,
+  // ۲) قطع کامل برق: باتری و شارژر جدا
+  `${scaBoard()}
+   ${icChip(168, 100, 78, 36, 'U1', 5)}
+   ${card(12, 44, 70, 26, 'باتری', SC2.gold, 9)}
+   ${cross(47, 104, 11)}
+   ${usbc(250, 62, 40, 18)}
+   ${cross(250, 100, 11)}
+   ${ptag(160, 152, 'اول برق را کامل قطع کن', SC2.gold, { fs: 9.2 })}
+   ${ptag(160, 172, 'برد را روشن نکن', SC2.bad, { fs: 8.8 })}`,
+  // ۳) شست‌وشو با الکل ایزوپروپیل و برس نرم
+  `${scaBoard()}
+   ${icChip(168, 100, 78, 36, 'U1', 5)}
+   ${card(12, 52, 78, 30, 'الکل ۹۹٪', SC2.blue, 8.6)}
+   <g class="sca-clean">
+     <rect x="104" y="84" width="30" height="12" rx="4" fill="#c3ccdd" stroke="#0c111c" stroke-width="1.2"/>
+     <path d="M104 90 h-8 M134 90 h8" stroke="#8d99ae" stroke-width="2.4" stroke-linecap="round"/>
+   </g>
+   ${spark(150, 92)}${spark(178, 114)}
+   ${flow('M40 100 H132', 'sca-flow', '#7cf5c0')}
+   ${ptag(160, 152, 'با الکل و برس نرم بشور', SC2.blue, { fs: 9.2 })}`,
+  // ۴) خشک کردن با هوای گرم
+  `${scaBoard()}
+   ${icChip(168, 100, 78, 36, 'U1', 5)}
+   ${heat(120, 92, 1.1)}
+   ${thermo(252, 80, '60°C')}
+   ${ptag(160, 152, 'هوای گرم و کم‌فشار', SC2.gold, { fs: 9.2 })}
+   ${ptag(160, 172, 'خازن را مستقیم گرم نکن', SC2.soft, { fs: 8.8 })}`,
+  // ۵) مسیر خورده را پیدا کن و بازسازی کن
+  `${scaBoard()}
+   ${icChip(200, 100, 70, 34, 'U1', 4)}
+   ${trace('M60 100 H164', 4)}
+   ${crack(110, 92, 1.2)}
+   ${lead('M110 100 C140 78 180 78 210 100', SC2.cu)}
+   ${solderBlob(110, 100, 6)}${solderBlob(210, 100, 6)}
+   ${tick(60, 60, 11)}
+   ${ptag(160, 152, 'مسیر خورده را با قلع/وایر بازسازی کن', SC2.ok, { fs: 9 })}`
+], ['آب روی برد', 'قطع برق', 'شست‌وشو با الکل', 'خشک کردن', 'بازسازی مسیر']);
+
+
 const SCENES = {
   short: scShort, fuse: scFuse, diode: scDiode, cap: scCap, sw: scSw, reg: scReg, chip: scChip,
   trace: scTrace, solder: scSolder, supply: scSupply, boot: scBoot, order: scOrder,
@@ -2501,7 +2555,8 @@ const SCENES = {
   injection: scInjection, rosin: scRosin, esr: scEsr, half: scHalf, siginj: scSigInj, curr: scCurr,
   water: scWater, cracked: scCracked, surge: scSurge, padlift: scPadLift, tempfix: scTempFix, modular: scModular,
   lcrcap: scLcrCap, lcrind: scLcrInd, testtran: scTestTran, testunknown: scTestUnknown,
-  cmos: scCmos, fan: scFan, battery: scBattery, cable: scCable
+  cmos: scCmos, fan: scFan, battery: scBattery, cable: scCable,
+  waternew: scWaterNew
 };
 
 // نام صحنه از روی شناسه‌ی درس (چون meter درس‌های جدید نام صحنه‌ی خودشان را دارد)
@@ -2512,7 +2567,8 @@ const SCENE_OF_FAULT = {
   'f-cold-joint': 'coldjoint', 'f-water-damage': 'corrosion', 'f-noise': 'noise', 'f-switch': 'switch',
   'f-spi-flash': 'spiflash', 'f-jtag': 'jtag', 'f-led-dead': 'ledstrip', 'f-pump': 'pump',
   'f-mosfet-burn': 'mosfet', 'f-decision': 'decision',
-  'f-cmos-battery': 'cmos', 'f-fan-heatsink': 'fan', 'f-battery-swollen': 'battery', 'f-adapter-cable': 'cable'
+  'f-cmos-battery': 'cmos', 'f-fan-heatsink': 'fan', 'f-battery-swollen': 'battery', 'f-adapter-cable': 'cable',
+  'f-water-new': 'waternew'
 };
 
 // انتخاب صحنه: اول از روی درس، بعد از روی meter، آخر short
