@@ -130,7 +130,8 @@ async function partPage(en) {
   <div class="phero"><div class="pbig">${partArt(p)}</div><div><h1>${esc(p.fa)}</h1><p class="lead" dir="ltr">${esc(p.en)}</p>
     <p class="pboard">${(p.board || []).map(b => `<span>${esc(b)}</span>`).join('')}</p>
     <p>${esc(p.desc)}</p>
-    <div class="cta"><button class="btn accent" id="pds">⬇ دیتاشیت (${partDS(p)})</button><button class="btn ghost" id="pquiz">🎓 آزمون کوچک</button><button class="btn ghost" id="pboard">🧰 رفع عیب برد</button></div></div></div>
+    <div class="cta"><button class="btn accent" id="pds">⬇ دیتاشیت (${partDS(p)})</button><button class="btn ghost" id="pquiz">🎓 آزمون کوچک</button><button class="btn ghost" id="pboard">🧰 رفع عیب برد</button><button class="btn ghost" id="pcopy" title="کپی متن قطعه">📋 کپی</button></div></div></div>
+  ${(typeof pinMapSVG === 'function' && pinMapSVG(p)) ? `<section class="pbox pmwrap"><h2>🗺️ نقشه‌ی پایه‌ها</h2>${pinMapSVG(p)}<p class="muted">شماره‌ی پایه‌ها و نامشان روی شکل؛ جهت را از روی نقطه‌ی پین ۱ و نوار کاتد روی قطعه تطبیق بده.</p></section>` : ''}
   <div class="pgrid2">
     <section class="pbox"><h2>📍 کجا دیده می‌شود</h2><p>${esc(p.where)}</p>
       <h2>⚙️ مشخصات</h2><ul class="prate">${(p.rating || []).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>
@@ -142,6 +143,11 @@ async function partPage(en) {
   ${same.length ? `<h2>🔎 مشابه‌های دیگر</h2><div class="pgrid">${same.map(x => `<a class="pcard" href="#/parts/${encodeURIComponent(x.en)}"><span class="part-art">${partArt(x)}</span><span class="pbody"><b>${esc(x.fa)}</b><small dir="ltr">${esc(x.en)}</small><em>${esc(x.pack)}</em></span><span class="pgo">›</span></a>`).join('')}</div>` : ''}`;
   document.getElementById('pboard').onclick = () => { location.hash = '#/faults'; };
   document.getElementById('pquiz').onclick = () => { location.hash = '#/exam'; };
+  const cp = document.getElementById('pcopy');
+  if (cp) cp.onclick = async () => {
+    const t = [p.fa, p.en, p.desc, p.pack, p.code, p.sym, ...(p.pins || []).map(x => `${x[0]}: ${x[1]}`)].join('\n');
+    await copyText(t); cp.textContent = '✓ کپی شد'; setTimeout(() => { cp.textContent = '📋 کپی'; }, 1500);
+  };
   document.getElementById('pds').onclick = () => {
     const t = `${p.fa}\n${p.en}\n\n${p.desc}\n\nپکیج: ${p.pack}\nکد روی برد: ${p.code}\nنقش: ${p.sym}\n\nپایه‌ها:\n${(p.pins || []).map(x => `- ${x[0]}: ${x[1]}`).join('\n')}\n\nمشخصات:\n${(p.rating || []).map(r => `- ${r[0]}: ${r[1]}`).join('\n')}\n\nپرسش‌ها:\n${(p.faq || []).map(f => `- ${f[0]}\n  ${f[1]}`).join('\n')}\n`;
     const a = document.createElement('a');

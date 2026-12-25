@@ -64,6 +64,28 @@ const BENCH_LISTS = [
     ]
   },
   {
+    id: 'usb', t: 'USB وصل نمی‌شود / کار نمی‌کند', icon: '🔗', items: [
+      'ولتاژ VBUS را روی پد کانکتور USB بسنج (باید ۵ ولت باشد)',
+      'خطوط D+ و D- را با بوق نسبت به زمین چک کن (نباید اتصال باشند)',
+      'مقاومت‌های سری خطوط داده (معمولاً ۲۲ اهم) را بسنج',
+      'پایه‌ی CC کانکتور USB-C را چک کن (مقاومت ۵.۱ کیلواهم به زمین)',
+      'ماسفت یا آی‌سی محافظ USB را بررسی کن',
+      'پایه‌های کانکتور را از نظر لحیم سرد و پد کنده‌شده ببین',
+      'با کابل و پورت سالم دیگر تست کن تا مقصر کابل/پورت باشد یا برد'
+    ]
+  },
+  {
+    id: 'backlight', t: 'صفحه روشن است ولی تصویر نیست', icon: '🖥️', items: [
+      'با چراغ قوه به صفحه نگاه کن؛ اگر تصویر محو دیده شد، نور پس‌زمینه مقصر است',
+      'ولتاژ ریل نور پس‌زمینه (معمولاً ۱۲ تا ۲۰ ولت) را بسنج',
+      'فیوز و ماسفت درایور نور پس‌زمینه را چک کن',
+      'کابل FPC نمایشگر را جدا و دوباره وصل کن (تماس و پارگی)',
+      'پالس CLK و داده‌ی تصویر را روی کانکتور نمایشگر با اسیلوسکوپ ببین',
+      'خازن‌های بایاس پنل را از نظر اتصال‌کوتاه بسنج',
+      'اگر پنل سالم است، کنترلر تصویر یا کابل را عوض کن'
+    ]
+  },
+  {
     id: 'overheat', t: 'داغ می‌شود', icon: '🌡️', items: [
       'با دوربین حرارتی یا شگرد رزین نقطه‌ی داغ را پیدا کن',
       'جریان مصرفی کل برد را با شنت یا منبع محدود بسنج',
@@ -84,6 +106,16 @@ const BENCH_VOLTS = [
     ['۱.۸ ولت', 'حافظه‌ی DDR، بخش‌هایی از MCU', '۱.۷۵ تا ۱.۸۵ ولت'],
     ['۱.۲ ولت', 'هسته‌ی پردازنده (Vcore)', '۱.۱۵ تا ۱.۳ ولت'],
     ['۰.۹ ولت', 'هسته‌ی CPU/SoC مدرن', '۰.۸۵ تا ۰.۹۵ ولت']
+  ] },
+  { t: 'مقدارهای مرجع اندازه‌گیری', icon: '📏', rows: [
+    ['مقاومت بین VCC و GND (بوق)', 'اتصال‌کوتاه کامل', '۰ تا ۲ اهم'],
+    ['مقاومت بین VCC و GND (سالم)', 'بسته به مدار', 'بیشتر از ۱۰۰ اهم'],
+    ['ولتاژ دیود در حالت دیود', 'دیود سیلیکونی سالم', '۰.۵ تا ۰.۷ ولت'],
+    ['ولتاژ دیود شاتکی در حالت دیود', 'دیود شاتکی سالم', '۰.۲ تا ۰.۴ ولت'],
+    ['ولتاژ بایاس LCD سگمنتی', 'اختلاف VLCD با زمین', '۳ تا ۵ ولت'],
+    ['ولتاژ نور پس‌زمینه', 'ریل LED بک‌لایت', '۱۲ تا ۲۰ ولت'],
+    ['افت ولتاژ شنت شارژ', 'در جریان شارژ معمولی', '۱۰ تا ۵۰ میلی‌ولت'],
+    ['کریستال ۳۲.۷۶۸ کیلوهرتز', 'ساعت واقعی (RTC)', '۳۲.۷۶۸ کیلوهرتز']
   ] },
   { t: 'قطعات پرتکرار', icon: '🔧', rows: [
     ['دیود سیلیکونی (1N4148)', 'افت ولتاژ در حالت هدایت', '۰.۶ تا ۰.۷ ولت'],
@@ -152,20 +184,30 @@ function benchIndCode(code) {
 
 // کد رنگی مقاومت (برای مقاومت‌های ترمیستور/سیمی)
 const BENCH_COLORS = { 0: 'مشکی', 1: 'قهوه‌ای', 2: 'قرمز', 3: 'نارنجی', 4: 'زرد', 5: 'سبز', 6: 'آبی', 7: 'بنفش', 8: 'خاکستری', 9: 'سفید' };
+const BENCH_COLOR_HEX = { 0: '#1a1a1a', 1: '#6b3f1d', 2: '#d32f2f', 3: '#f57c00', 4: '#fbc02d', 5: '#388e3c', 6: '#1976d2', 7: '#7b1fa2', 8: '#757575', 9: '#f5f5f5' };
+const BENCH_TOL = [['قهوه‌ای', 1], ['قرمز', 2], ['سبز', 0.5], ['آبی', 0.25], ['بنفش', 0.1], ['خاکستری', 0.05], ['طلایی', 5], ['نقره‌ای', 10]];
+
+// محاسبه‌ی مقدار مقاومت از روی چهار نوار رنگی (نوار چهارم = خطا)
+function benchResColors(c1, c2, c3, tol) {
+  const v = (Number(c1) * 10 + Number(c2)) * Math.pow(10, Number(c3));
+  const fmt = n => n >= 1e6 ? `${+(n / 1e6).toFixed(3)} MΩ` : n >= 1e3 ? `${+(n / 1e3).toFixed(3)} kΩ` : `${+n.toFixed(3)} Ω`;
+  return { v, label: fmt(v), tol: tol === undefined ? null : Number(tol) };
+}
 
 // ---------- صفحه‌ی کارگاه ----------
 async function benchPage(tab) {
-  const T = ['check', 'jobs', 'ref', 'code'].includes(tab) ? tab : 'check';
+  const T = ['check', 'jobs', 'ref', 'code', 'colors'].includes(tab) ? tab : 'check';
   app.innerHTML = `<h1>🧰 کارگاه تعمیرکار</h1>
   <p class="lead">ابزارهای روزمره‌ی میز کار: چک‌لیست تعمیر، دفتر کار، بانک ولتاژ و کدخوان قطعه. داده‌های تو فقط روی همین دستگاه ذخیره می‌شود.</p>
   <div class="chipbar" role="group" aria-label="بخش‌های کارگاه">
-    ${[['check', '✅ چک‌لیست'], ['jobs', '📓 دفتر کار'], ['ref', '⚡ بانک ولتاژ'], ['code', '🔢 کدخوان قطعه']].map(([k, t]) => `<a class="cchip ${T === k ? 'on' : ''}" href="#/bench/${k}">${t}</a>`).join('')}
+    ${[['check', '✅ چک‌لیست'], ['jobs', '📓 دفتر کار'], ['ref', '⚡ بانک ولتاژ'], ['code', '🔢 کدخوان قطعه'], ['colors', '🎨 کد رنگی']].map(([k, t]) => `<a class="cchip ${T === k ? 'on' : ''}" href="#/bench/${k}">${t}</a>`).join('')}
   </div>
   <div id="benchbody"></div>`;
   const host = document.getElementById('benchbody');
   if (T === 'check') benchCheck(host);
   else if (T === 'jobs') benchJobs(host);
   else if (T === 'ref') benchRef(host);
+  else if (T === 'colors') benchColors(host);
   else benchCode(host);
   setTitle('کارگاه تعمیرکار');
 }
@@ -313,5 +355,39 @@ function benchCode(host) {
     host.querySelectorAll('[data-ct]').forEach(x => x.classList.toggle('on', x === b));
     draw();
   });
+  draw();
+}
+
+// ---------- ۵) کد رنگی مقاومت ----------
+function benchColors(host) {
+  const names = Object.entries(BENCH_COLORS).map(([k, v]) => `${k}: ${v}`).join(' · ');
+  const sel = (id, label, def) => `<label>${label}<select id="${id}" class="search">${Object.entries(BENCH_COLORS).map(([k, v]) => `<option value="${k}" ${String(k) === String(def) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>`;
+  host.innerHTML = `<section class="pbox">
+      <h2>🎨 کد رنگی مقاومت (۴ نوار)</h2>
+      <p class="muted">نوارهای مقاومت را از چپ به راست (نوار خطا در سمت راست) انتخاب کن تا مقدارش را بگوید.</p>
+      <div class="colorgrid">
+        ${sel('c1', 'نوار ۱', 4)}${sel('c2', 'نوار ۲', 7)}${sel('c3', 'نوار ۳ (ضریب)', 2)}
+        <label>نوار ۴ (خطا)<select id="c4" class="search">${BENCH_TOL.map(([n, v], i) => `<option value="${v}" ${n === 'طلایی' ? 'selected' : ''}>${n} (${v}٪)</option>`).join('')}</select></label>
+      </div>
+      <div id="colorout" class="codeout"></div>
+      <div class="colorbar" id="colorbar"></div>
+    </section>
+    <section class="pbox"><h2>📖 راهنمای نوارها</h2>
+      <ul class="codehelp">
+        <li><b>نوار ۱ و ۲:</b> رقم‌های اول و دوم مقدار (۰ تا ۹)</li>
+        <li><b>نوار ۳:</b> تعداد صفرها (ضریب ده‌تایی)</li>
+        <li><b>نوار ۴:</b> درصد خطا (طلایی ۵٪، نقره‌ای ۱۰٪، قهوه‌ای ۱٪)</li>
+        <li><b>رنگ‌ها:</b> ${names}</li>
+      </ul>
+    </section>`;
+  const out = document.getElementById('colorout'), bar = document.getElementById('colorbar');
+  const draw = () => {
+    const c1 = document.getElementById('c1').value, c2 = document.getElementById('c2').value, c3 = document.getElementById('c3').value, c4 = document.getElementById('c4').value;
+    const r = benchResColors(c1, c2, c3, c4);
+    const tolName = (BENCH_TOL.find(x => String(x[1]) === String(c4)) || [''])[0];
+    out.innerHTML = `<div class="codecard"><span class="codeval" dir="ltr">${esc(r.label)}</span><small class="muted">${esc(BENCH_COLORS[c1])} · ${esc(BENCH_COLORS[c2])} · ${esc(BENCH_COLORS[c3])} · ${esc(tolName)} (${esc(c4)}٪ خطا)</small></div>`;
+    bar.innerHTML = [c1, c2, c3].map(c => `<i style="background:${BENCH_COLOR_HEX[c]}" title="${esc(BENCH_COLORS[c])}"></i>`).join('') + `<i style="background:${c4 === '5' ? '#c9a227' : c4 === '10' ? '#b0b0b0' : BENCH_COLOR_HEX[c4] || '#888'}" title="${esc(tolName)}"></i>`;
+  };
+  ['c1', 'c2', 'c3', 'c4'].forEach(id => document.getElementById(id).onchange = draw);
   draw();
 }

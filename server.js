@@ -34,9 +34,13 @@ app.use((_, res, next) => {
   });
   next();
 });
-// محدودیت تلاش ورود/ثبت‌نام: ۱۰ بار در ۱۵ دقیقه برای هر IP
+// محدودیت تلاش: هر کلید (IP + مسیر) در پنجره‌ی زمانی ms حداکثر max درخواست
+// پنجره‌ها با پاک‌سازی دوره‌ای خالی می‌شوند تا حافظه با افزایش IPها بی‌نهایت رشد نکند
 const hits = new Map();
-setInterval(() => hits.clear(), 3600e3).unref();
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, h] of hits) { if (!h.length || now - h[h.length - 1] > 3600e3) hits.delete(k); }
+}, 600e3).unref();
 const limit = (max, ms) => (req, res, next) => {
   const k = req.ip + req.path, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < ms);
   if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
@@ -44,38 +48,16 @@ const limit = (max, ms) => (req, res, next) => {
 };
 app.use(express.json({ limit: '200kb' }));
 // فقط تلاش‌های ناموفق شمرده می‌شوند: درخواست نامعتبر (۴۰۰) و تلاش تکراری، سهمیه را مصرف نمی‌کنند
-const lim = (max, ms) => (req, res, next) => {
-  const k = req.ip + req.path, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < ms);
-  if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
-  res.on('finish', () => { if (res.statusCode !== 400 && res.statusCode !== 409) { const c = (hits.get(k) || []).filter(t => Date.now() - t < ms); c.push(Date.now()); hits.set(k, c); } });
-  next();
-};
-app.use(['/api/login', '/api/register'], lim(10, 15 * 60e3));
+// (پیاده‌سازی «limit» بالاتر در همین فایل است؛ اینجا یک میان‌بُر ثبت‌نام/ورود نداریم)
 app.get('/healthz', (_, res) => res.send('ok'));
 app.use(express.static('public'));
 
 // ---- قطعات الکترونیکی (بخش آموزش قطعات) ----
-const PARTS = require('fs').readdirSync(require('path').join(__dirname, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require('./content/parts/' + f));
+const PARTS_DIR = require('path').join(__dirname, 'content/parts');
+const PARTS = require('fs').readdirSync(PARTS_DIR).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require('./content/parts/' + f));
 app.get('/api/parts', (_, res) => res.json(PARTS));
-// درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
-const FAULTS = (() => {
-  const a = require('./content/parts/faults').FAULTS;
-  let b = [];
-  try { b = require('./content/parts/faults2').FAULTS2 || []; } catch { b = []; }
-  let c = [];
-  try { c = require('./content/parts/faults3').FAULTS3 || []; } catch { c = []; }
-  let d = [];
-  try { d = require('./content/parts/faults4').FAULTS4 || []; } catch { d = []; }
-  let e = [];
-  try { e = require('./content/parts/faults5').FAULTS5 || []; } catch { e = []; }
-  let f = [];
-  try { f = require('./content/parts/faults6').FAULTS6 || []; } catch { f = []; }
-  let g = [];
-  try { g = require('./content/parts/faults7').FAULTS7 || []; } catch { g = []; }
-  let h = [];
-  try { h = require('./content/parts/faults8').FAULTS8 || []; } catch { h = []; }
-  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h];
-})();
+// درس‌های خطایابی: faults.js (پایه) + faults2..8.js (رفع عیب بوردها) — همه از FAULTS_ALL می‌آیند
+const FAULTS = require('./content/parts/faults.js').FAULTS_ALL;
 app.get('/api/faults', (_, res) => res.json(FAULTS));
 app.get('/api/faults/:id', (req, res) => {
   const f = FAULTS.find(x => x.id === req.params.id);
@@ -110,7 +92,7 @@ const touch = u => {
 const isAdmin = u => !!process.env.ADMIN_USER && u.username === process.env.ADMIN_USER;
 const session = async u => { u.token = crypto.randomBytes(24).toString('hex'); u.tokenAt = new Date(); await u.save(); return { token: u.token, username: u.username }; };
 
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', limit(10, 15 * 60e3), async (req, res) => {
   const { username = '', password = '' } = req.body;
   if (typeof username !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'ورودی نامعتبر' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'نام کاربری ۳ تا ۲۰ حرف انگلیسی، عدد یا _ باشد.' });
@@ -120,7 +102,7 @@ app.post('/api/register', async (req, res) => {
     res.json(await session(await User.create({ username, salt, hash: hashPw(password, salt) })));
   } catch (e) { res.status(e.code === 11000 ? 409 : 500).json({ error: e.code === 11000 ? 'این نام کاربری قبلاً گرفته شده.' : 'خطای سرور' }); }
 });
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', limit(10, 15 * 60e3), async (req, res) => {
   const u = await User.findOne({ username: String(req.body.username || '') });
   const ok = u && crypto.timingSafeEqual(Buffer.from(u.hash, 'hex'), Buffer.from(hashPw(String(req.body.password || ''), u.salt), 'hex'));
   ok ? res.json(await session(u)) : res.status(401).json({ error: 'نام کاربری یا رمز عبور اشتباه است.' });
@@ -224,20 +206,34 @@ app.put('/api/admin/syllabus', async (req, res) => {
 });
 app.delete('/api/admin/syllabus', async (_, res) => { await Setting.deleteOne({ key: 'syllabus' }); res.json({ ok: true }); });
 
+// دسته‌بندی درس‌ها به مسیر یادگیری، از همان فایل cats.js فرانت‌اند خوانده می‌شود تا دو نسخه‌ی موازی نداشته باشیم
+const CATS_SRC = require('fs').readFileSync(require('path').join(__dirname, 'public/js/cats.js'), 'utf8');
+const TRACK_OF_METER = (() => {
+  const m = /const TRACK_OF_METER = \{([\s\S]*?)\n\};/.exec(CATS_SRC);
+  const map = {};
+  if (m) for (const [, k, v] of m[1].matchAll(/([a-z0-9]+): '([a-z]+)'/g)) map[k] = v;
+  return map;
+})();
+const BOARD_IDS = (() => {
+  const m = /const BOARD_IDS = \[([\s\S]*?)\];/.exec(CATS_SRC);
+  return m ? [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]) : [];
+})();
+const trackOfFault = f => (f && BOARD_IDS.includes(f.id)) ? 'board' : (TRACK_OF_METER[(f && f.meter) || ''] || 'core');
+
 // ---- آزمون ----
 // بانک سؤال آزمون از محتوای آکادمی ساخته می‌شود: سؤال‌های کوتاه درس‌های رفع عیب + پرسش‌های قطعه‌ها
 const EXAM_BANK = (() => {
   const out = [];
   FAULTS.forEach(f => (f.quiz || []).forEach((q, i) => {
     if (!q || !Array.isArray(q.o) || q.o.length < 2 || !(q.r >= 0 && q.r < q.o.length)) return;
-    out.push({ id: 'f:' + f.id + ':' + i, topic: f.fa, q: q.q, options: q.o, answer: q.r, why: q.why || '', track: null });
+    out.push({ id: 'f:' + f.id + ':' + i, topic: f.fa, q: q.q, options: q.o, answer: q.r, why: q.why || '', track: trackOfFault(f) });
   }));
   PARTS.forEach(p => (p.faq || []).forEach((x, i) => {
     if (!x || !x.q || !x.a) return;
     const other = [p.fa, (p.alt[0] && p.alt[0].fa) || 'خازن ۱۰۰nF', 'مقاومت ۱۰k'];
     const opts = [...new Set([p.fa, ...other])].slice(0, 4);
     if (opts.length < 2) return;
-    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: x.q + ' — کدام قطعه؟', options: opts, answer: 0, why: x.a, track: null, part: p.en });
+    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: x.q + ' — کدام قطعه؟', options: opts, answer: 0, why: x.a, track: 'part', part: p.en });
   }));
   return out;
 })();
@@ -248,10 +244,13 @@ const pickExam = (n = 10, filter = () => true) => {
   return [...sh(f), ...sh(p)].slice(0, n).map(x => ({ _id: x.id, q: x.q, options: x.options, topic: x.topic }));
 };
 app.get('/api/exam', async (req, res) => {
-  const extra = await Question.find({}, '-_id q options topic track').lean().catch(() => []);
+  const trk = EXAM_ALL.includes(req.query.track) ? req.query.track : null;   // آزمون یک مسیر یادگیری
+  const extra = await Question.find(trk ? { $or: [{ track: trk }, { track: { $exists: false } }, { track: null }] } : {}, '-_id q options topic track').lean().catch(() => []);
   const mine = extra.map((q, i) => ({ _id: 'd:' + i, q: q.q, options: q.options, topic: q.topic || 'عمومی' }));
-  const base = pickExam(10 - Math.min(mine.length, 3));
-  res.json([...base, ...mine.slice(0, 3)]);
+  const base = pickExam(10 - Math.min(mine.length, 3), x => !trk || (x.track || '') === trk || (!x.track && trk === 'core'));
+  // سؤال‌های بانک کاربردی (اگر همان مسیر باشند) هم پرسیده می‌شوند، ولی برچسب و مسیرشان مثل بقیه است
+  const mixed = [...base, ...mine.slice(0, 3)].map(x => ({ ...x, track: trk || 'core' }));
+  res.json(mixed);
 });
 app.get('/api/exam/review', auth, async (req, res) => {
   const ids = new Set(req.user.wrong || []);
@@ -262,7 +261,7 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null) return res.status(400).json({ error: 'آزمون نامعتبر' });
   const dbIds = ids.filter(id => id.startsWith('d:'));
   const dbQs = dbIds.length ? await Question.find({}).lean().catch(() => []) : [];
-  const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
+  const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, dbId: q._id, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
   const qs = ids.map(id => bank.find(x => x.id === id)).filter(Boolean);
   if (!qs.length) return res.status(400).json({ error: 'آزمون نامعتبر' });
   const topics = {};
@@ -275,6 +274,10 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   const correct = review.filter(r => r.ok).length, pct = Math.round(correct / qs.length * 100);
   const tk = (req.headers.authorization || '').slice(7), u = await userByToken(tk);
   if (u) {
+    // آمار سؤال‌ها: هر بار که سؤالی پاسخ داده می‌شود، «پرسیده‌شده» و در صورت اشتباه «اشتباه» بالا می‌رود
+    const stat = qs.filter(q => q.dbId).map(q =>
+      Question.updateOne({ _id: q.dbId }, { $inc: { asked: 1, ...(answers[q.id] === q.answer ? {} : { wrongCount: 1 }) } }).catch(() => null));
+    if (stat.length) await Promise.all(stat);
     // همه‌ی به‌روزرسانی‌ها اتمیک‌اند تا دو آزمون همزمان نتیجه‌ی هم را گم نکنند
     if (!req.body.review) {
       const p = EXAM_ALL.includes(req.body.track) ? 'exam.' + req.body.track : 'exam';
