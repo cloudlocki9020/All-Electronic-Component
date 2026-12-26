@@ -59,7 +59,8 @@ const SYLLABUS = [
     { n: 'برد تجهیزات پزشکی: منبع تغذیه و ایزوله‌ی بخش بیمار، ECG، SpO2، NIBP، ونتیلاتور، خازن HV دیفیبریلاتور، پمپ انفوزیون و یونیت جراحی RF', s: 'full', l: ['f-med-psu', 'f-med-ecg', 'f-med-spo2', 'f-med-nibp', 'f-med-vent', 'f-med-defib', 'f-med-infus', 'f-med-esu'] },
     { n: 'BMS باتری و خودرو برقی: سنس سلول، تعادل، ماسفت و شنت، AFE، CAN، پیش‌شارژ و کنتاکتور HV، IMD و درایور IGBT', s: 'full', l: ['f-bms-sense', 'f-bms-balance', 'f-bms-mosfet', 'f-bms-afe', 'f-bms-comm', 'f-bms-precharge', 'f-bms-insul', 'f-bms-inv'] },
     { n: 'برد آسانسور و موتور القایی: تغذیه‌ی تابلو، رله و کنتاکتور ایمنی، ریل DC و پل IGBT، انکودر، ترمز الکترومغناطیسی، درها و کلید حد، نمایشگر و برد فراخوانی، سیم‌پیچ موتور القایی', s: 'full', l: ['f-lift-psu', 'f-lift-relay', 'f-lift-vfd', 'f-lift-enc', 'f-lift-brake', 'f-lift-door', 'f-lift-enc-lcd', 'f-lift-mot'] },
-    { n: 'برد کنترل صنعتی و PLC: تغذیه‌ی ۲۴ ولت، ورودی دیجیتال و اپتوکوپلر، خروجی رله‌ای و ترانزیستوری، آنالوگ ۴-۲۰mA، RS485/Modbus، ماژول توسعه، کریستال و Watchdog، HMI', s: 'full', l: ['f-plc-pwr', 'f-plc-di', 'f-plc-do', 'f-plc-ai', 'f-plc-comm', 'f-plc-mod', 'f-plc-wdt', 'f-plc-hmi'] }] }
+    { n: 'برد کنترل صنعتی و PLC: تغذیه‌ی ۲۴ ولت، ورودی دیجیتال و اپتوکوپلر، خروجی رله‌ای و ترانزیستوری، آنالوگ ۴-۲۰mA، RS485/Modbus، ماژول توسعه، کریستال و Watchdog، HMI', s: 'full', l: ['f-plc-pwr', 'f-plc-di', 'f-plc-do', 'f-plc-ai', 'f-plc-comm', 'f-plc-mod', 'f-plc-wdt', 'f-plc-hmi'] },
+    { n: 'برد تجهیزات آزمایشگاهی و اندازه‌گیری: منبع تغذیه‌ی آزمایشگاهی، مولتی‌متر دیجیتال، اسیلوسکوپ، مولد سیگنال و شمارنده، LCR متر، باتری و شارژر دستگاه، ارتباط USB/سریال، پروب و تضعیف ۱۰×', s: 'full', l: ['f-lab-psu', 'f-lab-dmm', 'f-lab-dso', 'f-lab-sig', 'f-lab-lcr', 'f-lab-chg', 'f-lab-comm', 'f-lab-probe'] }] }
 ];
 
 async function aboutPage() {
