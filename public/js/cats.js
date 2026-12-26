@@ -7,9 +7,19 @@ const TRACKS = [
   { id: 'power', t: 'تغذیه و رگولاتور', icon: '⚡', desc: 'آداپتور، ریل‌های ولتاژ، رگولاتور خطی و سوئیچینگ' },
   { id: 'signal', t: 'سیگنال و دیجیتال', icon: '📈', desc: 'آی‌سی، کریستال، حافظه و فریمور' },
   { id: 'board', t: 'رفع عیب بورد', icon: '🧰', desc: 'برد روشن نمی‌شود، بوت‌لوپ، USB، شارژ، داغ‌شدن، نمایشگر، اترنت' },
-  { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏', desc: 'مولتی‌متر از صفر (ولتاژ، مقاومت، جریان، نوک‌گذاری) و اسیلوسکوپ (ریپل، کلاک، PWM)' }
+  { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏', desc: 'مولتی‌متر از صفر (ولتاژ، مقاومت، جریان، نوک‌گذاری) و اسیلوسکوپ (ریپل، کلاک، PWM)' },
+  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد کامپیوتر، لپ‌تاپ، برد موبایل، برد تلویزیون، منبع تغذیه، اینورتر و برد صنعتی' }
 ];
 
+// شناسه‌ی درس‌های بخش «تعمیرات انواع بورد» (مسیر repair): مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، صنعتی
+const REPAIR_IDS = [
+  'f-mb-no-power', 'f-mb-vrm', 'f-mb-short-12v', 'f-mb-ram', 'f-mb-post', 'f-mb-pcie',
+  'f-laptop-charger', 'f-laptop-kb', 'f-laptop-backlight',
+  'f-phone-water', 'f-phone-nand', 'f-phone-touch', 'f-phone-no-service',
+  'f-tv-psu', 'f-tv-backlight', 'f-inverter',
+  'f-psu-atx', 'f-psu-output', 'f-smps-feedback',
+  'f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'
+];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {
   // مبانی و تست قطعه
@@ -34,7 +44,7 @@ const BOARD_IDS = [
   'f-no-power', 'f-boot-loop', 'f-usb', 'f-backlight', 'f-charge', 'f-overheat', 'f-osc', 'f-lcd', 'f-ethernet', 'f-firmware',
   'f-cold-joint', 'f-water-damage', 'f-noise', 'f-switch', 'f-spi-flash', 'f-jtag', 'f-led-dead', 'f-pump', 'f-mosfet-burn', 'f-decision'
 ];
-const trackOfFault = f => (f && BOARD_IDS.includes(f.id)) ? 'board' : (TRACK_OF_METER[(f && f.meter) || ''] || 'core');
+const trackOfFault = f => (f && REPAIR_IDS.includes(f.id)) ? 'repair' : (f && BOARD_IDS.includes(f.id)) ? 'board' : (TRACK_OF_METER[(f && f.meter) || ''] || 'core');
 const trackOfPart = p => TRACK_OF_CAT[(p && p.cat) || ''] || 'part';
 const trackOf = x => (x && x.meter) ? trackOfFault(x) : trackOfPart(x);
 
@@ -44,7 +54,8 @@ const CATS = [
   { id: 'power', t: 'تغذیه و رگولاتور', icon: '⚡' },
   { id: 'signal', t: 'آی‌سی، حافظه و فریمور', icon: '🧠' },
   { id: 'board', t: 'رفع عیب بورد', icon: '🧰' },
-  { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏' }
+  { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏' },
+  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️' }
 ];
 const OTHER_CAT = { id: 'other', t: 'سایر', icon: '📚' };
 const catOfFault = f => CATS.find(c => c.id === trackOfFault(f)) || OTHER_CAT;

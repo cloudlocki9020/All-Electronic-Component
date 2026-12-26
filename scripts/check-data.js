@@ -13,7 +13,11 @@ section('درس‌های رفع عیب بورد');
 const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
 const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
   'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
-  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown'];
+  'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown',
+  // صحنه‌های بخش «تعمیرات انواع بورد» (public/js/scenes3.js)
+  'mbpower', 'mbvrm', 'mb12v', 'mbram', 'mbpost', 'mbpcie', 'lapchg', 'lapkb', 'lapbl',
+  'phwater', 'phnand', 'phtouch', 'phsignal', 'tvpsu', 'tvbl', 'inverter',
+  'psuatx', 'psuout', 'smpsfb', 'indload', 'arduino', 'motordrv', 'plcio'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -98,7 +102,8 @@ const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
 try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8')); } catch { bad('manifest.json نامعتبر است'); }
 
 section('صحنه‌های متحرک (js/scenes.js)');
-const scSrc = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
+const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
+const scSrc = scMain + '\n' + (fs.existsSync(path.join(root, 'public/js/scenes3.js')) ? fs.readFileSync(path.join(root, 'public/js/scenes3.js'), 'utf8') : '');
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
 const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]).filter(n => !['scDefs', 'scBar', 'scBack', 'scPad', 'scSVG', 'scSA'].includes(n));
@@ -115,7 +120,11 @@ sceneFns.forEach(n => {
   ok(fr >= 5, `صحنه‌ی ${n} پنج فریم ندارد (${fr})`);
 });
 // هر درس باید صحنه‌ی موجود داشته باشد (از نگاشت SCENE_OF_FAULT یا از meter)
-const sceneKeys = [...scSrc.split('const SCENES = {')[1].split('};')[0].matchAll(/([a-z]+): sc[A-Z]/g)].map(m => m[1]);
+const sceneKeys = [...scSrc.split('const SCENES = {')[1].split('};')[0].matchAll(/([a-z0-9]+): sc[A-Z]/g)].map(m => m[1]);
+// صحنه‌های ثبت‌شده با Object.assign(SCENES, {...}) (مثل scenes3.js)
+[...scSrc.matchAll(/Object\.assign\(SCENES,\s*\{([\s\S]*?)\}\)/g)].forEach(m => {
+  [...m[1].matchAll(/([a-z0-9]+):\s*sc[A-Z]/g)].forEach(x => sceneKeys.push(x[1]));
+});
 const fmap = {};
 [...scSrc.split('SCENE_OF_FAULT = {')[1].split('}')[0].matchAll(/'([a-z-]+)': '([a-z]+)'/g)].forEach(m => { fmap[m[1]] = m[2]; });
 faults.forEach(f => {

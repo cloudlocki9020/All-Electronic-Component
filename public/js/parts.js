@@ -135,7 +135,7 @@ async function partPage(en) {
     <section class="pbox"><h2>📍 کجا دیده می‌شود</h2><p>${esc(p.where)}</p>
       <h2>⚙️ مشخصات</h2><ul class="prate">${(p.rating || []).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>
       <h2>🧩 پکیج و نقش روی برد</h2><p>${esc(p.pack)} · نقش: <b>${esc(p.sym)}</b> · کد: <b dir="ltr">${esc(p.code)}</b></p></section>
-    <section class="pbox"><h2>🔌 پایه‌ها</h2><ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
+    <section class="pbox"><h2>🔌 پایه‌ها</h2>${pinMapSVG(p) ? `<div class="pmwrap">${pinMapSVG(p)}</div>` : ''}<ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
       <h2>♻️ جایگزین‌ها</h2><ul class="palt">${(p.alt || []).map(a => `<li><b>${esc(a.fa || a.en)}</b><em>${esc(a.en || '')}${a.note ? ' · ' + esc(a.note) : ''}</em></li>`).join('')}</ul></section>
   </div>
   <section class="pbox"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>

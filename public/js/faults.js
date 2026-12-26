@@ -54,6 +54,49 @@ async function faultsPage() {
   draw();
 }
 
+// ---------- صفحه‌ی «تعمیرات انواع بورد»: یک بخش جداگانه برای تعمیر مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه و برد صنعتی ----------
+// دسته‌های درونی این بخش؛ هر درس repair با کلید id به یکی از این گروه‌ها می‌نشیند
+const REPAIR_GROUPS = [
+  { id: 'mb', t: 'مادربرد کامپیوتر', icon: '🖥️', ids: ['f-mb-no-power', 'f-mb-vrm', 'f-mb-short-12v', 'f-mb-ram', 'f-mb-post', 'f-mb-pcie'], note: 'از پاور و ۵VSB تا VRM، رم، POST و اسلات PCIe' },
+  { id: 'lap', t: 'لپ‌تاپ', icon: '💻', ids: ['f-laptop-charger', 'f-laptop-kb', 'f-laptop-backlight'], note: 'شارژر و Sense، صفحه‌کلید و تاچ‌پد، نور پس‌زمینه' },
+  { id: 'phone', t: 'برد موبایل', icon: '📱', ids: ['f-phone-water', 'f-phone-nand', 'f-phone-touch', 'f-phone-no-service'], note: 'آب‌خوردگی، NAND و ری‌بوت‌لوپ، تاچ، آنتن' },
+  { id: 'tv', t: 'تلویزیون و اینورتر', icon: '📺', ids: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'], note: 'برد تغذیه‌ی تلویزیون، بک‌لایت و اینورتر ۱۲ به ۲۲۰' },
+  { id: 'psu', t: 'منبع تغذیه و سوئیچینگ', icon: '🔌', ids: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'], note: 'پاور ATX، افت زیر بار و حلقه‌ی فیدبک' },
+  { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' }
+];
+const repairGroupOf = f => REPAIR_GROUPS.find(g => g.ids.includes(f.id)) || null;
+
+async function repairPage() {
+  app.innerHTML = skeleton(6);
+  const list = await faultsLoad();
+  if (!list.length) return (app.innerHTML = '<h1>🛠️ تعمیرات انواع بورد</h1><div class="empty">درس‌های تعمیرات بارگذاری نشد.</div>');
+  setTitle('تعمیرات انواع بورد');
+  const dn = doneFaults();
+  const mine = list.filter(f => trackOfFault(f) === 'repair');
+  const done = mine.filter(f => dn.includes(f.id)).length;
+  const pct = mine.length ? Math.round(done / mine.length * 100) : 0;
+  app.innerHTML = `<h1>🛠️ تعمیرات انواع بورد</h1>
+  <p class="lead">بخش جداگانه‌ی تعمیرات: ${mine.length} درس برای مادربرد کامپیوتر، لپ‌تاپ، برد موبایل، تلویزیون، منبع تغذیه و برد صنعتی. هر درس پنج گام، صحنه‌ی متحرک با نام پایه‌ها و آزمون کوچک دارد.</p>
+  <div class="rbar"><div class="rbar-bg"><div class="rbar-fill" style="width:${pct}%"></div></div>
+    <span class="muted">${done} از ${mine.length} درس تعمیرات تمام شده (${pct}٪)</span>
+    <a class="btn ghost" href="#/exam">📝 آزمون این مسیر</a></div>
+  <div class="rgrid">${REPAIR_GROUPS.map(g => {
+    const items = mine.filter(f => g.ids.includes(f.id));
+    const gd = items.filter(f => dn.includes(f.id)).length;
+    return `<section class="rgroup" id="rg-${g.id}">
+      <h2>${g.icon} ${esc(g.t)} <small class="muted">${gd}/${items.length} تمام‌شده</small></h2>
+      <p class="muted">${esc(g.note)}</p>
+      <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
+        <span class="flart">${fltSceneFor(f)}</span>
+        <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small>
+        <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
+        <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
+    </section>`;
+  }).join('')}</div>
+  <div class="cta"><a class="btn accent" href="#/faults/${encodeURIComponent((mine[0] || {}).id || 'f-no-power')}">شروع از درس اول تعمیرات</a>
+    <a class="btn ghost" href="#/">🗺️ همه‌ی مسیرهای یادگیری</a></div>`;
+}
+
 // ---------- صفحه‌ی یک درس خطایابی ----------
 async function faultPage(id) {
   app.innerHTML = skeleton(4);

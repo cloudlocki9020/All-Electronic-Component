@@ -33,7 +33,17 @@ const SYLLABUS = [
     { n: 'LED و نور پس‌زمینه', s: 'full', l: ['f-led-dead'] },
     { n: 'پمپ و فن', s: 'full', l: ['f-pump'] },
     { n: 'ماسفت سوخته و ریل اتصال‌کوتاه', s: 'full', l: ['f-mosfet-burn'] },
-    { n: 'تشخیص نهایی: تعمیر یا تعویض؟', s: 'full', l: ['f-decision'] }] }
+    { n: 'تشخیص نهایی: تعمیر یا تعویض؟', s: 'full', l: ['f-decision'] }] },
+  { t: 'تعمیرات انواع بورد', icon: '🛠️', items: [
+    { n: 'مادربرد کامپیوتر: بوت نشدن و VRM', s: 'full', l: ['f-mb-no-power', 'f-mb-vrm'] },
+    { n: 'مادربرد: اتصال‌کوتاه ۱۲ ولت و رم', s: 'full', l: ['f-mb-short-12v', 'f-mb-ram'] },
+    { n: 'مادربرد: POST و اسلات PCIe', s: 'full', l: ['f-mb-post', 'f-mb-pcie'] },
+    { n: 'لپ‌تاپ: شارژر، صفحه‌کلید و بک‌لایت', s: 'full', l: ['f-laptop-charger', 'f-laptop-kb', 'f-laptop-backlight'] },
+    { n: 'برد موبایل: آب‌خوردگی و NAND', s: 'full', l: ['f-phone-water', 'f-phone-nand'] },
+    { n: 'برد موبایل: تاچ و آنتن', s: 'full', l: ['f-phone-touch', 'f-phone-no-service'] },
+    { n: 'تلویزیون: تغذیه، بک‌لایت و اینورتر', s: 'full', l: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'] },
+    { n: 'منبع تغذیه‌ی سوئیچینگ و ATX', s: 'full', l: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'] },
+    { n: 'برد صنعتی: بار القایی، آردوینو و PLC', s: 'full', l: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'] }] }
 ];
 
 async function aboutPage() {
@@ -47,7 +57,7 @@ async function aboutPage() {
   const ST = { full: ['پوشش کامل', 'ok'], part: ['پوشش جزئی', 'part'], none: ['پوشش ندارد', 'none'] };
   setTitle('سرفصل‌ها');
   app.innerHTML = `<h1>📋 سرفصل‌های آکادمی</h1>
-  <p class="lead">فهرست موضوع‌هایی که آکادمی الکترونیک پوشش می‌دهد: از مبانی و ابزار تا تغذیه، سیگنال و رفع عیب بورد. هر موضوع به درس مربوطه‌اش لینک است.</p>
+  <p class="lead">فهرست موضوع‌هایی که آکادمی الکترونیک پوشش می‌دهد: از مبانی و ابزار تا تغذیه، سیگنال، رفع عیب بورد و تعمیرات انواع بورد (مادربرد، لپ‌تاپ، موبایل، تلویزیون، پاور و برد صنعتی). هر موضوع به درس مربوطه‌اش لینک است.</p>
   <section class="prof"><div class="ring"><svg viewBox="0 0 120 120"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" cx="60" cy="60" r="54" stroke-dasharray="${pct * 3.393} 339.3" transform="rotate(-90 60 60)"/></svg><b>${pct}٪</b></div>
   <div><h2 style="margin:0">پوشش سرفصل‌ها</h2><p class="muted">${cnt('full')} موضوع کامل · ${cnt('part')} جزئی · ${cnt('none')} بدون پوشش</p>
   <p class="muted">موضوع‌های بدون پوشش را از دیتاشیت و سرویس‌مانوال قطعه‌ی خودت بخوان.</p></div></section>

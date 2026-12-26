@@ -101,6 +101,7 @@ async function render() {
     if (r.name === 'home' || r.name === '') await homePage(r.arg);
     else if (r.name === 'track') await homePage(r.arg);
     else if (r.name === 'faults') { r.arg ? await faultPage(r.arg) : await faultsPage(); }
+    else if (r.name === 'repair') await repairPage();
     else if (r.name === 'parts') { r.arg ? await partPage(r.arg) : await partsPage(); }
     else if (r.name === 'exam') await examPage();
     else if (r.name === 'profile') await profilePage();

@@ -32,10 +32,19 @@ test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر �
   }));
 });
 test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
-  const ok = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
-    'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
-    'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown'];
-  faults.forEach(f => assert.ok(ok.includes(f.meter), `${f.id} → ${f.meter}`));
+  // صحنه‌ها از دو فایل می‌آیند: scenes.js (const SCENES = {...}) و scenes3.js (Object.assign(SCENES, {...}))
+  const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
+  const sc3Path = path.join(root, 'public/js/scenes3.js');
+  const sc3 = fs.existsSync(sc3Path) ? fs.readFileSync(sc3Path, 'utf8') : '';
+  const keys = new Set();
+  const grab = (src, re) => { let m; while ((m = re.exec(src))) keys.add(m[1]); };
+  const iS = scMain.indexOf('const SCENES = {');
+  const iE = scMain.indexOf('};', iS);
+  grab(scMain.slice(iS, iE), /\b([a-z0-9]+):\s*sc[A-Z]/g);
+  const i3 = sc3.indexOf('Object.assign(SCENES');
+  if (i3 > -1) grab(sc3.slice(i3), /\b([a-z0-9]+):\s*sc[A-Z]/g);
+  assert.ok(keys.size > 40, 'تعداد صحنه‌ها کم است: ' + keys.size);
+  faults.forEach(f => assert.ok(keys.has(f.meter), `${f.id} → ${f.meter}`));
 });
 
 test('trackOfFault: هر درس دقیقاً یک مسیر', () => {

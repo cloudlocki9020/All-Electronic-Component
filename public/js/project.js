@@ -23,13 +23,15 @@ async function projectPage() {
     <div class="syl-row"><span class="stdot ok"></span><div><b>🧰 رفع عیب بورد — «از نشانی تا قطعه‌ی خراب»</b><br><small class="muted">هر درس یک صحنه‌ی متحرک دارد (مولتی‌متر، رگولاتور، کریستال، بوت‌لوپ)، بعد گام‌های خطایابی با ابزار لازم می‌آید و آخرش یک آزمون کوچک.</small></div></div>
     <div class="syl-row"><span class="stdot ok"></span><div><b>🔩 قطعات الکترونیکی — «کاتالوگ زنده»</b><br><small class="muted">نام فارسی و لاتین، پکیج، پایه‌ها، مشخصات، جایگزین‌ها، پرسش‌های رایج و آموزش متحرک هر قطعه؛ به‌علاوه‌ی دکمه‌ی «رفع عیب برد» که مستقیم به درس مربوط می‌رود.</small></div></div>
     <div class="syl-row"><span class="stdot ok"></span><div><b>📝 آزمون — «۱۰ سؤال، تایمر، و آبروی تو»</b><br><small class="muted">۱۰ سؤال تصادفی با تایمر، کارنامه‌ی هر مبحث، مرور اشتباه‌ها، و آزمون جدا برای هر مسیر. تصحیح کامل سمت سرور است.</small></div></div>
+    <div class="syl-row"><span class="stdot ok"></span><div><b>🛠️ تعمیرات انواع بورد — «مادربرد، لپ‌تاپ، موبایل، تلویزیون، پاور، برد صنعتی»</b><br><small class="muted">بخش جداگانه‌ی <a href="#/repair">تعمیرات انواع بورد</a>: ۲۳ درس در ۶ گروه، هر کدام پنج گام، صحنه‌ی متحرک با نام پایه‌ها و آزمون کوتاه.</small></div></div>
+    <div class="syl-row"><span class="stdot ok"></span><div><b>🗺️ نقشه‌ی تصویری پایه‌ها — «هر پایه سر جای خودش»</b><br><small class="muted">برای همه‌ی قطعه‌های کاتالوگ، نقشه‌ی SVG از بالا با شماره و نام هر پایه رسم می‌شود تا روی برد گم نشوی.</small></div></div>
     <div class="syl-row"><span class="stdot part"></span><div><b>👤 حساب کاربری</b><br><small class="muted">ثبت‌نام، ذخیره‌ی پیشرفت، روزهای پیاپی، سطح و گواهی چاپی.</small></div></div>
     <div class="syl-row"><span class="stdot part"></span><div><b>📱 PWA</b><br><small class="muted">قابل نصب، و درس‌ها و قطعه‌ها بعد از اولین بازدید آفلاین هم باز می‌شوند — در کارگاه بی‌اینترنت هم می‌شود درس خواند.</small></div></div>
   </section>
 
   <section class="syl"><h2>🗺️ مسیرهای یادگیری</h2>
     <div class="chips">${TRACKS.map(t => `<a class="pchip" href="#/track/${t.id}">${t.icon} <b>${esc(t.t)}</b> <small class="muted">${fs.filter(f => trackOfFault(f) === t.id).length} درس</small></a>`).join('')}</div>
-    <p class="muted" style="margin-top:12px">از مبانی و ابزار تا تغذیه، سیگنال و رفع عیب بورد؛ روی هر مسیر بزن تا درس‌های همان مسیر فیلتر شود.</p>
+    <p class="muted" style="margin-top:12px">از مبانی و ابزار تا تغذیه، سیگنال، رفع عیب بورد و تعمیرات انواع بورد؛ روی هر مسیر بزن تا درس‌های همان مسیر فیلتر شود.</p>
   </section>
 
   <section class="syl"><h2>⚠️ صداقت محتوا (بخش جدی ماجرا)</h2>

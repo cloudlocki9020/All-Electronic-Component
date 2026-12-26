@@ -74,22 +74,53 @@ const FAULTS = (() => {
   try { g = require('./content/parts/faults7').FAULTS7 || []; } catch { g = []; }
   let h = [];
   try { h = require('./content/parts/faults8').FAULTS8 || []; } catch { h = []; }
-  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h];
+  let i = [];
+  try { i = require('./content/parts/faults9').FAULTS9 || []; } catch { i = []; }
+  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i];
 })();
-app.get('/api/faults', (_, res) => res.json(FAULTS));
+// خلاصه‌ی مسیرها: همان cats.js، تا سمت سرور هم فیلتر «مسیر» درست کار کند
+const TRACK_META = (() => {
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'public/js/cats.js'), 'utf8');
+    const w = {};
+    const m = /const TRACK_OF_METER = \{([\s\S]*?)\n\};/.exec(src);
+    if (m) [...m[1].matchAll(/([a-z]+)\s*:\s*'([a-z]+)'/g)].forEach(x => { w[x[1]] = x[2]; });
+    const b = /const BOARD_IDS = \[([\s\S]*?)\];/.exec(src);
+    const board = b ? [...b[1].matchAll(/'([a-z0-9-]+)'/g)].map(x => x[1]) : [];
+    const r = /const REPAIR_IDS = \[([\s\S]*?)\];/.exec(src);
+    const repair = r ? [...r[1].matchAll(/'([a-z0-9-]+)'/g)].map(x => x[1]) : [];
+    const tr = /const TRACKS = \[([\s\S]*?)\n\];/.exec(src);
+    const tracks = tr ? [...tr[1].matchAll(/id:\s*'([a-z0-9-]+)'/g)].map(x => x[1]) : [];
+    return { w, board, repair, tracks };
+  } catch { return { w: {}, board: [], repair: [], tracks: [] }; }
+})();
+const trackOf = f => (TRACK_META.repair.includes(f.id) ? 'repair' : TRACK_META.board.includes(f.id) ? 'board' : (TRACK_META.w[f.meter] || 'core'));
+app.get('/api/faults/summary', (_, res) => {
+  const by = {};
+  FAULTS.forEach(f => { const k = trackOf(f); by[k] = (by[k] || 0) + 1; });
+  res.json({ total: FAULTS.length, tracks: by });
+});
+app.get('/api/faults', (req, res) => {
+  const t = String(req.query.track || '').trim();
+  if (!t || t === 'all') return res.json(FAULTS);
+  if (!TRACK_META.tracks.includes(t)) return res.status(400).json({ error: 'مسیر نامعتبر' });
+  res.json(FAULTS.filter(f => trackOf(f) === t));
+});
 app.get('/api/faults/:id', (req, res) => {
   const f = FAULTS.find(x => x.id === req.params.id);
   f ? res.json(f) : res.status(404).json({ error: 'درس پیدا نشد' });
 });
 app.get('/api/parts/:en', (req, res) => {
-  const p = PARTS.find(x => x.en === req.params.en);
+  const en = String(req.params.en || '').trim();
+  if (!en || en.length > 120) return res.status(400).json({ error: 'نام قطعه نامعتبر' });
+  const p = PARTS.find(x => x.en === en);
   p ? res.json(p) : res.status(404).json({ error: 'قطعه پیدا نشد' });
 });
 
 // ---- حساب کاربری و امتیاز ----
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 // توکن ورود ۳۰ روز اعتبار دارد (توکن‌های قدیمی بدون تاریخ تا ورود بعدی معتبر می‌مانند)
-const TOKEN_TTL = (Number(process.env.TOKEN_DAYS) > 0 ? Number(process.env.TOKEN_DAYS) : 30) * 864e5;   // با TOKEN_DAYS قابل تنظیم
+const TOKEN_TTL = (Number(process.env.TOKEN_DAYS) > 0 ? Number(process.env.TOKEN_DAYS) : 30) * 86400e3;   // با TOKEN_DAYS قابل تنظیم (روز → میلی‌ثانیه)
 const userByToken = async tk => {
   const u = tk && await User.findOne({ token: tk });
   return !u || (u.tokenAt && Date.now() - u.tokenAt > TOKEN_TTL) ? null : u;
