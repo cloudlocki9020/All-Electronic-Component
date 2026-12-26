@@ -1,6 +1,6 @@
 // سرویس‌ورکر: درس‌ها و صفحه‌ها بعد از اولین بازدید بدون اینترنت هم باز می‌شوند
-const V = 'mk-v235';
-const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes3.js', '/js/scenes4.js', '/js/scenes5.js', '/js/scenes6.js', '/js/faults.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+const V = 'mk-v236';
+const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes3.js', '/js/scenes4.js', '/js/scenes5.js', '/js/scenes6.js', '/js/scenes7.js', '/js/faults.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(STATIC)).then(() => self.skipWaiting()));

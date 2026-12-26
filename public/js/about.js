@@ -48,7 +48,8 @@ const SYLLABUS = [
     { n: 'اینورتر جوشکاری: IGBT، درایور، خروجی و فیدبک', s: 'full', l: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'] },
     { n: 'لوازم خانگی: برد لباسشویی (تغذیه، رله، اینورتر BLDC، سنسور، پنل)', s: 'full', l: ['f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display'] },
     { n: 'لوازم خانگی: برد یخچال (تغذیه، دفروست، کمپرسور، فن، نمایشگر)', s: 'full', l: ['f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display'] },
-    { n: 'کولر گازی (اسپلیت): تغذیه، سنسور، فن، رله، ارتباط، IPM و سوپاپ', s: 'full', l: ['f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display'] }] }
+    { n: 'کولر گازی (اسپلیت): تغذیه، سنسور، فن، رله، ارتباط، IPM و سوپاپ', s: 'full', l: ['f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display'] },
+    { n: 'درایور LED و برد روشنایی: بی‌نور، سوسو، نوار LED، جریان ثابت، دیمر، آی‌سی، باک، PFC و خورشیدی', s: 'full', l: ['f-led-no-light', 'f-led-flicker', 'f-led-strip', 'f-led-constant', 'f-led-dimmer', 'f-led-ic', 'f-led-buck', 'f-led-pfc', 'f-led-solar'] }] }
 ];
 
 async function aboutPage() {
