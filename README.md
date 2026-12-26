@@ -19,7 +19,7 @@
 | 🎯 مسیر یادگیری | **۶** (مبانی و تست قطعه، تغذیه، سیگنال و دیجیتال، رفع عیب بورد، کار با ابزار اندازه‌گیری، تعمیرات انواع بورد) |
 | 🗂️ دسته‌بندی درس‌ها | **۶** |
 | 🗺️ نقشه‌ی تصویری پایه‌ها | **۵۹۶** قطعه (همه‌ی کاتالوگ) |
-| 🎪 صحنه‌ی متحرک | **۲۴۸** (۵۹ در `scenes.js` + ۲۳ در `scenes3.js` + ۹ در `scenes4.js` + ۱۰ در `scenes5.js` + ۹ در `scenes6.js` + ۹ در `scenes7.js` + ۹ در `scenes8.js` + ۹ در `scenes9.js` + ۸ در `scenes10.js` + ۸ در `scenes11.js` + ۸ در `scenes12.js` + ۷ در `scenes13.js` + ۸ در `scenes14.js` + ۸ در `scenes15.js` + ۸ در `scenes16.js` + ۸ در `scenes17.js` + ۸ در `scenes18.js` + ۸ در `scenes19.js` + ۸ در `scenes20.js` + ۸ در `scenes21.js` + ۸ در `scenes22.js` + ۸ در `scenes23.js`) |
+| 🎪 صحنه‌ی متحرک | **۲۵۶** (۵۹ در `scenes.js` + ۲۳ در `scenes3.js` + ۹ در `scenes4.js` + ۱۰ در `scenes5.js` + ۹ در `scenes6.js` + ۹ در `scenes7.js` + ۹ در `scenes8.js` + ۹ در `scenes9.js` + ۸ در `scenes10.js` + ۸ در `scenes11.js` + ۸ در `scenes12.js` + ۷ در `scenes13.js` + ۸ در `scenes14.js` + ۸ در `scenes15.js` + ۸ در `scenes16.js` + ۸ در `scenes17.js` + ۸ در `scenes18.js` + ۸ در `scenes19.js` + ۸ در `scenes20.js` + ۸ در `scenes21.js` + ۸ در `scenes22.js` + ۸ در `scenes23.js` + ۸ در `scenes24.js`) |
 | 🐛 خطای داده‌ای در آخرین بررسی | **۰** (از ۱۱۷۸ بررسی `npm run check`) |
 
 ---
@@ -41,7 +41,7 @@
 ### 🧰 درس‌های رفع عیب بورد — «صحنه‌ی متحرک + گام‌های واقعی»
 هر درس یک **صحنه‌ی متحرک** دارد (مولتی‌متر روی نقطه‌ی اندازه‌گیری، افت ولتاژ رگولاتور، سوختن فیوز)، بعد گام‌های عملی با ابزار و مقدار اندازه‌گیری، و آخرش یک **آزمون کوتاه**.
 
-**۲۴۸ صحنه‌ی متحرک** (۵۹ در `public/js/scenes.js`، ۲۳ در `scenes3.js`، ۹ در `scenes4.js`، ۱۰ در `scenes5.js`، ۹ در `scenes6.js`، ۹ در `scenes7.js`، ۹ در `scenes8.js`، ۹ در `scenes9.js`، ۸ در `scenes10.js`، ۸ در `scenes11.js`، ۸ در `scenes12.js`، ۷ در `scenes13.js`، ۸ در `scenes14.js`، ۸ در `scenes15.js`، ۸ در `scenes16.js`، ۸ در `scenes17.js` و ۸ در `scenes18.js` و ۸ در `scenes19.js` و ۸ در `scenes20.js` و ۸ در `scenes21.js` و ۸ در `scenes22.js` و ۸ در `scenes23.js`) — SVG با گرادیان، سایه، نور نقطه‌ای (جرقه، نقطه‌ی داغ) و انیمیشن‌های هم‌زمان (جریان روی مسیر مسی، بوق و LED مولتی‌متر، دود هویه، موج کلاک، نوار بوت، سگمنت‌های LCD). هر صحنه `id` گرادیان‌هایش را با پسوند یکتا می‌گیرد تا چند صحنه در یک صفحه با هم تداخل نکنند، و با `prefers-reduced-motion` حرکت‌ها خاموش می‌شوند.
+**۲۵۶ صحنه‌ی متحرک** (۵۹ در `public/js/scenes.js`، ۲۳ در `scenes3.js`، ۹ در `scenes4.js`، ۱۰ در `scenes5.js`، ۹ در `scenes6.js`، ۹ در `scenes7.js`، ۹ در `scenes8.js`، ۹ در `scenes9.js`، ۸ در `scenes10.js`، ۸ در `scenes11.js`، ۸ در `scenes12.js`، ۷ در `scenes13.js`، ۸ در `scenes14.js`، ۸ در `scenes15.js`، ۸ در `scenes16.js`، ۸ در `scenes17.js` و ۸ در `scenes18.js` و ۸ در `scenes19.js` و ۸ در `scenes20.js` و ۸ در `scenes21.js` و ۸ در `scenes22.js` و ۸ در `scenes23.js` و ۸ در `scenes24.js`) — SVG با گرادیان، سایه، نور نقطه‌ای (جرقه، نقطه‌ی داغ) و انیمیشن‌های هم‌زمان (جریان روی مسیر مسی، بوق و LED مولتی‌متر، دود هویه، موج کلاک، نوار بوت، سگمنت‌های LCD). هر صحنه `id` گرادیان‌هایش را با پسوند یکتا می‌گیرد تا چند صحنه در یک صفحه با هم تداخل نکنند، و با `prefers-reduced-motion` حرکت‌ها خاموش می‌شوند.
 
 **هم‌زمان‌بودن صحنه با گام درس**: جدول `SCENE_PARTS` در همان فایل برای هر صحنه ۵ دسته بخش دارد (به تعداد گام‌های درس) و `SCENE_BASE` ستون فقرات صحنه است. با هر گام، `fltStepScene()` بخش‌های همان گام را با کلاس `sc-on` روشن و بقیه را با `sc-off` کم‌رنگ می‌کند؛ در `npm run check` هم بررسی می‌شود که تعداد دسته‌ها با تعداد گام‌ها برابر باشد و همه‌ی کلاس‌های آن دسته در SVG همان صحنه وجود داشته باشد.
 
@@ -137,11 +137,11 @@ docker compose up -d --build  # سایت روی پورت ۳۰۰۰، سلامت: 
 ```
 server.js                سرور، API و بارگذاری محتوا
 content/
-  parts/                 قطعه‌ها (parts1..20.js) + درس‌های رفع عیب (faults.js .. faults29.js)
+  parts/                 قطعه‌ها (parts1..20.js) + درس‌های رفع عیب (faults.js .. faults30.js)
 models/                  مدل‌های Mongoose (User، Question، Feedback، Setting)
 lib/                     منطق مشترک سرور (quiz.js، digest.js، mail.js)
 public/                  فایل‌های استاتیک: index.html، style.css، manifest.json، sw.js، آیکون‌ها
-  js/                    کد فرانت‌اند (app.js روتر و خانه، faults.js درس‌ها، parts.js قطعه‌ها، scenes.js و scenes3.js تا scenes23.js صحنه‌ها، exam.js، admin.js، ...)
+  js/                    کد فرانت‌اند (app.js روتر و خانه، faults.js درس‌ها، parts.js قطعه‌ها، scenes.js و scenes3.js تا scenes24.js صحنه‌ها، exam.js، admin.js، ...)
 scripts/                 check-data.js، data.test.js، smoke-test.js، bump-sw.js
 ```
 
