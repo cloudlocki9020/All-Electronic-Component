@@ -19,6 +19,7 @@ const REPAIR_IDS = [
   'f-tv-psu', 'f-tv-backlight', 'f-inverter',
   'f-psu-atx', 'f-psu-output', 'f-smps-feedback',
   'f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io',
+  'f-ups-no-power', 'f-ups-battery', 'f-ups-inverter', 'f-ups-charger-ic', 'f-ups-relay', 'f-inv-mosfet', 'f-inv-driver', 'f-inv-lc-filter', 'f-inv-softstart',
   'f-led-no-light', 'f-led-flicker', 'f-led-strip', 'f-led-constant', 'f-led-dimmer', 'f-led-ic', 'f-led-buck', 'f-led-pfc', 'f-led-solar',
   'f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display',
   'f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display',
