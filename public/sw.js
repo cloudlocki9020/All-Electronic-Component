@@ -1,5 +1,5 @@
 // سرویس‌ورکر: درس‌ها و صفحه‌ها بعد از اولین بازدید بدون اینترنت هم باز می‌شوند
-const V = 'mk-v249';
+const V = 'mk-v250';
 const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes3.js', '/js/scenes4.js', '/js/scenes5.js', '/js/scenes6.js', '/js/scenes7.js', '/js/scenes8.js', '/js/scenes9.js', '/js/scenes10.js', '/js/scenes11.js', '/js/scenes12.js', '/js/scenes13.js', '/js/scenes14.js', '/js/scenes15.js', '/js/scenes16.js', '/js/scenes17.js', '/js/scenes18.js', '/js/faults.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', e => {
