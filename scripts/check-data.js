@@ -41,7 +41,9 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «برد CNC و درایور پله‌ای» (public/js/scenes13.js)
   'cncpsu', 'cnccomm', 'cncstep', 'cncen', 'cnclimit', 'cncspindle', 'cncdrv',
   // صحنه‌های بخش «برد تجهیزات پزشکی» (public/js/scenes14.js)
-  'medpsu', 'medecg', 'medspo2', 'mednibp', 'medvent', 'meddefib', 'medinfus', 'medesu'];
+  'medpsu', 'medecg', 'medspo2', 'mednibp', 'medvent', 'meddefib', 'medinfus', 'medesu',
+  // صحنه‌های بخش «BMS و خودرو برقی» (public/js/scenes15.js)
+  'bmssense', 'bmsbal', 'bmsfet', 'bmsafe', 'bmscomm', 'bmsprech', 'bmsinsul', 'bmsinv'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -127,7 +129,7 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scExtra = ['scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scExtra = ['scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
