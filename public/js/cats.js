@@ -19,6 +19,7 @@ const REPAIR_IDS = [
   'f-tv-psu', 'f-tv-backlight', 'f-inverter',
   'f-psu-atx', 'f-psu-output', 'f-smps-feedback',
   'f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io',
+  'f-cnc-psu', 'f-cnc-comm', 'f-cnc-step', 'f-cnc-enable', 'f-cnc-limit', 'f-cnc-spindle', 'f-cnc-drv-ic',
   'f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed',
   'f-pv-no-power', 'f-pv-mppt', 'f-pv-igbt', 'f-pv-relay', 'f-pv-comm', 'f-pv-battery', 'f-pv-string', 'f-pv-cooling',
   'f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd',

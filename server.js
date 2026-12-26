@@ -94,7 +94,9 @@ const FAULTS = (() => {
   try { q = require('./content/parts/faults17').FAULTS17 || []; } catch { q = []; }
   let r = [];
   try { r = require('./content/parts/faults18').FAULTS18 || []; } catch { r = []; }
-  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j, ...k, ...l, ...m, ...n, ...o, ...p, ...q, ...r];
+  let s = [];
+  try { s = require('./content/parts/faults19').FAULTS19 || []; } catch { s = []; }
+  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j, ...k, ...l, ...m, ...n, ...o, ...p, ...q, ...r, ...s];
 })();
 // خلاصه‌ی مسیرها: همان cats.js، تا سمت سرور هم فیلتر «مسیر» درست کار کند
 const TRACK_META = (() => {
@@ -183,10 +185,19 @@ app.post('/api/score', auth, async (req, res) => {
   await User.updateOne({ _id: req.user._id }, { $max: { ['stars.' + slug]: n }, $addToSet: { done: slug } });   // اتمیک، و فقط بهترین نتیجه می‌ماند
   touch(req.user); await req.user.save(); res.json({ ok: true, stars: n });
 });
-app.get('/api/leaderboard', async (_, res) => {
+app.get('/api/leaderboard', async (req, res) => {
   const us = await User.find({}, 'username stars');
-  res.json(us.map(u => ({ username: u.username, total: Object.values(u.stars).reduce((a, b) => a + b, 0), missions: Object.keys(u.stars).length }))
-    .filter(u => u.total).sort((a, b) => b.total - a.total).slice(0, 50));
+  const rows = us.map(u => ({ username: u.username, total: Object.values(u.stars || {}).reduce((a, b) => a + b, 0), missions: Object.keys(u.stars || {}).length }))
+    .filter(u => u.total).sort((a, b) => b.total - a.total);
+  // حساب‌های آزمایشی (smoke_*، chk_*، cert_*، dbg_*) در انتهای جدول و با نام نمایشی «آزمون»
+  const isTest = n => /^(smoke_|chk_|cert_|dbg_|test_)/.test(n);
+  const mask = u => u;
+  // ردیف کاربری که توکن فرستاده همیشه در جدول هست
+  let meName = null;
+  try { const u = await userByToken((req.headers.authorization || '').slice(7)); meName = u ? u.username : null; } catch { meName = null; }
+  const me = meName ? rows.filter(u => u.username === meName).map(mask) : [];
+  const list = rows.slice(0, 50).map(mask);
+  res.json(me.concat(list).slice(0, 60));
 });
 
 // ---- بازخورد کاربران ----

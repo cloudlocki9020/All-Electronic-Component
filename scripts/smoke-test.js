@@ -62,7 +62,8 @@ const call = async (method, url, body, token) => {
   t('امتیاز کمتر، امتیاز بهتر را پایین نمی‌آورد', (await call('POST', '/api/score', { slug: fids[0], stars: 1 }, tok)).status === 200 && (await call('GET', '/api/me', null, tok)).data.stars[fids[0]] === 3);
   const me = await call('GET', '/api/me', null, tok);
   t('me: ستاره و فعالیت و streak', me.data.stars[fids[0]] === 3 && me.data.activity.streak >= 1);
-  const lb = await call('GET', '/api/leaderboard'); t('جدول امتیازات شامل کاربر', Array.isArray(lb.data) && lb.data.some(x => x.username === u));
+  // جدول امتیازات ۵۰ نفر اول را برمی‌گرداند؛ کاربر تازه‌امتیاز باید با توکن خودش در آن دیده شود
+  const lb = await call('GET', '/api/leaderboard', null, tok); t('جدول امتیازات شامل کاربر', Array.isArray(lb.data) && lb.data.some(x => x.username === u));
 
   console.log('\nآزمون');
   const ex = await call('GET', '/api/exam'); t('۱۰ سؤال بدون پاسخ', ex.data.length === 10 && ex.data.every(q => !('answer' in q) && !('why' in q)));
