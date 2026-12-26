@@ -220,4 +220,12 @@ module.exports.FAULTS_ALL = FAULTS
   .concat(require('./faults27.js').FAULTS27)
   .concat(require('./faults28.js').FAULTS28)
   .concat(require('./faults29.js').FAULTS29)
-  .concat(require('./faults30.js').FAULTS30);
+  .concat(require('./faults30.js').FAULTS30)
+  .concat(require('./faults31.js').FAULTS31)
+  .concat(require('./faults32.js').FAULTS32)
+  .concat(require('./faults33.js').FAULTS33)
+  .concat(require('./faults34.js').FAULTS34)
+  .concat(require('./faults35.js').FAULTS35)
+  .concat(require('./faults36.js').FAULTS36)
+  .concat(require('./faults37.js').FAULTS37)
+  .concat(require('./faults38.js').FAULTS38);

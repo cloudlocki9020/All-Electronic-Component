@@ -121,7 +121,34 @@ const FAULTS = (() => {
   try { w4 = require('./content/parts/faults29').FAULTS29 || []; } catch { w4 = []; }
   let w5 = [];
   try { w5 = require('./content/parts/faults30').FAULTS30 || []; } catch { w5 = []; }
-  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j, ...k, ...l, ...m, ...n, ...o, ...p, ...q, ...r, ...s, ...t, ...u, ...v, ...w, ...x, ...y, ...z, ...zz, ...zzz, ...w4, ...w5];
+  let w6 = [];
+  try { w6 = require('./content/parts/faults31').FAULTS31 || []; } catch { w6 = []; }
+  let w7 = [];
+  try { w7 = require('./content/parts/faults32').FAULTS32 || []; } catch { w7 = []; }
+  let w8 = [];
+  try { w8 = require('./content/parts/faults33').FAULTS33 || []; } catch { w8 = []; }
+  let w9 = [];
+  try { w9 = require('./content/parts/faults34').FAULTS34 || []; } catch { w9 = []; }
+  let w10 = [];
+  try { w10 = require('./content/parts/faults35').FAULTS35 || []; } catch { w10 = []; }
+  let w11 = [];
+  try { w11 = require('./content/parts/faults36').FAULTS36 || []; } catch { w11 = []; }
+  let w12 = [];
+  try { w12 = require('./content/parts/faults37').FAULTS37 || []; } catch { w12 = []; }
+  let w13 = [];
+  try { w13 = require('./content/parts/faults38').FAULTS38 || []; } catch { w13 = []; }
+  const all = [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j, ...k, ...l, ...m, ...n, ...o, ...p, ...q, ...r, ...s, ...t, ...u, ...v, ...w, ...x, ...y, ...z, ...zz, ...zzz, ...w4, ...w5, ...w6, ...w7, ...w8, ...w9, ...w10, ...w11, ...w12, ...w13];
+  // سطح هر درس (مبتدی/متوسط/پیشرفته) از content/levels.js
+  let lv = {};
+  try { lv = require('./content/levels').LEVELS || {}; } catch { lv = {}; }
+  // «به زبان ساده» از content/simple*.js
+  let sp = {};
+  try {
+    for (const n of ['simple1', 'simple2', 'simple3', 'simple4', 'simple5']) {
+      try { Object.assign(sp, require('./content/' + n)['SIMPLE' + n.slice(-1)] || {}); } catch {}
+    }
+  } catch { sp = {}; }
+  return all.map(f => ({ ...f, level: lv[f.id] || 'i', simple: sp[f.id] || '' }));
 })();
 // خلاصه‌ی مسیرها: همان cats.js، تا سمت سرور هم فیلتر «مسیر» درست کار کند
 const TRACK_META = (() => {

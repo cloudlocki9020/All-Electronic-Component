@@ -6,6 +6,7 @@
     "check": "node scripts/check-data.js",
     "test": "node --test scripts/data.test.js",
     "smoke": "node scripts/smoke-test.js",
+    "live": "node scripts/live-test.js",
     "bump": "node scripts/bump-sw.js"
   },
   "dependencies": {

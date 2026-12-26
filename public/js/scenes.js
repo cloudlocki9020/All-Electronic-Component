@@ -2424,3 +2424,16 @@ function fltSceneFor(f) {
   const n = ++__scSeq;
   return fltScene(sceneOf(f)).replace(/id="(sc[A-Za-z]+)"/g, `id="$1-${n}"`).replace(/url\(#(sc[A-Za-z]+)\)/g, `url(#$1-${n})`);
 }
+
+// نسخه‌ی سبک برای کارت‌های فهرست: صحنه‌ی کامل ۴۵ کیلوبایت است و در فهرست ۳۳۷ درسی
+// ۱۲ مگابایت HTML می‌سازد. این‌جا فقط یک پس‌زمینه‌ی گرادیانی با پیشوند یکتا برمی‌گردد
+// (شناسه‌ی گرادیان باید یکتا باشد وگرنه مرجع url(#...) کارت‌های بعدی را خراب می‌کند).
+function fltSceneThumb(f) {
+  const n = ++__scSeq;
+  const h = String(f && f.id ? f.id : '').split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
+  return `<svg viewBox="0 0 320 200" width="320" height="200" class="fltscene fltthumb" direction="ltr" aria-hidden="true">
+    <defs><linearGradient id="scThumb-${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h} 70% 46%)"/><stop offset="1" stop-color="hsl(${(h + 44) % 360} 72% 30%)"/></linearGradient></defs>
+    <rect width="320" height="200" rx="14" fill="url(#scThumb-${n})"/>
+    <rect width="320" height="200" rx="14" fill="none" stroke="#ffffff" stroke-opacity=".18" stroke-width="2"/>
+  </svg>`;
+}

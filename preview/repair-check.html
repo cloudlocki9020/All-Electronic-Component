@@ -1,0 +1,37 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<title>بررسی صفحه‌ی تعمیرات</title>
+<link rel="stylesheet" href="../public/style.css">
+</head><body>
+<div id="app"></div>
+<script src="../public/js/esc.js"></script>
+<script src="../public/js/cats.js"></script>
+<script src="../public/js/scenes-art.js"></script>
+<script src="../public/js/scenes.js"></script>
+<script src="../public/js/scenes3.js"></script>
+<script src="faults-data.js"></script>
+<script>
+// پیش‌نمایش صفحه‌ی تعمیرات با داده‌ی واقعی درس‌ها (بدون نیاز به سرور/دیتابیس)
+window.app = document.getElementById('app');
+window.setTitle = () => {};
+window.jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+window.jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+window.doneFaults = () => jget('faultDone', []);
+window.markFaultDone = id => { const a = doneFaults(); if (!a.includes(id)) { a.push(id); jset('faultDone', a); } };
+window.faultsLoad = async () => (window.__FAULTS || []);
+</script>
+<script src="../public/js/faults.js"></script>
+<script>
+// در پیش‌نمایش، /api/faults وجود ندارد؛ کش را با داده‌ی جعلی پر می‌کنیم.
+try { FLT.list = window.__FAULTS || []; } catch (e) {}
+</script>
+<script>
+window.__boot = (async () => {
+  await repairPage();
+  window.__stats = document.querySelectorAll('.rstat').length;
+  window.__stairs = document.querySelectorAll('[data-rstair]').length;
+  window.__skills = document.querySelectorAll('[data-rgskill]').length;
+  window.__groups = document.querySelectorAll('.rgroup').length;
+  window.__meta = document.querySelectorAll('.rmeta').length;
+  window.__pre = document.querySelectorAll('.rmeta .rpre').length;
+})();
+</script></body></html>

@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), { spawnSync } = require('child
 const root = path.join(__dirname, '..');
 let errors = 0, checks = 0;
 const bad = m => { errors++; console.log('  ✗', m); };
+const fail = bad;
 const ok = (c, m) => { checks++; if (!c) bad(m); };
 const section = t => console.log('\n' + t);
 
@@ -61,7 +62,25 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «برد دستگاه CNC فرز و روتر» (public/js/scenes23.js)
   'rtdrv', 'rtpsu', 'rtusb', 'rtvfd', 'rtlimit', 'rtprobe', 'rtcool', 'rtestop',
   // صحنه‌های بخش «برد دستگاه چاپگر سه‌بعدی (3D Printer)» (public/js/scenes24.js)
-  't3psu', 't3hot', 't3drv', 't3fan', 't3bed', 't3limit', 't3fw', 't3safe'];
+  't3psu', 't3hot', 't3drv', 't3fan', 't3bed', 't3limit', 't3fw', 't3safe',
+  // صحنه‌های بخش «کنسول بازی و لپ‌تاپ پیشرفته» (public/js/scenes25.js)
+  'conhdmi', 'conbd', 'conheat', 'lapjack', 'lapbios', 'lapbga', 'conbat',
+  // صحنه‌های بخش «صدا، هدفون و مدار صوت» (public/js/scenes26.js)
+  'audjack', 'audhum', 'auddist', 'audbt', 'audmic', 'audsw',
+  // صحنه‌های بخش «روشنایی هوشمند و IoT» (public/js/scenes27.js)
+  'iotpwr', 'iotrelay', 'iotwifi', 'iottouch', 'iotfw', 'iotled',
+  // صحنه‌های بخش «دیتاسنتر، دستگاه اداری و وسایل نقلیه برقی» (public/js/scenes28.js)
+  'srvpsu', 'srvfan', 'srvraid', 'srvram', 'srvbmc', 'srvnet', 'srvdisk', 'srvups',
+  'admprn', 'admton', 'admfus', 'admmot', 'admppnl', 'admnet', 'admscn', 'admfw',
+  'evctrl', 'evhall', 'evthr', 'evbrk', 'evdcdc', 'evchg', 'evbms', 'evinst',
+  // صحنه‌های بخش «ماژول ESP32/ESP8266 و PDU رک» (public/js/scenes29.js)
+  'esppsu', 'espboot', 'espwifi', 'espgpio', 'espadc', 'espusb', 'espflash',
+  'pdupwr', 'pdurelay', 'pdumeter', 'pdunet', 'pdusurge', 'pduats', 'pdufuse', 'pdufan',
+  // صحنه‌های بخش «کنسول بازی و دستی — تکمیلی» (public/js/scenes30.js)
+  'confan', 'conpwr', 'conusb', 'conwifi', 'conbt', 'connand', 'conlens', 'conjoy',
+  'conthrm', 'conbatt', 'conchg', 'confw', 'consldr',
+  // صحنه‌های بخش «تلویزیون و بردهای آن — تکمیلی» (public/js/scenes31.js)
+  'tvsig', 'tvpnl', 'tvtcon', 'tvsnd', 'tvvman', 'tvhdmi', 'tvusb', 'tvir', 'tvstby', 'tvlamp'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -113,6 +132,17 @@ ok(relatedParts(parts, parts[0]).alts === parts[0].alt, 'relatedParts خروجی
 }
 console.log('  ' + parts.length + ' قطعه در ' + new Set(parts.map(p => p.cat)).size + ' دسته');
 
+section('سطح‌بندی درس‌ها (levels.js)');
+const lvMod = require(path.join(root, 'content/levels.js'));
+const LV_IDS = ['b', 'i', 'a'];
+faults.forEach(f => ok(LV_IDS.includes(lvMod.levelOf(f.id)), `${f.id}: سطح نامعتبر`));
+ok(Object.keys(lvMod.LEVELS).length === faults.length, 'سطح‌بندی با تعداد درس‌ها برابر نیست');
+Object.keys(lvMod.LEVELS).forEach(id => ok(faults.some(f => f.id === id), `levels.js: درس ناموجود ${id}`));
+const lvCount = { b: 0, i: 0, a: 0 };
+faults.forEach(f => { lvCount[lvMod.levelOf(f.id)]++; });
+LV_IDS.forEach(l => ok(lvCount[l] > 0, `هیچ درسی با سطح ${l} نیست`));
+console.log('  ' + faults.length + ' درس: ' + lvCount.b + ' مبتدی، ' + lvCount.i + ' متوسط، ' + lvCount.a + ' پیشرفته');
+
 section('دسته‌بندی و مسیرهای رابط کاربری (cats.js)');
 const ui = eval('(()=>{' + fs.readFileSync(path.join(root, 'public/js/cats.js'), 'utf8') +
   ';return { CATS, TRACKS, catOfFault, trackOfFault, filterFaults, palFilter, norm, squash }})()');
@@ -134,6 +164,47 @@ ok(ui.palFilter(faults.map(f => ({ t: f.fa, sub: 'درس رفع عیب', href: '
 ok(ui.squash('الف ب') === 'الفب', 'squash فاصله را حذف نمی‌کند');
 console.log(`  ${ui.CATS.length} دسته، ${ui.TRACKS.length} مسیر`);
 
+section('دسته‌ی مهارتی، پله‌های یادگیری و پیش‌نیاز (faults.js)');
+{
+  const fjs = fs.readFileSync(path.join(root, 'public/js/faults.js'), 'utf8');
+  const grab = (name) => { const m = fjs.match(new RegExp('const ' + name + ' = (\\[[\\s\\S]*?\\n\\];|\\{[\\s\\S]*?\\n\\};)')); return m ? eval('(' + m[1].replace(/;\s*$/, '') + ')') : null; };
+  const rg = grab('REPAIR_GROUPS'), skOf = grab('REPAIR_SKILL_OF'), pre = grab('REPAIR_PREREQ'), stairs = grab('REPAIR_STAIRS');
+  if (!rg || !skOf || !pre || !stairs) fail('نگاشت‌های مهارت/پله/پیش‌نیاز در faults.js پیدا نشد');
+  else {
+    const ids = rg.map(g => g.id);
+    const noSk = ids.filter(i => !(i in skOf));
+    if (noSk.length) fail('گروه بدون دسته‌ی مهارتی: ' + noSk.join(', '));
+    const noPre = ids.filter(i => !(i in pre));
+    if (noPre.length) fail('گروه بدون ردیف پیش‌نیاز: ' + noPre.join(', '));
+    const badPre = Object.entries(pre).flatMap(([k, v]) => v.filter(x => !ids.includes(x)).map(x => k + '→' + x));
+    if (badPre.length) fail('پیش‌نیاز به گروه ناشناس: ' + badPre.join(', '));
+    const noStair = ids.filter(i => !stairs.some(st => st.groups.includes(i)));
+    if (noStair.length) fail('گروهی که در هیچ پله‌ی یادگیری نیست: ' + noStair.join(', '));
+    const badStair = stairs.flatMap(st => st.groups.filter(g => !ids.includes(g)));
+    if (badStair.length) fail('پله با گروه ناشناس: ' + badStair.join(', '));
+    if (ids.length !== new Set(ids).size) fail('شناسه‌ی گروه تکراری در REPAIR_GROUPS');
+    const emptyGrp = rg.filter(g => !g.ids.some(id => faults.some(f => f.id === id)));
+    if (emptyGrp.length) fail('گروه بدون درس: ' + emptyGrp.map(g => g.id).join(', '));
+    const inTwo = ids.filter(i => stairs.filter(st => st.groups.includes(i)).length > 1);
+    if (inTwo.length) fail('گروه در بیش از یک پله: ' + inTwo.join(', '));
+    ok(ids.length === Object.keys(skOf).length && stairs.length > 0, `${ids.length} گروه، ${Object.keys(skOf).length} نگاشت مهارت، ${stairs.length} پله‌ی یادگیری`);
+  }
+}
+
+section('دسترس‌پذیری لمسی (CSS)');
+{
+  const css = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
+  const has = re => re.test(css);
+  ok(has(/\.pchip\s*\{[^}]*min-height/), 'چیپ مسیر یادگیری (.pchip) ارتفاع لمسی min-height ندارد');
+  ok(has(/\.rpre\b[^{]*\{[^}]*min-height/), 'لینک پیش‌نیاز (.rpre) ارتفاع لمسی min-height ندارد');
+  ok(has(/@media\s*\(pointer:\s*coarse\)/), 'مدیا کوئری (pointer: coarse) برای دستگاه‌های لمسی نیست');
+  ok(has(/\.hero\s+p[^{]*\{[^}]*opacity:\s*1/), 'متن هیرو در موبایل شفافیت ۰.۹۲ دارد (کنتراست کم)');
+  ok(has(/html\s*\{\s*font-size:\s*1[67](\.\d+)?px/), 'اندازه‌ی فونت پایه در موبایل/تبلت تنظیم نشده');
+  ok(has(/@media\s*\(max-width:\s*900px\)/), 'مدیا کوئری تبلت (۹۰۰px) نیست');
+  ok(has(/@media\s*\(max-width:\s*620px\)/), 'مدیا کوئری موبایل (۶۲۰px) نیست');
+  console.log('  بررسی‌های لمسی و اندازه‌ی فونت انجام شد');
+}
+
 section('سرفصل‌ها (about.js)');
 const aboutSrc = fs.readFileSync(path.join(root, 'public/js/about.js'), 'utf8').split('async function aboutPage')[0];
 const syl = eval('(()=>{' + aboutSrc + ';return SYLLABUS})()');
@@ -154,7 +225,7 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scExtra = ['scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scExtra = ['scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
@@ -224,6 +295,12 @@ sceneFns.forEach(n => {
 });
 // کاهش حرکت برای کاربران حساس رعایت شده باشد
 ok(/prefers-reduced-motion/.test(scCss) && /prefers-reduced-motion/.test(scCss.split('صحنه‌های متحرک خطایابی')[1] || ''), 'قاعده‌ی prefers-reduced-motion برای صحنه‌ها نیست');
+// سازنده‌ی موج باید هر دو شکل ورودی را بپذیرد (عدد ساده و جفت [x,y]) تا مسیر SVG هیچ‌وقت NaN نشود
+{
+  const art = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
+  ok(/const wavePath = /.test(art), 'تابع wavePath در scenes-art.js نیست');
+  ok(/Array\.isArray\(p\)/.test(art), 'wavePath هر دو شکل ورودی (عدد ساده و جفت [x,y]) را نمی‌پذیرد');
+}
 // صحنه‌ی قدیمی fm-* نباید باقی مانده باشد
 ok(!/fm-/.test(scSrc), 'کلاس‌های قدیمی fm-* در صحنه‌ها مانده');
 console.log(`  ${sceneFns.length} صحنه، ${usedCls.length} کلاس متحرک`);

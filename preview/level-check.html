@@ -1,0 +1,17 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../public/style.css">
+<style>body{padding:14px;background:var(--bg)}.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}</style>
+</head><body>
+<h2>نشان‌های سطح</h2>
+<div class="row" id="chips"></div>
+<div class="row" id="cards"></div>
+<script src="../public/js/esc.js"></script>
+<script src="../public/js/cats.js"></script>
+<script src="../public/js/faults.js"></script>
+<script>
+const lv=[['b','مبتدی','🌱'],['i','متوسط','🔧'],['a','پیشرفته','🔥']];
+document.getElementById('chips').innerHTML=lv.map(([id,t,ic])=>`<button class="cchip lvchip ${id==='b'?'on':''}">${ic} ${t} <small>۱۲</small></button>`).join('');
+document.getElementById('cards').innerHTML=lv.map(([id,t,ic])=>`<span class="flvl lv-${id}">${ic} ${t}</span>`).join('');
+window.__chips=document.querySelectorAll('#chips .cchip').length;
+window.__lvls=document.querySelectorAll('#cards .flvl').length;
+</script></body></html>

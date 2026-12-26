@@ -307,15 +307,17 @@ kbd{font:inherit;font-size:.75rem;border:1px solid var(--line);border-bottom-wid
 .tile.done{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}.tile.done .tmark{background:var(--ok);color:#fff}
 .tile.cur{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 22%,transparent)}.tile.cur .tmark{background:var(--primary);color:#fff}
 .labbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:18px}.labbar .search{flex:1;min-width:200px;margin:0}
+.labbar .copy{flex:none;min-height:var(--tap)}
 .labcta-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0 0}
 .labcta-row .btn{flex:0 0 auto}
 .seg{display:inline-flex;background:var(--tint);padding:4px;border-radius:14px;gap:2px}
 .seg button{font:inherit;font-weight:700;font-size:var(--fs-sm);border:0;background:none;color:var(--soft);border-radius:10px;padding:6px 14px;min-height:var(--tap);cursor:pointer}
 .seg button.on{background:var(--card);color:var(--primary);box-shadow:0 2px 6px rgba(0,0,0,.12)}
 .chipbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px 2px 6px}
-@media (max-width:860px){.chipbar{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%);padding-left:18px}.cchip{scroll-snap-align:start;flex:0 0 auto}.chipbar::-webkit-scrollbar{height:5px}.chipbar::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}}
+@media (max-width:860px){.chipbar{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 100%);padding-inline-start:18px}.cchip{scroll-snap-align:start;flex:0 0 auto}.chipbar::-webkit-scrollbar{height:5px}.chipbar::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px}}
 .cchip{flex:none;display:inline-flex;align-items:center;min-height:var(--tap);font:inherit;font-weight:700;font-size:var(--fs-sm);border:2px solid var(--line);background:var(--card);color:var(--text);border-radius:99px;padding:0 14px;cursor:pointer;transition:border-color .15s,background .15s}
 .cchip small{color:var(--soft);margin-right:4px}.cchip:hover{border-color:var(--primary)}
+.pchip{display:inline-flex;align-items:center;min-height:38px}
 .cchip.on{background:var(--primary);border-color:var(--primary);color:#fff}.cchip.on small{color:rgba(255,255,255,.8)}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:10px}
 .mcard{position:relative;display:flex;align-items:flex-start;gap:12px;min-height:118px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-right:6px solid var(--c,var(--primary));border-radius:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow);transition:transform .12s,border-color .15s}
@@ -581,6 +583,12 @@ kbd{font:inherit;font-size:.75rem;border:1px solid var(--line);border-bottom-wid
 
 @media (max-width: 620px) {
   .flcard { flex-direction: column; align-items: stretch; }
+  /* کارت قطعه در موبایل: عکس بالا و تمام‌عرض، بعد متن و در آخر پیکان */
+  .pcard { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pcard .part-art { width: 100%; height: 78px; }
+  .pcard .part-art svg { height: 100%; width: 100%; }
+  .pcard .pbody { width: 100%; }
+  .pcard .pgo { align-self: flex-end; transform: rotate(90deg); }
   .flart { width: 100%; flex: none; height: 96px; }
   .flart .fltscene { width: 100%; max-width: none; }
   /* صحنه‌ی درس در موبایل: تمام‌عرض زیر متن تا بزرگ و خوانا باشد */
@@ -1153,16 +1161,64 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
   .sc-hint-i, .sc-pin, .sc-flowpath, .sc-jump { animation: none; }
 }
 
+/* ============ سطح درس‌ها: مبتدی / متوسط / پیشرفته ============ */
+.flvl { display: inline-flex; align-items: center; gap: 3px; font-size: .72rem; font-weight: 800;
+  padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  vertical-align: middle; white-space: nowrap; }
+.flvl.lv-b { border-color: #34c97a; color: #1f8a56; background: rgba(52,201,122,.10); }
+.flvl.lv-i { border-color: #ffd23f; color: #8a6a12; background: rgba(255,210,63,.12); }
+.flvl.lv-a { border-color: #f2635a; color: #a8352c; background: rgba(242,99,90,.12); }
+:root[data-theme="dark"] .flvl.lv-b { color: #7fe3ab; }
+:root[data-theme="dark"] .flvl.lv-i { color: #ffe27a; }
+:root[data-theme="dark"] .flvl.lv-a { color: #ff9a92; }
+.flsimple { margin: 10px 0 14px; padding: 10px 14px; border-radius: 14px; line-height: 1.9;
+  background: rgba(52,201,122,.10); border: 1px solid rgba(52,201,122,.45); color: var(--text); }
+.flsimple b { color: #1f8a56; }
+:root[data-theme="dark"] .flsimple b { color: #7fe3ab; }
+.lvchip { font-size: var(--fs-sm); }
+.lvchip.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.lvchip small { color: var(--soft); margin-right: 4px; }
+.lvchip.on small { color: rgba(255,255,255,.8); }
+
 /* ============ صفحه‌ی «تعمیرات انواع بورد» (#/repair) ============ */
 .rbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 18px; }
 .rbar-bg { flex: 1 1 220px; min-width: 180px; height: 12px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
 .rbar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4a7dff, #8b5cf6, #ffd23f); transition: width .5s ease; }
+.rguide { margin: 12px 0 18px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--tint); }
+.rguide b { display: block; margin-bottom: 6px; }
+.rguide ol { margin: 0; padding-inline-start: 1.2em; }
+.rguide li { margin: 4px 0; font-size: var(--fs-sm); line-height: 1.9; }
 .rgrid { display: grid; gap: 22px; }
 .rgroup { padding: 14px; border-radius: 16px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
 .rgroup h2 { margin: 0 0 4px; font-size: 1.05rem; }
 .rgroup h2 small { font-weight: 400; font-size: .78rem; }
 .rgroup .flgrid { margin-top: 10px; }
 @media (max-width: 640px) { .rgroup { padding: 10px; } }
+
+/* --- بازطراحی صفحه‌ی تعمیرات: آمار، پله‌ها، دسته‌ی مهارتی و پیش‌نیاز --- */
+.rstats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.rstat { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700; background: var(--tint); border: 1px solid var(--line); }
+.rsteps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin: 12px 0 6px; }
+.rsteps-col { padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.rsteps-col > b { display: block; margin-bottom: 6px; font-size: var(--fs-sm); }
+.rsteps-col .chipbar { margin: 0 0 6px; }
+.rsteps-col .muted { font-size: var(--fs-sm); line-height: 1.8; margin: 0; }
+.rpath { margin: 4px 0 8px; padding-inline-start: 18px; font-size: .8rem; line-height: 1.9; }
+.rpath li { margin-bottom: 2px; }
+.rpath li b { color: #b58900; }
+:root[data-theme="dark"] .rpath li b { color: #ffd76a; }
+.rpath li::marker { color: #4a7dff; font-weight: 700; }
+.rmeta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.rmeta .rskill, .rmeta .rstair, .rmeta .rprereq { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: .74rem; font-weight: 700; border: 1px solid var(--line); }
+.rmeta .rskill { background: rgba(74,125,255,.14); color: #4a7dff; }
+.rmeta .rstair { background: rgba(255,210,63,.14); color: #b58900; }
+.rmeta .rprereq { background: var(--tint); color: inherit; font-weight: 600; }
+.rmeta .rpre { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 4px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: rgba(52,201,122,.14); color: #1f9d5a; text-decoration: none; }
+.rmeta .rpre:hover { background: rgba(52,201,122,.26); }
+.rmeta .rpre-none { opacity: .75; font-style: italic; }
+:root[data-theme="dark"] .rmeta .rskill { color: #8fb0ff; }
+:root[data-theme="dark"] .rmeta .rstair { color: #ffd76a; }
+:root[data-theme="dark"] .rmeta .rpre { color: #6fe0a4; }
 
 /* ===== بهینه‌سازی‌های تازه: خوانایی، لمس، و حالت‌های خطا ===== */
 /* روی صفحه‌های لمسی، دکمه‌های کوچک (چیپ‌ها و نوارها) هم دست‌خور باشند */
@@ -1192,3 +1248,250 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 /* نوار «اینترنت قطع است» (pwa.js) */
 .offlinebar{position:fixed;left:0;right:0;top:0;z-index:60;background:var(--accent,#f4a259);color:#3a2100;font-weight:800;font-size:var(--fs-sm);text-align:center;padding:4px 12px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
 @media (max-width:860px){.offlinebar{top:64px}}
+
+/* ============================================================
+   موبایل و تبلت: سایزبندی و فونت بهتر (بلوک پایانی)
+   • تبلت (≤ 900px): فونت پایه 17px و متن‌ها خواناتر
+   • موبایل (≤ 620px): فونت پایه 17.5px، فاصله‌های تنفس‌دار
+   • موبایل کوچک (≤ 380px): 17px و عنوان‌های جمع‌تر
+   ============================================================ */
+@media (max-width: 900px) {
+  html { font-size: 17px; }
+  body { line-height: 1.9; }
+  h1 { font-size: clamp(1.55rem, 5.2vw, 2rem); }
+  h2 { font-size: clamp(1.12rem, 3.6vw, 1.3rem); }
+  .lead { font-size: 1rem; }
+  main { padding: 82px 18px 130px; }
+  .cchip { font-size: .92rem; min-height: 44px; padding: 0 16px; }
+  .cchip small { font-size: .78rem; }
+  .flcard { padding: 12px; }
+  .flbody b { font-size: 1.02rem; }
+  .flbody small, .flbody em, .fltool { font-size: .85rem; }
+  .pcard { padding: 12px; }
+  .pbody b { font-size: 1.02rem; }
+  .pbody small, .pbody em { font-size: .85rem; }
+  .pbox { padding: 16px 18px; }
+  .pbox h2, .pteach-head h2 { font-size: 1.15rem; }
+  .rgroup { padding: 14px; }
+  .rgroup h2 { font-size: 1.1rem; }
+  .rgroup h2 small { font-size: .85rem; }
+  .rstat { font-size: .88rem; padding: 5px 13px; }
+  .rsteps { grid-template-columns: 1fr; }
+  .rsteps-col > b { font-size: .95rem; }
+  .rsteps-col .muted { font-size: .9rem; }
+  .rpath { font-size: .88rem; }
+  .rmeta .rskill, .rmeta .rstair, .rmeta .rprereq { font-size: .82rem; padding: 3px 11px; }
+  .rmeta .rpre { font-size: .8rem; padding: 2px 10px; min-height: 44px; }
+  .flvl { font-size: .8rem; padding: 2px 9px; }
+  .flsimple { font-size: 1rem; line-height: 1.95; padding: 12px 15px; }
+  .rguide li { font-size: .92rem; }
+  .rguide a, .rpath a, .rguide p a, #app .muted a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+  #app .muted > a, .rguide p > a { margin-inline-start: 6px; }
+  #app .pbox > p > a, #app .empty > a, #app .lead > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+  .nav .btn, .btn { font-size: 1rem; }
+  .trow { font-size: .88rem; }
+  .opt { font-size: 1rem; }
+  .qcard h2 { font-size: 1.1rem; }
+  .rev { font-size: .92rem; }
+}
+
+@media (max-width: 620px) {
+  html { font-size: 17.5px; }
+  body { line-height: 1.95; }
+  main { padding: 78px 14px 132px; }
+  h1 { font-size: clamp(1.45rem, 6.4vw, 1.8rem); }
+  h2 { font-size: 1.12rem; }
+  /* نوار بالا: لوگو و دکمه‌ها بزرگ‌تر و دست‌خور */
+  .topbg { height: 66px; }
+  .logo { top: 7px; right: 12px; }
+  .logo i { width: 46px; height: 46px; font-size: 1.5rem; }
+  .searchbtn { top: 12px; right: 68px; }
+  /* نوار پایین: برچسب‌ها خواناتر، هدف لمس بزرگ‌تر */
+  nav { padding: 7px 2px calc(8px + env(safe-area-inset-bottom)); }
+  nav a { font-size: .78rem; min-height: 60px; gap: 3px; padding: 5px 2px; }
+  nav a i { width: 36px; height: 36px; font-size: 1.25rem; }
+  #me { font-size: .82rem; padding: 4px 12px; }
+  /* چیپ‌ها و کارت‌ها: متن کمی بزرگ‌تر، فاصله‌ی بیشتر */
+  .chipbar { gap: 8px; padding-bottom: 10px; padding-inline-start: 16px; padding-inline-end: 0; }
+  .chipbar { scroll-padding-inline-start: 16px; }
+  .chipbar { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 100%); mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 100%); }
+  .cchip { font-size: .95rem; min-height: 46px; padding: 0 17px; }
+  .cchip small { font-size: .8rem; }
+  .flcard { padding: 13px; gap: 12px; border-radius: 18px; }
+  .flbody b { font-size: 1.04rem; line-height: 1.6; }
+  .flbody small, .flbody em, .fltool { font-size: .88rem; }
+  .flgrid { gap: 12px; }
+  .pcard { padding: 13px; gap: 12px; border-radius: 18px; }
+  .pbody b { font-size: 1.04rem; }
+  .pbody small, .pbody em { font-size: .88rem; }
+  .pbox { padding: 15px 15px; border-radius: 18px; }
+  .pbox h2, .pteach-head h2 { font-size: 1.14rem; }
+  .pttext { font-size: .98rem; }
+  .prate li, .ppins li, .palt li { font-size: .95rem; }
+  /* صفحه‌ی تعمیرات در موبایل: چیپ‌ها دو خطی نشوند، متن‌ها خوانا */
+  .rgroup { padding: 12px; }
+  .rgroup h2 { font-size: 1.1rem; }
+  .rgroup h2 small { font-size: .86rem; display: block; margin-top: 2px; }
+  .rsteps { gap: 10px; }
+  .rsteps-col { padding: 12px; }
+  .rsteps-col > b { font-size: .98rem; }
+  .rsteps-col .muted { font-size: .92rem; line-height: 1.9; }
+  .rpath { font-size: .9rem; line-height: 2; padding-inline-start: 20px; }
+  .rmeta { gap: 6px; }
+  .rmeta .rskill, .rmeta .rstair, .rmeta .rprereq { font-size: .84rem; padding: 3px 11px; }
+  .rmeta .rpre { font-size: .82rem; padding: 3px 11px; min-height: 46px; }
+  .rstat { font-size: .9rem; padding: 5px 13px; }
+  .flvl { font-size: .82rem; padding: 2px 9px; }
+  .flsimple { font-size: 1.02rem; line-height: 2; padding: 12px 14px; border-radius: 16px; }
+  .rguide { padding: 13px 15px; }
+  .rguide li { font-size: .95rem; line-height: 2; }
+  .rguide b { font-size: 1.02rem; }
+  /* درس: صحنه و متن */
+  .flhero { padding: 15px; border-radius: 18px; }
+  .flhero h1 { font-size: 1.32rem; }
+  .flhero .lead { font-size: .95rem; }
+  .flhero p { font-size: 1rem; line-height: 1.95; }
+  .flhero .pbig { width: 76px; height: 76px; font-size: 38px; }
+  .flteach .pteach-body .ptscene { border-radius: 16px; }
+  .fltool { line-height: 1.85; }
+  /* دکمه‌ها: تمام‌عرض و بزرگ‌تر در موبایل */
+  .nav { gap: 9px; }
+  .nav .btn { min-height: 50px; font-size: 1rem; }
+  .btn { min-height: 50px; padding: 12px 22px; font-size: 1rem; }
+  .copy { min-height: 44px; font-size: .95rem; }
+  /* آزمون: گزینه‌ها بلندتر و خواناتر */
+  .qcard { padding: 15px 15px 17px; }
+  .qcard h2 { font-size: 1.06rem; }
+  .opt { min-height: 56px; font-size: 1rem; padding: 12px 15px; line-height: 1.85; }
+  .score { font-size: 2.9rem; }
+  /* قطعات: تصویر کوچک‌تر، متن بزرگ‌تر */
+  .part-art { width: 72px; height: 55px; }
+  .pbar .search { min-height: 48px; font-size: 1rem; }
+  .pmore { min-height: 48px; font-size: 1rem; }
+  /* پروفایل و کارنامه */
+  .kpis b { font-size: 1.5rem; }
+  .kpis span { font-size: .85rem; }
+  .board li { font-size: .9rem; }
+  .prof .ring { width: 104px; height: 104px; }
+  .prof .ring b { font-size: 1.9rem; }
+  .trow { font-size: .86rem; }
+  .rev { font-size: .95rem; line-height: 1.95; }
+  .chips .pchip { font-size: .9rem; min-height: 44px; }
+  /* پنجره‌ی اندازه‌ی متن: دکمه‌ها بلندتر */
+  .tsize-opt { min-height: 60px; }
+  .tsize-box { padding: 20px 18px 14px; border-radius: 22px; }
+}
+
+/* موبایل خیلی کوچک (۳۶۰px و کمتر): عنوان‌ها و فاصله‌ها جمع‌تر ولی فونت همان‌قدر خوانا */
+@media (max-width: 380px) {
+  html { font-size: 17px; }
+  main { padding: 74px 11px 128px; }
+  h1 { font-size: 1.42rem; }
+  .logo i { width: 42px; height: 42px; }
+  .searchbtn { right: 62px; }
+  .cchip { font-size: .92rem; padding: 0 14px; }
+  .rstat { font-size: .86rem; padding: 4px 11px; }
+  nav a { font-size: .72rem; }
+  .flhero .pbig { width: 64px; height: 64px; font-size: 32px; }
+  .opt { min-height: 52px; padding: 10px 13px; }
+}
+
+/* تبلت افقی و لمسی: هدف‌های لمس بزرگ‌تر و فونت خوانا */
+@media (pointer: coarse) {
+  .cchip, .pchip, .copy, .seg button, .opt { min-height: 46px; }
+  .nav a, .btn { min-height: 48px; }
+  .rmeta .rpre { min-height: 46px; }
+}
+
+/* ---- اولویت اندازه‌ی متن روی موبایل/تبلت: data-textsize هم باید داخل مدیا کوئری برنده باشد ---- */
+@media (max-width: 900px) {
+  html[data-textsize="sm"] { font-size: 16px; }
+  html[data-textsize="md"] { font-size: 17px; }
+  html[data-textsize="lg"] { font-size: 18.5px; }
+}
+@media (max-width: 620px) {
+  html[data-textsize="sm"] { font-size: 16.5px; }
+  html[data-textsize="md"] { font-size: 17.5px; }
+  html[data-textsize="lg"] { font-size: 19px; }
+}
+@media (max-width: 380px) {
+  html[data-textsize="sm"] { font-size: 16px; }
+  html[data-textsize="md"] { font-size: 17px; }
+  html[data-textsize="lg"] { font-size: 18.5px; }
+}
+
+/* ---- جلوگیری از پهن‌شدن افقی صفحه در موبایل/تبلت (باعث بزرگ‌نمایی و بریدگی متن می‌شد) ---- */
+@media (max-width: 900px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { position: relative; }
+  #app, main, .shell { max-width: 100%; }
+  img, svg, table, .pbox, .flcard, .rgroup, .rsteps-col { max-width: 100%; }
+  .rgroup, .rsteps-col, .flcard, .pcard, .pbox, .flhero { min-width: 0; }
+  /* جدول‌های عریض در موبایل به‌جای شکستن چیدمان، اسکرول افقی بگیرند */
+  .refrow, .tablewrap { overflow-x: auto; }
+}
+
+/* ---- تبلت: نوار پایین با فاصله‌ی بیشتر و لینک‌های اضافی جمع‌تر ---- */
+@media (max-width: 900px) {
+  nav a { font-size: .8rem; }
+  nav a.desk { display: none; }   /* «سرفصل‌ها» در موبایل/تبلت از منو حذف تا نوار شلوغ نشود */
+  nav { justify-content: space-evenly; }
+}
+@media (max-width: 620px) {
+  nav a.desk { display: none; }
+}
+
+/* ---- نوار پایین در موبایل/تبلت: اگر همه‌ی لینک‌ها جا نشوند، به‌جای فشردن، اسکرول افقی نرم ---- */
+@media (max-width: 900px) {
+  nav { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { flex: 1 0 auto; min-width: 74px; }
+}
+
+/* ---- چیدمان متن‌های فارسی در موبایل/تبلت: راست‌چین و بدون شکستن بدنه‌ی بولدها ---- */
+@media (max-width: 900px) {
+  .rguide, .rguide li, .rguide ol { text-align: right; }
+  .rguide ol { padding-inline-start: 1.4em; padding-inline-end: 0; }
+  .rguide li { overflow-wrap: break-word; word-break: normal; }
+  .rsteps-col .muted, .rpath li { text-align: right; overflow-wrap: break-word; }
+  .lead { text-align: right; }
+  .pbody, .flbody { text-align: right; }
+  /* دکمه‌های چیپ‌ها در موبایل یک خطی بمانند و بریده نشوند */
+  .chipbar { padding-inline: 2px; }
+  .cchip { white-space: nowrap; }
+}
+
+/* ---- خوانایی متن فارسی در موبایل/تبلت: راست‌چین کامل و شکستن منظم سطرها ---- */
+@media (max-width: 900px) {
+  .rguide li, .rpath li, .rsteps-col .muted, .lead, .pbody, .flbody, .rstat, .cchip {
+    text-align: right; direction: rtl; unicode-bidi: isolate;
+    overflow-wrap: break-word; word-break: normal; hyphens: none;
+  }
+  .rguide li { padding-inline-start: 2px; }
+  .rguide ol { list-style-position: inside; padding-inline-start: 0; }
+  .rguide li { text-indent: 0; }
+  .rguide b { display: inline; }
+}
+
+/* ---- کنتراست و خوانایی در موبایل: متن روی هیرو و راهنمای صفحه‌ی تعمیرات ---- */
+@media (max-width: 900px) {
+  .hero h1 { font-size: 2rem; line-height: 1.35; }
+  .hero p, .hero .lead { opacity: 1; color: #fff; }
+  .hero p { line-height: 1.9; }
+  .rguide li { line-height: 2; }
+  /* چیپ‌های آمار: در موبایل کوچک دو تا در یک سطر تا فهرست کوتاه‌تر شود */
+  .rstats { gap: 6px; }
+  .rstat { font-size: .86rem; padding: 4px 10px; }
+  /* صفحه‌ی تعمیرات: کارت گروه‌ها فاصله‌ی تنفس‌دار */
+  .rgroup .flgrid { gap: 10px; }
+  .rgroup .flcard { padding: 12px; }
+  /* درس: عنوان و متن در موبایل با فاصله‌ی بهتر */
+  .flhero { gap: 12px; }
+  .flhero p { margin: 6px 0; }
+  .flsimple b { font-weight: 800; }
+}
+@media (max-width: 380px) {
+  .hero { padding: 18px 14px 16px; }
+  .hero h1 { font-size: 1.78rem; }
+  .hero p { font-size: .95rem; }
+}

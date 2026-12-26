@@ -41,7 +41,27 @@ const REPAIR_IDS = [
   'f-ess-bms', 'f-ess-chg', 'f-ess-dcdc', 'f-ess-inv', 'f-ess-sense', 'f-ess-relay', 'f-ess-comm', 'f-ess-probe',
   'f-laser-tube', 'f-laser-psu', 'f-laser-ctrl', 'f-laser-water', 'f-laser-air', 'f-laser-switch', 'f-laser-fw', 'f-laser-hv-safe',
   'f-router-drv', 'f-router-psu', 'f-router-usb', 'f-router-vfd', 'f-router-limit', 'f-router-probe', 'f-router-coolant', 'f-router-estop',
-  'f-3dp-mb', 'f-3dp-hotend', 'f-3dp-drv', 'f-3dp-fan', 'f-3dp-bed', 'f-3dp-limit', 'f-3dp-fw', 'f-3dp-safe'
+  'f-3dp-mb', 'f-3dp-hotend', 'f-3dp-drv', 'f-3dp-fan', 'f-3dp-bed', 'f-3dp-limit', 'f-3dp-fw', 'f-3dp-safe',
+  'f-con-hdmi', 'f-con-bluray', 'f-con-overheat', 'f-con-charge',
+  'f-lap-dcjack', 'f-lap-bios', 'f-lap-bga',
+  'f-audio-jack', 'f-audio-hum', 'f-audio-distort', 'f-audio-bt', 'f-audio-mic', 'f-audio-switch',
+  'f-iot-nopower', 'f-iot-relay', 'f-iot-wifi', 'f-iot-touch', 'f-iot-firmware', 'f-iot-ledstrip',
+  // دیتاسنتر و رک
+  'f-srv-psu', 'f-srv-fan', 'f-srv-raid', 'f-srv-ram', 'f-srv-bmc', 'f-srv-net', 'f-srv-disk', 'f-srv-ups',
+  // دستگاه اداری
+  'f-adm-printer', 'f-adm-toner', 'f-adm-fuser', 'f-adm-motor', 'f-adm-panel', 'f-adm-net', 'f-adm-scan', 'f-adm-fw',
+  // وسایل نقلیه برقی
+  'f-ev-mot-ctrl', 'f-ev-mot-hall', 'f-ev-mot-throttle', 'f-ev-mot-brake', 'f-ev-mot-dcdc', 'f-ev-mot-chg', 'f-ev-mot-bms', 'f-ev-mot-inst',
+  // تلویزیون و بردهای آن (تکمیلی)
+  'f-tv-nosignal', 'f-tv-panel', 'f-tv-tcon', 'f-tv-nosound', 'f-tv-mainboard', 'f-tv-hdmi',
+  'f-tv-usb', 'f-tv-remote', 'f-tv-standby', 'f-tv-lamp',
+  // کنسول بازی و دستی (تکمیلی)
+  'f-con-fan', 'f-con-power', 'f-con-usb', 'f-con-wifi', 'f-con-bt', 'f-con-nand', 'f-con-lens',
+  'f-con-joy', 'f-con-thermal', 'f-con-batt', 'f-con-charge2', 'f-con-fw', 'f-con-solder',
+  // ماژول ESP32 / ESP8266
+  'f-esp-psu', 'f-esp-boot', 'f-esp-wifi', 'f-esp-gpio', 'f-esp-adc', 'f-esp-usb', 'f-esp-flash',
+  // PDU و توزیع برق رک
+  'f-dc-pdu', 'f-dc-pdu-relay', 'f-dc-pdu-meter', 'f-dc-pdu-net', 'f-dc-pdu-surge', 'f-dc-pdu-ats', 'f-dc-pdu-fuse', 'f-dc-pdu-fan'
 ];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {

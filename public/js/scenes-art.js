@@ -556,9 +556,17 @@ const scopeProbe = (x1, y1, x2, y2, color = '#2c3549', cls = 'sca-sprobe') => {
 };
 
 // شکل موج: مسیر موج با نقاط نمونه‌برداری (برای صفحه‌ی اسیلوسکوپ)
+// دو حالت ورودی دارد:
+//  • pts = [0.5, 0.1, 0.9, …]  → هر عدد ارتفاع موج در بازه‌ی ۰..۱ است و xها یکنواخت پخش می‌شوند (نسخه‌ی قدیمی)
+//  • pts = [[0, .5], [.5, .1], …] → هر جفت [نسبت x, ارتفاع] است (نسخه‌ی صحنه‌های تازه‌تر)
+// اگر جفت‌ها به‌صورت آرایه‌ی تودرتو نیامده باشند، همان عددها به‌عنوان ارتفاع خوانده می‌شوند تا شکل موج NaN نشود.
 const wavePath = (x, y, w, h, pts, color = '#7cf5c0', cls = 'sca-wave') => {
-  const n = pts.length - 1;
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${(x + w * i / n).toFixed(1)} ${(y + h * p).toFixed(1)}`).join(' ');
+  const raw = Array.isArray(pts) ? pts : [];
+  const pairs = raw.every(p => Array.isArray(p))
+    ? raw.map(p => [Number(p[0]) || 0, Number(p[1]) || 0])
+    : raw.map((v, i) => [raw.length > 1 ? i / (raw.length - 1) : 0, Number(v) || 0]);
+  const n = Math.max(1, pairs.length - 1);
+  const d = pairs.map((p, i) => `${i ? 'L' : 'M'}${(x + w * p[0]).toFixed(1)} ${(y + h * p[1]).toFixed(1)}`).join(' ');
   return `<g class="${cls}"><path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" filter="url(#scaGlow)" opacity=".55"/>
     <path d="${d}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></g>`;
 };

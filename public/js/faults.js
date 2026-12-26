@@ -3,6 +3,17 @@
 
 const FLT = { list: null, loading: null };
 
+// ---------- سطح درس‌ها: مبتدی / متوسط / پیشرفته ----------
+// داده‌ی `f.level` از سرور می‌آید (content/levels.js)؛ اگر نبود «متوسط» فرض می‌شود.
+const FLT_LEVELS = {
+  b: { id: 'b', t: 'مبتدی', icon: '🌱', cls: 'lv-b' },
+  i: { id: 'i', t: 'متوسط', icon: '🔧', cls: 'lv-i' },
+  a: { id: 'a', t: 'پیشرفته', icon: '🔥', cls: 'lv-a' }
+};
+const fltLevel = f => FLT_LEVELS[(f && f.level) || 'i'] || FLT_LEVELS.i;
+// نشان کوچک سطح که روی کارت درس و بالای صفحه‌ی درس می‌نشیند
+const fltLevelChip = f => { const l = fltLevel(f); return `<span class="flvl ${l.cls}" title="سطح: ${l.t}">${l.icon} ${l.t}</span>`; };
+
 async function faultsLoad() {
   if (FLT.list) return FLT.list;
   if (!FLT.loading) {
@@ -25,32 +36,35 @@ async function faultsPage() {
   if (!list.length) return (app.innerHTML = '<h1>🧰 رفع عیب بورد</h1><div class="empty">درس‌های خطایابی بارگذاری نشد.</div>');
   setTitle('رفع عیب بورد');
   const dn = doneFaults();
-  const F = { q: '', st: 'all', cat: 'all' };
+  const F = { q: '', st: 'all', cat: 'all', lv: 'all' };
   app.innerHTML = `<h1>🧰 رفع عیب بوردهای الکترونیک</h1>
   <p class="lead">${list.length} درس با صحنه‌ی متحرک: از «برد روشن نمی‌شود» تا «بوت‌لوپ» و «شارژ نمی‌کند». هر درس گام‌به‌گام است، با ابزار لازم و آزمون کوچک.</p>
   <div class="labbar"><input id="fq" class="search" type="search" placeholder="جستجوی درس: شارژ، بوت، USB، خازن…" aria-label="جستجوی درس" autocomplete="off">
     <div class="seg" role="group" aria-label="وضعیت">${[['all', 'همه'], ['todo', 'انجام‌نشده'], ['done', 'تمام‌شده']].map(([v, t]) => `<button data-st="${v}">${t}</button>`).join('')}</div></div>
   <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(f => catOfFault(f).id === c.id).length}</small></button>`).join('')}</div>
   <p class="muted" id="flcount" role="status"></p>
+  <div class="chipbar" role="group" aria-label="سطح">${[['all', 'همه‌ی سطح‌ها', '🎯'], ...Object.values(FLT_LEVELS).map(l => [l.id, l.t, l.icon])].map(([v, t, ic]) => `<button class="cchip lvchip ${F.lv === v ? 'on' : ''}" data-lv="${v}">${ic} ${t} <small>${v === 'all' ? list.length : list.filter(f => (f.level || 'i') === v).length}</small></button>`).join('')}</div>
   <div class="flgrid" id="flgrid"></div>`;
   const grid = document.getElementById('flgrid'), cnt = document.getElementById('flcount');
   const draw = () => {
-    const out = filterFaults(list, F, dn, catOfFault);
+    const out = filterFaults(list, F, dn, catOfFault).filter(f => F.lv === 'all' || (f.level || 'i') === F.lv);
     app.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === F.st));
     app.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === F.cat));
+    app.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', b.dataset.lv === F.lv));
     cnt.textContent = out.length === list.length ? '' : `${out.length} درس پیدا شد`;
     grid.innerHTML = out.length ? out.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
-      <span class="flart">${fltSceneFor(f)}</span>
-      <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small>
+      <span class="flart">${fltSceneThumb(f)}</span>
+      <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
       <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
       <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')
       : '<div class="empty">درسی با این فیلتر پیدا نشد. <button class="copy" id="flreset">پاک کردن فیلترها</button></div>';
     const rs = document.getElementById('flreset');
-    if (rs) rs.onclick = () => { F.q = ''; F.st = 'all'; F.cat = 'all'; document.getElementById('fq').value = ''; draw(); };
+    if (rs) rs.onclick = () => { F.q = ''; F.st = 'all'; F.cat = 'all'; F.lv = 'all'; document.getElementById('fq').value = ''; draw(); };
   };
   document.getElementById('fq').oninput = e => { F.q = e.target.value; draw(); };
   app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { F.st = b.dataset.st; draw(); });
   app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { F.cat = b.dataset.cat; draw(); });
+  app.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { F.lv = b.dataset.lv; draw(); });
   draw();
 }
 
@@ -58,9 +72,17 @@ async function faultsPage() {
 // دسته‌های درونی این بخش؛ هر درس repair با کلید id به یکی از این گروه‌ها می‌نشیند
 const REPAIR_GROUPS = [
   { id: 'mb', t: 'مادربرد کامپیوتر', icon: '🖥️', ids: ['f-mb-no-power', 'f-mb-vrm', 'f-mb-short-12v', 'f-mb-ram', 'f-mb-post', 'f-mb-pcie'], note: 'از پاور و ۵VSB تا VRM، رم، POST و اسلات PCIe' },
-  { id: 'lap', t: 'لپ‌تاپ', icon: '💻', ids: ['f-laptop-charger', 'f-laptop-kb', 'f-laptop-backlight'], note: 'شارژر و Sense، صفحه‌کلید و تاچ‌پد، نور پس‌زمینه' },
+  { id: 'lap', t: 'لپ‌تاپ', icon: '💻', ids: ['f-laptop-charger', 'f-laptop-kb', 'f-laptop-backlight', 'f-lap-dcjack', 'f-lap-bios', 'f-lap-bga'], note: 'شارژر و Sense، صفحه‌کلید و تاچ‌پد، نور پس‌زمینه، جک برق شل، بایوس خراب و گرافیک/BGA' },
+  { id: 'console', t: 'کنسول بازی و دستی', icon: '🎮', ids: ['f-con-hdmi', 'f-con-bluray', 'f-con-overheat', 'f-con-charge', 'f-con-fan', 'f-con-power', 'f-con-usb', 'f-con-wifi', 'f-con-bt', 'f-con-nand', 'f-con-lens', 'f-con-joy', 'f-con-thermal', 'f-con-batt', 'f-con-charge2', 'f-con-fw', 'f-con-solder'], note: 'پورت HDMI و تصویر، دیسک‌خوان و لنز، داغ شدن و خمیر سیلیکونی، باتری بادکرده و شارژ کنسول دستی، فن و PWM، برد تغذیه و ریل‌ها، پورت USB، وای‌فای و بلوتوث، NAND و فریمور، دکمه و آنالوگ دسته، لحیم‌های ترک‌خورده' },
+  { id: 'iot', t: 'روشنایی هوشمند و IoT', icon: '📶', ids: ['f-iot-nopower', 'f-iot-relay', 'f-iot-wifi', 'f-iot-touch', 'f-iot-firmware', 'f-iot-ledstrip'], note: 'برد هوشمند بی‌برق، رله‌ی کلیک‌کن بدون لامپ، وای‌فای و آنتن، پنل لمسی و کلید، فریمور و ری‌استارت، نوار LED رنگی' },
+  { id: 'dc', t: 'دیتاسنتر و رک (سرور و یو‌پی‌اس)', icon: '🖧', ids: ['f-srv-psu', 'f-srv-fan', 'f-srv-raid', 'f-srv-ram', 'f-srv-bmc', 'f-srv-net', 'f-srv-disk', 'f-srv-ups'], note: 'پاور افزونه، فن و خطای حرارت، کنترلر RAID، رم ECC، BMC/IPMI، کارت شبکه، هارد و برد پشتی، یو‌پی‌اس رک' },
+  { id: 'office', t: 'دستگاه اداری (پرینتر و کپی)', icon: '🖨️', ids: ['f-adm-printer', 'f-adm-toner', 'f-adm-fuser', 'f-adm-motor', 'f-adm-panel', 'f-adm-net', 'f-adm-scan', 'f-adm-fw'], note: 'تغذیه‌ی ۲۴ و ۵ ولت، سنسور دما و کاغذ، فیوزر و المنت، موتور درام، پنل و فلت، شبکه، اسکنر و فریمور' },
+  { id: 'ev2', t: 'وسایل نقلیه برقی (اسکوتر و خودرو)', icon: '🛴', ids: ['f-ev-mot-ctrl', 'f-ev-mot-hall', 'f-ev-mot-throttle', 'f-ev-mot-brake', 'f-ev-mot-dcdc', 'f-ev-mot-chg', 'f-ev-mot-bms', 'f-ev-mot-inst'], note: 'کنترلر و پل سه‌فاز، سنسور هال، دستگیره‌ی گاز، کلید ترمز، مبدل DC-DC، شارژر، BMS پکیج و داشبورد' },
+  { id: 'esp', t: 'ماژول ESP32 و ESP8266 (وای‌فای)', icon: '📶', ids: ['f-esp-psu', 'f-esp-boot', 'f-esp-wifi', 'f-esp-gpio', 'f-esp-adc', 'f-esp-usb', 'f-esp-flash'], note: 'تغذیه و رگولاتور ۳.۳ ولت، حالت بوت و BOOT، وای‌فای و آنتن، پایه‌ی GPIO، مبدل ADC، پورت USB و مبدل سریال، فلش خراب' },
+  { id: 'pdu', t: 'PDU و توزیع برق رک', icon: '🔋', ids: ['f-dc-pdu', 'f-dc-pdu-relay', 'f-dc-pdu-meter', 'f-dc-pdu-net', 'f-dc-pdu-surge', 'f-dc-pdu-ats', 'f-dc-pdu-fuse', 'f-dc-pdu-fan'], note: 'ورودی و فیوز و ریل‌های داخلی، رله‌ی هر خروجی، اندازه‌گیری جریان با شنت و هال، شبکه و SNMP، محافظ سرج، ATS برق پشتیبان، فیوز خروجی و فن و دمای رک' },
+  { id: 'audio', t: 'صدا، هدفون و مدار صوت', icon: '🎧', ids: ['f-audio-jack', 'f-audio-hum', 'f-audio-distort', 'f-audio-bt', 'f-audio-mic', 'f-audio-switch'], note: 'جک هدفون یک‌طرفه، وزوز و همهمه، اعوجاج صدا، اسپیکر بلوتوثی، میکروفن بی‌صدا، خش‌خش ولوم' },
   { id: 'phone', t: 'برد موبایل', icon: '📱', ids: ['f-phone-water', 'f-phone-nand', 'f-phone-touch', 'f-phone-no-service'], note: 'آب‌خوردگی، NAND و ری‌بوت‌لوپ، تاچ، آنتن' },
-  { id: 'tv', t: 'تلویزیون و اینورتر', icon: '📺', ids: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'], note: 'برد تغذیه‌ی تلویزیون، بک‌لایت و اینورتر ۱۲ به ۲۲۰' },
+  { id: 'tv', t: 'تلویزیون و اینورتر', icon: '📺', ids: ['f-tv-psu', 'f-tv-backlight', 'f-inverter', 'f-tv-nosignal', 'f-tv-panel', 'f-tv-tcon', 'f-tv-nosound', 'f-tv-mainboard', 'f-tv-hdmi', 'f-tv-usb', 'f-tv-remote', 'f-tv-standby', 'f-tv-lamp'], note: 'برد تغذیه‌ی تلویزیون، بک‌لایت و اینورتر ۱۲ به ۲۲۰، بدون سیگنال و تیونر، خط روی تصویر و فلت T-CON، برد T-CON، صدا و آمپلی‌فایر، برد اصلی و فلش، پورت HDMI و USB، سنسور IR، حالت آماده‌به‌کار، برد لامپ' },
   { id: 'psu', t: 'منبع تغذیه و سوئیچینگ', icon: '🔌', ids: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'], note: 'پاور ATX، افت زیر بار و حلقه‌ی فیدبک' },
   { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' },
   { id: 'printer3d', t: 'برد دستگاه چاپگر سه‌بعدی (3D Printer)', icon: '🧱', ids: ['f-3dp-mb', 'f-3dp-hotend', 'f-3dp-drv', 'f-3dp-fan', 'f-3dp-bed', 'f-3dp-limit', 'f-3dp-fw', 'f-3dp-safe'], note: 'برد اصلی و ریل‌های ۲۴/۵/۳.۳ ولت، هیتر و ترموستور، درایور استپر محورها و اکسترودر، فن‌ها و PWM خنک‌کننده، هیت‌بورد و ترمیستور صفحه، سوئیچ لیمیت و پراب صفر، فریمور و کارت SD و USB، حفاظت بیش‌دما و ترموستات ایمنی' },
@@ -88,7 +110,69 @@ const REPAIR_GROUPS = [
 ];
 const repairGroupOf = f => REPAIR_GROUPS.find(g => g.ids.includes(f.id)) || null;
 
-async function repairPage() {
+// ---------- دسته‌ی مهارتی، پله‌های یادگیری و پیش‌نیاز هر گروه ----------
+// هر گروه یک «دسته‌ی مهارتی» دارد که نشان می‌دهد کار تعمیرکار به چه چیزی مربوط است.
+const REPAIR_SKILLS = [
+  { id: 'digital', t: 'الکترونیک دیجیتال و منطق', icon: '🧩', note: 'بردهایی که با پردازنده، حافظه و سیگنال کار می‌کنند.' },
+  { id: 'power', t: 'قدرت و تغذیه', icon: '⚡', note: 'منبع تغذیه، اینورتر، شارژر و مدارهای پرتوان.' },
+  { id: 'motor', t: 'موتور، درایو و حرکت', icon: '⚙️', note: 'موتور، درایور پله‌ای، اینورتر موتور و کنترل حرکت.' },
+  { id: 'analog', t: 'صوت و آنالوگ', icon: '🎚️', note: 'آمپلی‌فایر، صدا، سنسور و اندازه‌گیری.' },
+  { id: 'appliance', t: 'لوازم خانگی و تهویه', icon: '🏠', note: 'یخچال، لباسشویی، کولر گازی و روشنایی.' },
+  { id: 'auto', t: 'خودرو و حمل‌ونقل برقی', icon: '🚗', note: 'ECU، BMS، شارژر خودرو و وسایل نقلیه برقی.' },
+  { id: 'industry', t: 'صنعت و کنترل', icon: '🏭', note: 'PLC، آسانسور، CNC و بردهای صنعتی.' },
+  { id: 'safety', t: 'ایمنی و تجهیزات حساس', icon: '🩺', note: 'تجهیزات پزشکی، آزمایشگاهی و ایزولاسیون.' },
+  { id: 'it', t: 'IT و زیرساخت', icon: '🖧', note: 'سرور، رک، دیتاسنتر، شبکه و دستگاه اداری.' },
+  { id: 'iot', t: 'هوشمند و بی‌سیم', icon: '📶', note: 'روشنایی هوشمند، IoT و ماژول‌های وای‌فای.' }
+];
+
+// دسته‌ی مهارتی هر گروه (کلید گروه → شناسه‌ی مهارت)
+const REPAIR_SKILL_OF = {
+  mb: 'digital', lap: 'digital', phone: 'digital', tv: 'digital', console: 'digital', iot: 'iot',
+  psu: 'power', ups: 'power', led: 'power', pv: 'power', ev: 'power', ess: 'power', weld: 'power', weldold: 'power',
+  cnc: 'motor', router: 'motor', printer3d: 'motor', lift: 'motor', ind: 'motor',
+  amp: 'analog', audio: 'analog', lab: 'analog', med: 'safety',
+  ac: 'appliance', appl: 'appliance', light: 'appliance',
+  ecu: 'auto', bms: 'auto', ev2: 'auto',
+  plc: 'industry', laser: 'industry',
+  cctv: 'it', dc: 'it', office: 'it', pdu: 'it', esp: 'iot'
+};
+
+// پله‌های یادگیری: ترتیب پیشنهادی برای یاد گرفتن تعمیرات (هر پله چند گروه)
+const REPAIR_STAIRS = [
+  { id: 's1', t: 'پله‌ی ۱ — پایه‌ها', icon: '🪜', desc: 'اول ابزار و ترتیب خطایابی را یاد بگیر، بعد وارد اولین گروه‌ها شو.', groups: ['psu', 'mb'] },
+  { id: 's2', t: 'پله‌ی ۲ — دستگاه‌های رایج', icon: '🪜', desc: 'لپ‌تاپ، موبایل، تلویزیون و لوازم خانگی؛ بیشترین کاری که در کارگاه می‌آید.', groups: ['lap', 'phone', 'tv', 'appl', 'ac'] },
+  { id: 's3', t: 'پله‌ی ۳ — قدرت و روشنایی', icon: '🪜', desc: 'منبع تغذیه، درایور LED، یو‌پی‌اس و اینورتر؛ اینجا ولتاژ بالا و احتیاط جدی.', groups: ['led', 'ups', 'light', 'pv', 'weld', 'weldold'] },
+  { id: 's4', t: 'پله‌ی ۴ — حرکت و کنترل', icon: '🪜', desc: 'درایور موتور، CNC، روتر، چاپگر سه‌بعدی، آسانسور و PLC.', groups: ['cnc', 'router', 'printer3d', 'lift', 'plc', 'ind'] },
+  { id: 's5', t: 'پله‌ی ۵ — خودرو و انرژی', icon: '🪜', desc: 'ECU، BMS، شارژر EV و وسایل نقلیه برقی.', groups: ['ecu', 'bms', 'ev', 'ess', 'ev2'] },
+  { id: 's6', t: 'پله‌ی ۶ — تخصصی', icon: '🪜', desc: 'کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، دستگاه اداری، پزشکی و آزمایشگاهی.', groups: ['amp', 'console', 'audio', 'iot', 'esp', 'dc', 'pdu', 'office', 'med', 'lab', 'cctv', 'laser'] }
+];
+
+// پیش‌نیاز هر گروه: شناسه‌ی گروه‌هایی که بهتر است قبلاً دیده باشی
+const REPAIR_PREREQ = {
+  mb: [], lap: ['mb'], phone: ['mb'], tv: ['psu'], console: ['psu', 'mb'],
+  psu: [], ups: ['psu'], led: ['psu'], pv: ['psu'], ev: ['psu', 'ecu'], ess: ['psu', 'bms'],
+  weld: ['psu'], weldold: ['weld'], cnc: ['psu', 'ind'], router: ['cnc'], printer3d: ['cnc'],
+  lift: ['ind', 'psu'], ind: ['psu'], amp: ['psu'], audio: ['amp'], lab: ['psu'], med: ['psu', 'lab'],
+  ac: ['appl'], appl: ['psu'], light: ['led'], ecu: ['psu'], bms: ['psu'], ev2: ['bms', 'ecu'],
+  plc: ['ind'], laser: ['psu'], cctv: ['psu', 'ind'], dc: ['psu'], office: ['psu'], iot: ['psu'], esp: ['iot'], pdu: ['dc']
+};
+
+const repairSkillOf = gid => REPAIR_SKILLS.find(s => s.id === (REPAIR_SKILL_OF[gid] || 'digital')) || REPAIR_SKILLS[0];
+// نوار کوتاه بالای هر گروه: دسته‌ی مهارتی، پله‌ی یادگیری و پیش‌نیازها (لینک‌دار)
+function rgMeta(g) {
+  const sk = repairSkillOf(g.id), st = repairStairOf(g.id);
+  const pre = (REPAIR_PREREQ[g.id] || []).map(id => {
+    const pg = REPAIR_GROUPS.find(x => x.id === id);
+    // لینک مستقیم به گروه؛ اگر کاربر فیلتر فعالی روی صفحه‌ی تعمیرات داشته باشد، خود صفحه فیلتر را برمی‌دارد و گروه را نشان می‌دهد
+    return pg ? `<a class="rpre" href="#/repair/${encodeURIComponent(pg.id)}">${pg.icon} ${esc(pg.t)}</a>` : '';
+  }).join('');
+  return `<span class="rskill">${sk.icon} ${esc(sk.t)}</span>`
+    + (st ? `<span class="rstair">${st.icon} ${esc(st.t)}</span>` : '')
+    + (pre ? `<span class="rprereq"><b>پیش‌نیاز:</b> ${pre}</span>` : `<span class="rprereq rpre-none">بدون پیش‌نیاز — از همین‌جا شروع کن</span>`);
+}
+const repairStairOf = gid => REPAIR_STAIRS.find(s => s.groups.includes(gid)) || null;
+
+async function repairPage(focus) {
   app.innerHTML = skeleton(6);
   const list = await faultsLoad();
   if (!list.length) return (app.innerHTML = '<h1>🛠️ تعمیرات انواع بورد</h1><div class="empty">درس‌های تعمیرات بارگذاری نشد.</div>');
@@ -97,12 +181,39 @@ async function repairPage() {
   const mine = list.filter(f => trackOfFault(f) === 'repair');
   const done = mine.filter(f => dn.includes(f.id)).length;
   const pct = mine.length ? Math.round(done / mine.length * 100) : 0;
+  // نقطه‌ی شروع (درس اول) برای دکمه‌ی پایین صفحه؛ شناسه‌ی ثابت ندارد تا با تغییر محتوا هم درست بماند
+  const firstId = (mine.find(f => /اتصال.?کوتاه|ترتیب/.test(f.fa)) || mine[0] || {}).id || 'f-no-power';
   app.innerHTML = `<h1>🛠️ تعمیرات انواع بورد</h1>
-  <p class="lead">بخش جداگانه‌ی تعمیرات: ${mine.length} درس برای مادربرد کامپیوتر، لپ‌تاپ، برد موبایل، تلویزیون، منبع تغذیه و برد صنعتی. هر درس پنج گام، صحنه‌ی متحرک با نام پایه‌ها و آزمون کوچک دارد.</p>
+  <p class="lead">بخش جداگانه‌ی تعمیرات: ${mine.length} درس در ${REPAIR_GROUPS.length} گروه — از مادربرد و لپ‌تاپ و موبایل تا کنسول بازی، صدا و هدفون، کولر گازی، CNC و چاپگر سه‌بعدی. هر درس پنج گام ساده و مبتدی‌پسند، صحنه‌ی متحرک با نام پایه‌ها و آزمون کوچک دارد.</p>
+  <div class="rstats"><span class="rstat">📚 ${mine.length} درس</span><span class="rstat">🗂️ ${REPAIR_GROUPS.length} گروه</span><span class="rstat">🎯 ${REPAIR_SKILLS.length} دسته‌ی مهارتی</span><span class="rstat">🪜 ${REPAIR_STAIRS.length} پله‌ی یادگیری</span><span class="rstat">🌱 ${mine.filter(f => (f.level || 'i') === 'b').length} مبتدی</span><span class="rstat">🔧 ${mine.filter(f => (f.level || 'i') === 'i').length} متوسط</span><span class="rstat">🔥 ${mine.filter(f => (f.level || 'i') === 'a').length} پیشرفته</span></div>
+  <div class="rguide"><b>🧭 از کجا شروع کنم؟</b>
+    <ol>
+      <li>اگر تازه‌کار هستی، اول <a href="#/faults/f-short">اتصال‌کوتاه</a> و <a href="#/faults/f-order">ترتیب خطایابی</a> را ببین تا با مولتی‌متر راحت شوی.</li>
+      <li>بعد از آن، یک <b>دسته‌ی مهارتی</b> و یک <b>پله‌ی یادگیری</b> را با چیپ‌های زیر انتخاب کن تا فقط گروه‌های همان بخش بمانند.</li>
+      <li>بعد یک گروه را انتخاب کن (مثلاً 📱 برد موبایل یا 🎮 کنسول بازی) و درس‌هایش را به ترتیب بخوان.</li>
+      <li>هر درس پنج گام دارد: گام را بخوان، صحنه را ببین، بعد آزمون کوچک را بزن. اگر ۱۰۰٪ شد، درس تمام است.</li>
+      <li>اگر یک گروه <b>پیش‌نیاز</b> دارد، روی چیپ سبز پیش‌نیاز بزن تا همان گروه باز شود و بعد برگرد.</li>
+      <li>آخر سر با <a href="#/exam">آزمون این مسیر</a> خودت را بسنج.</li>
+    </ol>
+    <p class="muted">هر گروه یک <b>دسته‌ی مهارتی</b> (مثل قدرت و تغذیه، حرکت، IT)، یک <b>پله‌ی یادگیری</b> و <b>پیش‌نیاز</b> دارد؛ روی چیپ‌های زیر بزن تا فهرست همان را ببینی.</p>
+  </div>
+  <div class="rsteps">
+    <div class="rsteps-col"><b>🪜 پله‌های یادگیری <small class="muted">(به ترتیب یاد بگیر)</small></b>
+      <ol class="rpath">${REPAIR_STAIRS.map(st => `<li><b>${esc(st.t)}</b> — ${esc(st.desc)}</li>`).join('')}</ol>
+      <div class="chipbar" role="group" aria-label="پله‌های یادگیری" id="rgstairs">${REPAIR_STAIRS.map(st => `<button class="cchip" data-rstair="${st.id}" title="${esc(st.desc)}">${st.icon} ${esc(st.t)} <small>${st.groups.length} گروه · ${mine.filter(f => st.groups.some(gid => (REPAIR_GROUPS.find(x => x.id === gid) || { ids: [] }).ids.includes(f.id))).length} درس</small></button>`).join('')}</div>
+      <p class="muted" id="rgstairdesc">یک پله را انتخاب کن؛ گروه‌های آن پله نشان داده می‌شوند.</p>
+    </div>
+    <div class="rsteps-col"><b>🎯 دسته‌ی مهارتی</b>
+      <div class="chipbar" role="group" aria-label="دسته‌ی مهارتی" id="rgskills">${REPAIR_SKILLS.map(sk => `<button class="cchip" data-rgskill="${sk.id}" title="${esc(sk.note)}">${sk.icon} ${esc(sk.t)} <small>${REPAIR_GROUPS.filter(g => (REPAIR_SKILL_OF[g.id] || 'digital') === sk.id).length} گروه · ${mine.filter(f => REPAIR_GROUPS.some(g => (REPAIR_SKILL_OF[g.id] || 'digital') === sk.id && g.ids.includes(f.id))).length} درس</small></button>`).join('')}</div>
+      <p class="muted" id="rgskilldesc">دسته‌ی مهارتی نشان می‌دهد کار این گروه به چه بخشی از الکترونیک مربوط است.</p>
+    </div>
+  </div>
   <div class="rbar"><div class="rbar-bg"><div class="rbar-fill" style="width:${pct}%"></div></div>
     <span class="muted">${done} از ${mine.length} درس تعمیرات تمام شده (${pct}٪)</span>
     <a class="btn ghost" href="#/exam">📝 آزمون این مسیر</a></div>
-  <div class="labbar"><input id="rgq" class="search" type="search" placeholder="جستجو در گروه‌های تعمیرات: کولر، LED، جوش، CNC…" aria-label="جستجوی گروه تعمیرات" autocomplete="off"></div>
+  <div class="labbar"><input id="rgq" class="search" type="search" placeholder="جستجو در گروه‌های تعمیرات: کولر، LED، جوش، CNC…" aria-label="جستجوی گروه تعمیرات" autocomplete="off">
+    <button class="copy" id="rgclear" hidden title="همه‌ی فیلترها را پاک کن">✕ پاک کردن فیلترها</button></div>
+  <div class="chipbar" role="group" aria-label="سطح درس‌ها" id="rglv">${[['all', 'همه‌ی سطح‌ها', '🎯'], ...Object.values(FLT_LEVELS).map(l => [l.id, l.t, l.icon])].map(([v, t, ic]) => `<button class="cchip lvchip" data-rglv="${v}">${ic} ${t} <small>${v === 'all' ? mine.length : mine.filter(f => (f.level || 'i') === v).length}</small></button>`).join('')}</div>
   <div class="chipbar" role="group" aria-label="گروه تعمیرات" id="rgchips">${REPAIR_GROUPS.map(g => `<button class="cchip" data-rg="${g.id}">${g.icon} ${esc(g.t)} <small>${mine.filter(f => g.ids.includes(f.id)).length}</small></button>`).join('')}</div>
   <p class="muted" id="rgcount" role="status"></p>
   <div class="rgrid" id="rgrid">${REPAIR_GROUPS.map(g => {
@@ -110,50 +221,74 @@ async function repairPage() {
     const gd = items.filter(f => dn.includes(f.id)).length;
     return `<section class="rgroup" id="rg-${g.id}">
       <h2>${g.icon} ${esc(g.t)} <small class="muted">${gd}/${items.length} تمام‌شده</small></h2>
+      <div class="rmeta">${rgMeta(g)}</div>
       <p class="muted">${esc(g.note)}</p>
       <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
         <span class="flart">${fltSceneFor(f)}</span>
-        <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small>
+        <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
         <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
         <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
     </section>`;
   }).join('')}</div>
-  <div class="cta"><a class="btn accent" href="#/faults/${encodeURIComponent((mine[0] || {}).id || 'f-no-power')}">شروع از درس اول تعمیرات</a>
-    <a class="btn ghost" href="#/">🗺️ همه‌ی مسیرهای یادگیری</a></div>`;
+  <div class="cta"><a class="btn accent" href="#/faults/${encodeURIComponent(firstId)}">شروع از درس اول تعمیرات</a>
+    <a class="btn ghost" href="#/">🗺️ همه‌ی مسیرهای یادگیری</a></div></div>`;
   // فیلتر گروه‌ها: با کلیک روی چیپ هر گروه یا تایپ در جستجو، فقط گروه‌های مربوط می‌مانند
   const rgGrid = document.getElementById('rgrid'), rgCnt = document.getElementById('rgcount'), rgQ = document.getElementById('rgq');
   if (!rgGrid || !rgCnt || !rgQ) return;
-  const RF = { q: '', g: 'all' };
+  const RF = { q: '', g: (focus && REPAIR_GROUPS.some(x => x.id === focus)) ? focus : 'all', lv: 'all', stair: 'all', skill: 'all' };
   const drawRG = () => {
     const q = RF.q.trim().toLowerCase();
     const show = g => {
-      const items = mine.filter(f => g.ids.includes(f.id));
+      const items = mine.filter(f => g.ids.includes(f.id) && (RF.lv === 'all' || (f.level || 'i') === RF.lv));
+      if (!items.length) return false;
       if (RF.g !== 'all' && g.id !== RF.g) return false;
+      if (RF.stair !== 'all') { const st = repairStairOf(g.id); if (!st || st.id !== RF.stair) return false; }
+      if (RF.skill !== 'all' && (REPAIR_SKILL_OF[g.id] || 'digital') !== RF.skill) return false;
       if (!q) return true;
       return (g.t + ' ' + (g.note || '') + ' ' + items.map(f => f.fa + ' ' + f.en + ' ' + f.tool).join(' ')).toLowerCase().includes(q);
     };
     const gs = REPAIR_GROUPS.filter(show);
     app.querySelectorAll('[data-rg]').forEach(b => b.classList.toggle('on', b.dataset.rg === RF.g));
+    app.querySelectorAll('[data-rglv]').forEach(b => b.classList.toggle('on', b.dataset.rglv === RF.lv));
+    app.querySelectorAll('[data-rstair]').forEach(b => b.classList.toggle('on', b.dataset.rstair === RF.stair));
+    app.querySelectorAll('[data-rgskill]').forEach(b => b.classList.toggle('on', b.dataset.rgskill === RF.skill));
+    const sd = document.getElementById('rgstairdesc'), kd = document.getElementById('rgskilldesc');
+    const st0 = REPAIR_STAIRS.find(x => x.id === RF.stair), sk0 = REPAIR_SKILLS.find(x => x.id === RF.skill);
+    if (sd) sd.textContent = st0 ? (st0.t + ' — ' + st0.desc) : 'یک پله را انتخاب کن؛ گروه‌های آن پله نشان داده می‌شوند.';
+    if (kd) kd.textContent = sk0 ? (sk0.t + ' — ' + sk0.note) : 'دسته‌ی مهارتی نشان می‌دهد کار این گروه به چه بخشی از الکترونیک مربوط است.';
     rgGrid.innerHTML = gs.length ? gs.map(g => {
-      const items = mine.filter(f => g.ids.includes(f.id));
+      const items = mine.filter(f => g.ids.includes(f.id) && (RF.lv === 'all' || (f.level || 'i') === RF.lv));
       const gd = items.filter(f => dn.includes(f.id)).length;
       return `<section class="rgroup" id="rg-${g.id}">
         <h2>${g.icon} ${esc(g.t)} <small class="muted">${gd}/${items.length} تمام‌شده</small></h2>
+        <div class="rmeta">${rgMeta(g)}</div>
         <p class="muted">${esc(g.note)}</p>
         <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
-          <span class="flart">${fltSceneFor(f)}</span>
-          <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small>
+          <span class="flart">${fltSceneThumb(f)}</span>
+          <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
           <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
           <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
       </section>`;
     }).join('') : '<div class="empty">گروهی با این فیلتر پیدا نشد. <button class="copy" id="rgreset">پاک کردن فیلترها</button></div>';
+    const clearRG = () => { RF.q = ''; RF.g = 'all'; RF.lv = 'all'; RF.stair = 'all'; RF.skill = 'all'; rgQ.value = ''; drawRG(); };
     const rs = document.getElementById('rgreset');
-    if (rs) rs.onclick = () => { RF.q = ''; RF.g = 'all'; rgQ.value = ''; drawRG(); };
-    rgCnt.textContent = (gs.length === REPAIR_GROUPS.length && !q) ? '' : `${gs.length} گروه از ${REPAIR_GROUPS.length} گروه`;
+    if (rs) rs.onclick = clearRG;
+    const rc = document.getElementById('rgclear');
+    if (rc) rc.onclick = clearRG;
+    const filtered = !(gs.length === REPAIR_GROUPS.length && !q && RF.lv === 'all' && RF.stair === 'all' && RF.skill === 'all' && RF.g === 'all');
+    rgCnt.textContent = filtered ? `${gs.length} گروه از ${REPAIR_GROUPS.length} گروه` : '';
+    if (rc) rc.hidden = !filtered;
   };
   rgQ.oninput = e => { RF.q = e.target.value; drawRG(); };
   app.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { RF.g = RF.g === b.dataset.rg ? 'all' : b.dataset.rg; drawRG(); });
+  app.querySelectorAll('[data-rglv]').forEach(b => b.onclick = () => { RF.lv = RF.lv === b.dataset.rglv ? 'all' : b.dataset.rglv; drawRG(); });
+  app.querySelectorAll('[data-rstair]').forEach(b => b.onclick = () => { RF.stair = RF.stair === b.dataset.rstair ? 'all' : b.dataset.rstair; RF.g = 'all'; drawRG(); });
+  app.querySelectorAll('[data-rgskill]').forEach(b => b.onclick = () => { RF.skill = RF.skill === b.dataset.rgskill ? 'all' : b.dataset.rgskill; RF.g = 'all'; drawRG(); });
   drawRG();
+  if (RF.g !== 'all') {
+    const tgt = document.getElementById('rg-' + RF.g);
+    if (tgt && tgt.scrollIntoView) tgt.scrollIntoView({ block: 'start' });
+  }
 }
 
 // ---------- صفحه‌ی یک درس خطایابی ----------
@@ -164,7 +299,8 @@ async function faultPage(id) {
   if (!f) { app.innerHTML = '<h1>🧪 خطایابی</h1><div class="empty">این درس پیدا نشد. <a href="#/faults">فهرست درس‌ها</a></div>'; return; }
   setTitle(f.fa);
   app.innerHTML = `<p class="muted"><a href="#/faults">‹ همه‌ی درس‌های خطایابی</a></p>
-  <div class="phero flhero"><div class="pbig">${f.icon}</div><div><h1>${esc(f.fa)}</h1><p class="lead" dir="ltr">${esc(f.en)}</p><p>${esc(f.intro)}</p><p class="muted">🧰 ابزار: ${esc(f.tool)}</p></div></div>
+  <div class="phero flhero"><div class="pbig">${f.icon}</div><div><h1>${esc(f.fa)}</h1><p>${fltLevelChip(f)}</p><p class="lead" dir="ltr">${esc(f.en)}</p><p>${esc(f.intro)}</p><p class="muted">🧰 ابزار: ${esc(f.tool)}</p></div></div>
+  ${f.simple ? `<div class="flsimple"><b>🧒 به زبان ساده:</b> ${esc(f.simple)}</div>` : ''}
   <div id="flteach"></div>
   <div id="flquiz"></div>
   ${typeof feedbackHTML === 'function' ? feedbackHTML() : ''}`;

@@ -37,7 +37,7 @@ async function profilePage() {
   app.innerHTML = `<h1>📈 پیشرفت من</h1>
   <section class="prof"><div class="ring"><svg viewBox="0 0 120 120"><circle class="rbg" cx="60" cy="60" r="54"/><circle class="rfg" cx="60" cy="60" r="54" stroke-dasharray="${pct * 3.393} 339.3" transform="rotate(-90 60 60)"/></svg><b>${level}</b><span>سطح</span></div>
   <div><h2 style="margin:0">${LEVELS[level - 1]}</h2><p class="muted">${p.xp} امتیاز تجربه · ${p.me ? esc(p.me.username) : 'مهمان'}</p>
-  ${p.me ? '' : '<a href="#/login">وارد شوید تا پیشرفتتان ذخیره شود</a>'}</div></section>
+  ${p.me ? '' : '<a class="btn ghost" href="#/login">وارد شوید تا پیشرفتتان ذخیره شود</a>'}</div></section>
   <div class="kpis"><div><b>${p.dn.length}/${p.fs.length}</b><span>درس رفع عیب تمام‌شده</span></div>
   <div><b>${p.ps.length}</b><span>🔩 قطعه در دسترس</span></div>
   <div><b>${p.best ? p.best + '٪' : '—'}</b><span>بهترین نمره‌ی آزمون</span></div>

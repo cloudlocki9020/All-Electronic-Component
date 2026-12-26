@@ -23,7 +23,9 @@ async function homePage(track) {
   const seq = window.__homeSeq;
   const list = await faultsLoad();
   const parts = (typeof partsLoad === 'function') ? await partsLoad().catch(() => []) : [];
-  if (seq !== window.__homeSeq || route().name !== 'home') return;   // مسیر عوض شده است
+  // مسیر عوض شده است (خانه یا مسیر «track» هر دو همین صفحه را نشان می‌دهند)
+  const rNow = route().name;
+  if (seq !== window.__homeSeq || (rNow !== 'home' && rNow !== 'track')) return;
   const dn = doneFaults();
   const F = { q: '', st: 'all', cat: 'all', track: TRACKS.some(t => t.id === track) ? track : 'all' };
   const catOf = catOfFault;
@@ -63,7 +65,7 @@ async function homePage(track) {
     cnt.textContent = out.length === list.length ? '' : `${out.length} درس پیدا شد`;
     grid.innerHTML = out.length ? out.map(f => `<a class="mcard ${dn.includes(f.id) ? 'done' : ''}" style="--c:${PALETTE[Math.max(0, CATS.findIndex(c => c.id === catOf(f).id)) % PALETTE.length]}" href="#/faults/${encodeURIComponent(f.id)}">
       <span class="mico">${esc(f.icon || '🧪')}</span><span class="mbody"><b>${esc(f.fa)}</b>
-      <small>${f.steps.length} گام · ${f.quiz.length} سؤال · ${esc(catOf(f).t)}</small><em>${esc(f.tool)}</em></span>
+      <small>${f.steps.length} گام · ${f.quiz.length} سؤال · ${esc(catOf(f).t)} · ${(typeof fltLevelChip === 'function' ? fltLevelChip(f) : '')}</small><em>${esc(f.tool)}</em></span>
       <span class="mstar">${dn.includes(f.id) ? '✓' : '○'}</span></a>`).join('')
       : '<div class="empty">درسی با این فیلتر پیدا نشد. <button class="copy" id="freset">پاک کردن فیلترها</button></div>';
     const rs = document.getElementById('freset');
@@ -101,7 +103,7 @@ async function render() {
     if (r.name === 'home' || r.name === '') await homePage(r.arg);
     else if (r.name === 'track') await homePage(r.arg);
     else if (r.name === 'faults') { r.arg ? await faultPage(r.arg) : await faultsPage(); }
-    else if (r.name === 'repair') await repairPage();
+    else if (r.name === 'repair') await repairPage(r.arg);
     else if (r.name === 'parts') { r.arg ? await partPage(r.arg) : await partsPage(); }
     else if (r.name === 'exam') await examPage();
     else if (r.name === 'profile') await profilePage();

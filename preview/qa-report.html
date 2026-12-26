@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گزارش خطایابی زنده — آکادمی الکترونیک</title>
+<style>
+  :root{--bg:#0d1220;--card:#141b2c;--line:#26304a;--tx:#e8eefc;--soft:#93a4c4;--ok:#34c97a;--bad:#f2635a;--warn:#f5c542;--blue:#7aa2ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.9 Tahoma,system-ui,sans-serif;padding:26px 14px}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:21px;margin:0 0 4px}
+  p.sub{margin:0 0 20px;color:var(--soft);font-size:13px}
+  h2{font-size:16px;margin:26px 0 10px;padding-right:10px;border-right:4px solid var(--blue)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .kpi b{display:block;font-size:22px;line-height:1.4}
+  .kpi span{color:var(--soft);font-size:12.5px}
+  .kpi.g b{color:var(--ok)}.kpi.r b{color:var(--bad)}.kpi.y b{color:var(--warn)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13.5px}
+  th,td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#182136;color:var(--soft);font-size:12.5px;font-weight:700}
+  tr:last-child td{border-bottom:0}
+  td.n{font-family:monospace;direction:ltr;text-align:left;font-size:12.5px;color:var(--blue);white-space:nowrap}
+  .tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:11.5px;font-weight:700;white-space:nowrap}
+  .tag.ok{background:#12291d;color:var(--ok);border:1px solid #2c6b45}
+  .tag.fix{background:#1b2438;color:var(--blue);border:1px solid #34507f}
+  code{background:#1b2438;padding:1px 5px;border-radius:5px;font-size:12px;direction:ltr;display:inline-block}
+  ul.plain{list-style:none;padding:0;margin:0}
+  ul.plain li{background:var(--card);border:1px solid var(--line);border-right:3px solid var(--blue);border-radius:10px;padding:9px 13px;margin-bottom:7px;font-size:13.5px}
+  ul.plain li.ok{border-right-color:var(--ok)}
+  .shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .shot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+  .shot img{width:100%;border-radius:10px;display:block}
+  .shot span{display:block;color:var(--soft);font-size:12px;margin-top:6px}
+  .note{color:var(--soft);font-size:12.5px}
+  footer{margin-top:26px;color:var(--soft);font-size:12.5px;border-top:1px solid var(--line);padding-top:12px}
+</style></head><body><div class="wrap">
+<h1>🔍 گزارش خطایابی زنده — موبایل، تبلت و دسکتاپ</h1>
+<p class="sub">Chrome بی‌سر + CDP روی <code>http://127.0.0.1:3462</code> — ۱۶ مسیر × ۳ اندازه (۳۹۰ / ۷۶۸ / ۱۲۸۰) = ۴۸ بازبینی زنده، بدون هیچ خطای کنسول، اجرایی یا پاسخ ≥۴۰۰.</p>
+
+<div class="kpis">
+  <div class="kpi g"><b>۰</b><span>خطای کنسول / اجرایی در ۴۸ بازبینی</span></div>
+  <div class="kpi g"><b>۰</b><span>پاسخ شبکه‌ی ≥۴۰۰ یا درخواست ناموفق</span></div>
+  <div class="kpi g"><b>۰</b><span>سرریز افقی (scrollWidth − clientWidth) در هر ۴۸</span></div>
+  <div class="kpi r"><b>۴</b><span>مشکل چیدمان/ظاهر موبایل پیدا و رفع شد</span></div>
+  <div class="kpi g"><b>۵۸۴۹</b><span>بررسی <code>npm run check</code>، ۰ خطا</span></div>
+  <div class="kpi g"><b>۱۱۳</b><span>آزمون موفق (۱۹ + ۶۵ + ۲۹)</span></div>
+</div>
+
+<h2>🐞 مشکلات پیدا‌شده و رفع‌شده</h2>
+<table>
+  <tr><th>#</th><th>کجا</th><th>مشکل</th><th>رفع</th><th>وضعیت</th></tr>
+  <tr>
+    <td>۱</td><td>نوار چیپ‌ها (خانه، تعمیرات، قطعات) در موبایل و تبلت</td>
+    <td>نوار افقی از سمت چپ شروع می‌شد و ماسک محوشدگی در سمت اشتباه بود؛ در RTL کاربر باید برعکس می‌کشید و انتهای نوار بریده دیده می‌شد.</td>
+    <td><code>mask-image: linear-gradient(to right, …)</code> + <code>padding-inline-start: 16px</code> + <code>scroll-padding-inline-start</code>؛ حالا اسکرول از راست شروع می‌شود.</td>
+    <td><span class="tag fix">رفع شد</span></td>
+  </tr>
+  <tr>
+    <td>۲</td><td>کارت قطعه در موبایل</td>
+    <td>متن <code>pbody</code> ۱۴۰px ارتفاع و ۲۳۰px عرض داشت و پیکان <code>›</code> زیر کارت و از راست‌چین خارج می‌شد؛ تصویر ۷۲px کنار متن له می‌شد.</td>
+    <td>زیر ۶۲۰px: <code>.pcard{flex-direction:column}</code>، تصویر تمام‌عرض ۷۸px، پیکان به پایین/چرخیده.</td>
+    <td><span class="tag fix">رفع شد</span></td>
+  </tr>
+  <tr>
+    <td>۳</td><td>عنوان هیرو در موبایل</td>
+    <td><code>h1</code> هیرو ۲۸px بود و در ۳۹۰px به دو خط می‌شکست با فاصله‌ی کم.</td>
+    <td>در ≤۹۰۰px: <code>.hero h1{font-size:2rem; line-height:1.35}</code>؛ در ≤۳۸۰px: ۱.۷۸rem.</td>
+    <td><span class="tag fix">رفع شد</span></td>
+  </tr>
+  <tr>
+    <td>۴</td><td>صفحه‌ی پروفایل — لینک ورود</td>
+    <td>لینک «وارد شوید تا پیشرفتتان ذخیره شود» ۲۳px ارتفاع داشت (هدف لمسی کوچک).</td>
+    <td>به دکمه‌ی <code>btn ghost</code> تبدیل شد (۴۸px).</td>
+    <td><span class="tag fix">رفع شد</span></td>
+  </tr>
+</table>
+
+<h2>✅ اندازه‌ی المان‌ها و خوانایی در سه اندازه (سنجش زنده)</h2>
+<table>
+  <tr><th>نمونه</th><th>موبایل ۳۹۰px</th><th>تبلت ۷۶۸px</th><th>دسکتاپ ۱۲۸۰px</th></tr>
+  <tr><td>اندازه‌ی فونت پایه (<code>html</code>)</td><td class="n">17.5px</td><td class="n">17px</td><td class="n">16px</td></tr>
+  <tr><td><code>h1</code> هیرو</td><td class="n">32px</td><td class="n">32px</td><td class="n">37.6px</td></tr>
+  <tr><td><code>h1</code> صفحه‌های دیگر</td><td class="n">25.4px</td><td class="n">34px</td><td class="n">37.6px</td></tr>
+  <tr><td>چیپ <code>.cchip</code></td><td class="n">46px</td><td class="n">44px</td><td class="n">~38px</td></tr>
+  <tr><td>دکمه‌ی <code>.btn</code> / گزینه‌ی <code>.opt</code></td><td class="n">50 / 56px</td><td class="n">48px</td><td class="n">44px</td></tr>
+  <tr><td>لینک پیش‌نیاز <code>.rpre</code></td><td class="n">46px</td><td class="n">44px</td><td class="n">23px (ماوس)</td></tr>
+  <tr><td>هدف‌های زیر ۳۰px</td><td class="n">0</td><td class="n">0</td><td class="n">0 در فهرست‌ها</td></tr>
+  <tr><td>سرریز افقی</td><td class="n">0</td><td class="n">0</td><td class="n">0</td></tr>
+</table>
+<p class="note">در موبایل و تبلت هیچ هدف لمسی زیر ۳۰px نمانده؛ در دسکتاپ چند لینک درون‌متنی (راهنما و پیش‌نیاز) عمداً کوچک‌ترند چون با ماوس کار می‌شوند و قاعده‌ی بزرگ‌سازی مخصوص <code>pointer: coarse</code> است.</p>
+
+<h2>📱 اسکرین‌شات‌های زنده</h2>
+<div class="shots">
+  <div class="shot"><img src="shots/m-home.jpg" alt="خانه در موبایل"><span>خانه — موبایل ۳۹۰px</span></div>
+  <div class="shot"><img src="shots/m-repair.jpg" alt="تعمیرات در موبایل"><span>تعمیرات — موبایل ۳۹۰px</span></div>
+  <div class="shot"><img src="shots/m-parts.jpg" alt="قطعات در موبایل"><span>قطعات — موبایل ۳۹۰px</span></div>
+  <div class="shot"><img src="shots/m-lesson.jpg" alt="درس در موبایل"><span>درس — موبایل ۳۹۰px</span></div>
+  <div class="shot"><img src="shots/t-home.jpg" alt="خانه در تبلت"><span>خانه — تبلت ۷۶۸px</span></div>
+  <div class="shot"><img src="shots/t-repair.jpg" alt="تعمیرات در تبلت"><span>تعمیرات — تبلت ۷۶۸px</span></div>
+</div>
+
+<h2>✅ چیزهایی که در ۴۸ بازبینی سالم بودند</h2>
+<ul class="plain">
+  <li class="ok">۱۶ مسیر: خانه، فهرست درس‌ها، درس، تعمیرات، قطعات، یک قطعه، آزمون، پروفایل، جدول امتیازات، سرفصل‌ها، درباره، ورود، کارگاه، گواهی، مسیر، ۴۰۴ — در هر سه اندازه بدون خطای کنسول/شبکه/اجرایی.</li>
+  <li class="ok">هیچ متن بریده‌شده‌ای (<code>clipped</code>) در ۴۸ بازبینی پیدا نشد.</li>
+  <li class="ok">عنوان <code>h1</code> در همه‌ی مسیرها و همه‌ی اندازه‌ها پر و خوانا بود؛ مسیرهای <code>#/track/core</code> و <code>#/track/repair</code> محتوا رندر می‌کنند.</li>
+  <li class="ok">صفحه‌ی تعمیرات: ۳۶ گروه، ۲۷۶ درس، ۶ پله، ۱۰ دسته‌ی مهارتی، فیلترها و دکمه‌ی «پاک کردن فیلترها».</li>
+  <li class="ok">آزمون‌ها پس از تغییرات: <code>npm run check</code> ۵۸۴۹/۰، <code>npm test</code> ۱۹/۱۹، <code>npm run smoke</code> ۶۵/۰، <code>npm run live</code> ۲۹/۰.</li>
+</ul>
+
+<footer>
+  فاز ۴۳ خطایابی زنده — فایل‌های تغییریافته: <code>public/style.css</code> (نوار چیپ‌ها، کارت قطعه در موبایل، عنوان هیرو)، <code>public/js/profile.js</code> (دکمه‌ی ورود)، <code>public/sw.js</code> (mk-v266).
+</footer>
+</div></body></html>

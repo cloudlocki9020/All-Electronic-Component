@@ -7,9 +7,15 @@ const TEXT_SIZES = [
   { id: 'lg', t: 'بزرگ', icon: '🔶', px: 18, note: 'خوانا‌تر؛ مناسب چشم‌های خسته و موبایل' }
 ];
 
+// پیش‌فرض روی موبایل و تبلت «متوسطِ درشت‌تر» است تا بدون تنظیم دستی هم خوانا باشد
+function isHandheld() {
+  try { return window.matchMedia('(max-width: 900px)').matches || window.matchMedia('(pointer: coarse)').matches; } catch { return false; }
+}
+
 function textSizeNow() {
   const v = localStorage.getItem('textsize');
-  return TEXT_SIZES.some(s => s.id === v) ? v : 'md';
+  if (TEXT_SIZES.some(s => s.id === v)) return v;
+  return 'md';
 }
 
 function applyTextSize(id) {
@@ -41,7 +47,7 @@ function openTextSize() {
     const box = el.querySelector('.tsize-box');
     const html = `<div class="tsize-box" role="document">
       <h2 id="ts-title">🔤 اندازه‌ی متن</h2>
-      <p class="muted">اندازه‌ی نوشته‌های سایت را برای خودت تنظیم کن. انتخاب روی همین دستگاه ذخیره می‌شود.</p>
+      <p class="muted">اندازه‌ی نوشته‌های سایت را برای خودت تنظیم کن. انتخاب روی همین دستگاه ذخیره می‌شود.${isHandheld() ? ' روی موبایل و تبلت، اندازه‌ی پیش‌فرض کمی بزرگ‌تر تنظیم شده است.' : ''}</p>
       <div class="tsize-opts" role="radiogroup" aria-labelledby="ts-title">
         ${TEXT_SIZES.map(s => `<button class="tsize-opt ${s.id === cur ? 'on' : ''}" role="radio" aria-checked="${s.id === cur}" data-sz="${s.id}">
           <span class="tsize-ico">${s.icon}</span>
