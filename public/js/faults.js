@@ -63,6 +63,7 @@ const REPAIR_GROUPS = [
   { id: 'tv', t: 'تلویزیون و اینورتر', icon: '📺', ids: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'], note: 'برد تغذیه‌ی تلویزیون، بک‌لایت و اینورتر ۱۲ به ۲۲۰' },
   { id: 'psu', t: 'منبع تغذیه و سوئیچینگ', icon: '🔌', ids: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'], note: 'پاور ATX، افت زیر بار و حلقه‌ی فیدبک' },
   { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' },
+  { id: 'weld', t: 'دستگاه جوش اینورتری', icon: '🔥', ids: ['f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed'], note: 'بی‌برق و باس، پل IGBT و خطای اضافه‌جریان، درایور و اپتوکوپلر، بی‌خروجی و ترانس، فن و حرارت، نمایشگر و ولوم، HF و گاز TIG، موتور تغذیه سیم MIG' },
   { id: 'pv', t: 'اینورتر خورشیدی (PV)', icon: '☀️', ids: ['f-pv-no-power', 'f-pv-mppt', 'f-pv-igbt', 'f-pv-relay', 'f-pv-comm', 'f-pv-battery', 'f-pv-string', 'f-pv-cooling'], note: 'بی‌برق، MPPT و بوست، پل IGBT، رله‌ی شبکه و حفاظت جزیره‌ای، ارتباط، باتری هیبرید، خطای رشته و خنک‌کاری' },
   { id: 'amp', t: 'آمپلی‌فایر و اسپیکر اکتیو', icon: '🔊', ids: ['f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd'], note: 'بی‌برق و ریل دوگانه، آی‌سی توان، پری‌آمپ و وزوز، رله‌ی حفاظت، بلندگو و کراس‌اور، منبع سوئیچینگ، BTL و طبقه‌ی D' },
   { id: 'ev', t: 'شارژر EV و ایستگاه شارژ', icon: '🚗', ids: ['f-evse-no-power', 'f-evse-contactor', 'f-evse-pilot', 'f-evse-prox', 'f-evse-meter', 'f-obc-hv', 'f-obc-igbt', 'f-obc-dcdc', 'f-obc-comm'], note: 'ایستگاه بی‌برق، کنتاکتور، خط CP و PP، اندازه‌گیری انرژی؛ باس HV، IGBT و PFC، مبدل DC-DC و CAN' },
@@ -71,7 +72,7 @@ const REPAIR_GROUPS = [
   { id: 'ac', t: 'کولر گازی (اسپلیت)', icon: '❄️', ids: ['f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display'], note: 'تغذیه‌ی برد داخلی، سنسور و خطای E، فن، رله و فرمان، خط ارتباطی، IPM و درایور سوپاپ' },
   { id: 'appl', t: 'لوازم خانگی (لباسشویی و یخچال)', icon: '🌀', ids: ['f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display', 'f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display'], note: 'منبع تغذیه و رله‌های لباسشویی، درایور BLDC، سنسور و پنل، برد یخچال، دفروست، کمپرسور، فن و نمایشگر' },
   { id: 'ecu', t: 'برد خودرو (ECU)', icon: '🚗', ids: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'], note: 'برق KL30/KL15، سنسور و مرجع ۵ ولت، خط CAN، درایور عملگر، فلش و ایموبیلایزر' },
-  { id: 'weld', t: 'اینورتر جوشکاری', icon: '🔥', ids: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'], note: 'IGBT و مقاومت گیت، درایور و پالس، ترانس و دیود خروجی، فیدبک جریان' }
+  { id: 'weld', t: 'اینورتر جوشکاری', icon: '🔥', ids: ['f-weld-bridge', 'f-weld-gatedrv', 'f-weld-output', 'f-weld-feedback'], note: 'IGBT و مقاومت گیت، درایور و پالس، ترانس و دیود خروجی، فیدبک جریان' }
 ];
 const repairGroupOf = f => REPAIR_GROUPS.find(g => g.ids.includes(f.id)) || null;
 

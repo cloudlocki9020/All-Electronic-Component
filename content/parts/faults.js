@@ -207,4 +207,5 @@ module.exports.FAULTS_ALL = FAULTS
   .concat(require('./faults14.js').FAULTS14)
   .concat(require('./faults15.js').FAULTS15)
   .concat(require('./faults16.js').FAULTS16)
-  .concat(require('./faults17.js').FAULTS17);
+  .concat(require('./faults17.js').FAULTS17)
+  .concat(require('./faults18.js').FAULTS18);
