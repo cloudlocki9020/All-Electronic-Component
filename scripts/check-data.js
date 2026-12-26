@@ -92,6 +92,13 @@ ok(searchParts(parts, 'مقاومت').length > 0, 'جستجوی فارسی نت�
 ok(searchParts(parts, 'AMS1117').some(p => /AMS1117/i.test(p.en)), 'جستجوی کد قطعه کار نمی‌کند');
 ok(searchParts(parts, 'zzzz-ناموجود').length === 0, 'جستجوی بی‌معنی باید خالی باشد');
 ok(relatedParts(parts, parts[0]).alts === parts[0].alt, 'relatedParts خروجی درست نمی‌دهد');
+// هر قطعه باید نقشه‌ی پایه‌ی تصویری داشته باشد (pinMapSVG برای صفحه‌ی قطعه)
+{
+  const pm = require(path.join(root, 'public/js/parts-pinmap.js'));
+  const miss = parts.filter(p => !pm.pinMapOf(p.en)).map(p => p.en);
+  ok(!miss.length, `قطعه‌های بدون نقشه‌ی پایه: ${miss.slice(0, 5).join('، ')}${miss.length > 5 ? ' …' : ''}`);
+  ok(pm.pinMapSVG(parts[0]).includes('viewBox'), 'نقشه‌ی پایه SVG معتبر نیست');
+}
 console.log('  ' + parts.length + ' قطعه در ' + new Set(parts.map(p => p.cat)).size + ' دسته');
 
 section('دسته‌بندی و مسیرهای رابط کاربری (cats.js)');
@@ -186,6 +193,12 @@ ok(/scBar\(\)/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]), 
 ok(svgBars >= 1, 'تابع scBar در صحنه‌ها استفاده نشده');
 ok(/function fltStepBar/.test(scSrc), 'تابع fltStepBar در scenes.js نیست');
 ok(/fltStepBar\(/.test(fs.readFileSync(path.join(root, 'public/js/faults.js'), 'utf8')), 'faults.js نوار پیشرفت صحنه را به‌روز نمی‌کند');
+// برگشت صفحه‌ی آزمون: کاربر باید بتواند دکمه‌ی قبلی/بعدی را با صفحه‌کلید هم بزند (ArrowRight/ArrowLeft)
+{
+  const ex = fs.readFileSync(path.join(root, 'public/js/exam.js'), 'utf8');
+  ok(/startExam\(false, b\.dataset\.ex\)|startExam\(false, *[a-z]/.test(ex), 'صفحه‌ی آزمون دکمه‌ی آزمون هر مسیر را به startExam وصل نمی‌کند');
+  ok(/\?track=/.test(ex) && /api\/exam' \+/.test(ex), 'آزمون هر مسیر (?track=) از رابط کاربری فراخوانده نمی‌شود');
+}
 ['sc-pbar', 'sc-pbg', 'sc-pfill', 'sc-pdots', 'sc-pdot', 'sc-ppct'].forEach(c => ok(scCss.includes('.' + c), 'استایل نوار پیشرفت در CSS نیست: ' + c));
 
 // هر کلاس sc-* که در صحنه‌ها استفاده می‌شود باید در CSS انیمیشن یا استایل داشته باشد
@@ -208,6 +221,8 @@ const banned = /(mtcna|ccna|ccnp|routeros|winbox|mtcre|mtcwe|hotspot|pppoe|vlan|
 const webDirs = ['content/lessons', 'content/scenarios', 'content/questions', 'public/js/cmd.js', 'public/js/lab.js', 'public/js/sandbox.js'];
 webDirs.forEach(d => ok(!fs.existsSync(path.join(root, d)), `باقی‌مانده‌ی آموزش شبکه: ${d}`));
 faults.forEach(f => ok(!banned.test(f.fa + ' ' + f.en + ' ' + f.intro), 'متن شبکه‌ای در درس رفع عیب: ' + f.id));
+// محتوای قطعه‌ها هم نباید به آموزش شبکه (برند/نرم‌افزار روتر) اشاره کند
+parts.forEach(p => ok(!banned.test([p.fa, p.en, p.desc, p.where, (p.tags || []).join(' '), (p.alt || []).map(a => a.en + ' ' + a.fa).join(' ')].join(' ')), 'متن شبکه‌ای در قطعه: ' + p.en));
 // پیش‌نمایش‌های قدیمی هم باید پاک باشند (پوشه‌ی preview در ریشه‌ی پروژه)
 const pvDir = path.join(root, 'preview');
 if (fs.existsSync(pvDir)) {

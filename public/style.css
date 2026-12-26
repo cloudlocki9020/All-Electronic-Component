@@ -1183,3 +1183,12 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .flcard.done { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .flcard { position: relative; }
 .flcard.done .flbody b::before { content: '✓ '; color: var(--ok); font-weight: 900; }
+
+/* پرسش‌های رایج قطعه: کلاس .pfaq در صفحه‌ی قطعه به کار می‌رود */
+.pfaq .faq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:8px}
+.pfaq .faq summary{font-weight:700;font-size:var(--fs-md);cursor:pointer}
+.pfaq .faq p{margin:.5em 0 0;color:var(--soft);font-size:var(--fs-md);line-height:var(--lh)}
+
+/* نوار «اینترنت قطع است» (pwa.js) */
+.offlinebar{position:fixed;left:0;right:0;top:0;z-index:60;background:var(--accent,#f4a259);color:#3a2100;font-weight:800;font-size:var(--fs-sm);text-align:center;padding:4px 12px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+@media (max-width:860px){.offlinebar{top:64px}}

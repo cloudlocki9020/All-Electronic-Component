@@ -160,7 +160,8 @@ async function faultPage(id) {
   app.innerHTML = `<p class="muted"><a href="#/faults">‹ همه‌ی درس‌های خطایابی</a></p>
   <div class="phero flhero"><div class="pbig">${f.icon}</div><div><h1>${esc(f.fa)}</h1><p class="lead" dir="ltr">${esc(f.en)}</p><p>${esc(f.intro)}</p><p class="muted">🧰 ابزار: ${esc(f.tool)}</p></div></div>
   <div id="flteach"></div>
-  <div id="flquiz"></div>`;
+  <div id="flquiz"></div>
+  ${typeof feedbackHTML === 'function' ? feedbackHTML() : ''}`;
   fltTeach(f);
   document.getElementById('flquiz').innerHTML = '';
   const qb = document.createElement('section');
@@ -168,6 +169,7 @@ async function faultPage(id) {
   qb.innerHTML = '<button class="btn" id="flqstart">🎓 شروع آزمون خطایابی</button><div id="flqbox"></div>';
   document.getElementById('flquiz').appendChild(qb);
   qb.querySelector('#flqstart').onclick = () => { qb.querySelector('#flqstart').remove(); fltQuiz(f, qb.querySelector('#flqbox')); };
+  if (typeof bindFeedback === 'function') bindFeedback('fault', f.id);
 }
 
 // ---------- آموزش گام‌به‌گام با صحنه‌ی متحرک ----------

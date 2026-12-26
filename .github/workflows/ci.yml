@@ -31,7 +31,7 @@ jobs:
           --health-cmd "mongosh --eval 'db.runCommand({ ping: 1 })'"
           --health-interval 10s --health-timeout 5s --health-retries 5
     env:
-      MONGO_URI: mongodb://127.0.0.1:27017/mikrotik_academy_ci
+      MONGO_URI: mongodb://127.0.0.1:27017/electronic_academy_ci
       PORT: 3000
     steps:
       - uses: actions/checkout@v4

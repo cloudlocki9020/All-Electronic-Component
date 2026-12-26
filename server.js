@@ -34,7 +34,7 @@ app.use((_, res, next) => {
   });
   next();
 });
-// محدودیت تلاش ورود/ثبت‌نام: ۱۰ بار در ۱۵ دقیقه برای هر IP
+// محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
 const hits = new Map();
 setInterval(() => hits.clear(), 3600e3).unref();
 const limit = (max, ms) => (req, res, next) => {
@@ -47,10 +47,13 @@ app.use(express.json({ limit: '200kb' }));
 const lim = (max, ms) => (req, res, next) => {
   const k = req.ip + req.path, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < ms);
   if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
-  res.on('finish', () => { if (res.statusCode !== 400 && res.statusCode !== 409) { const c = (hits.get(k) || []).filter(t => Date.now() - t < ms); c.push(Date.now()); hits.set(k, c); } });
+  // فقط ۴۰۱ (رمز/کاربر غلط) شمرده می‌شود؛ ۴۰۰ ورودی نامعتبر و ۴۰۹ تکراری سهمیه را نمی‌خورند
+  res.on('finish', () => { if (res.statusCode === 401) { const c = (hits.get(k) || []).filter(t => Date.now() - t < ms); c.push(Date.now()); hits.set(k, c); } });
   next();
 };
-app.use(['/api/login', '/api/register'], lim(10, 15 * 60e3));
+// ورود/ثبت‌نام: ۱۰ تلاش ناموفق (۴۰۱) در ۱۵ دقیقه؛ تمدید مسیر به lim خودش می‌رسد
+app.post('/api/login', lim(10, 15 * 60e3));
+app.post('/api/register', lim(10, 15 * 60e3));
 app.get('/healthz', (_, res) => res.send('ok'));
 app.use(express.static('public'));
 
@@ -183,7 +186,10 @@ app.post('/api/register', async (req, res) => {
 });
 app.post('/api/login', async (req, res) => {
   const u = await User.findOne({ username: String(req.body.username || '') });
-  const ok = u && crypto.timingSafeEqual(Buffer.from(u.hash, 'hex'), Buffer.from(hashPw(String(req.body.password || ''), u.salt), 'hex'));
+  // timingSafeEqual با طول‌های نابرابر استثنا می‌دهد و پاسخ را ۵۰۰ می‌کرد؛ اول طول‌ها را برابر می‌کنیم
+  const a = u ? Buffer.from(String(u.hash || ''), 'hex') : null;
+  const b = u ? Buffer.from(hashPw(String(req.body.password || ''), u.salt), 'hex') : null;
+  const ok = !!(u && a && b && a.length === b.length && crypto.timingSafeEqual(a, b));
   ok ? res.json(await session(u)) : res.status(401).json({ error: 'نام کاربری یا رمز عبور اشتباه است.' });
 });
 app.get('/api/me', auth, (req, res) => res.json({ username: req.user.username, stars: req.user.stars, isAdmin: isAdmin(req.user), exam: req.user.exam, wrongCount: (req.user.wrong || []).length, done: req.user.done, activity: req.user.activity }));
@@ -208,7 +214,9 @@ app.get('/api/leaderboard', async (req, res) => {
   try { const u = await userByToken((req.headers.authorization || '').slice(7)); meName = u ? u.username : null; } catch { meName = null; }
   const me = meName ? rows.filter(u => u.username === meName) : [];
   const list = real.slice(0, 50);
-  res.json(me.concat(list).slice(0, 60));
+  // کاربرِ صاحب توکن اگر در ۵۰ نفر اول است دوباره اضافه نمی‌شود (قبلاً دوبار می‌آمد)
+  const self = me.filter(x => !list.some(y => y.username === x.username));
+  res.json(self.concat(list).slice(0, 60));
 });
 
 // ---- بازخورد کاربران ----
@@ -301,36 +309,56 @@ const EXAM_BANK = (() => {
   const out = [];
   FAULTS.forEach(f => (f.quiz || []).forEach((q, i) => {
     if (!q || !Array.isArray(q.o) || q.o.length < 2 || !(q.r >= 0 && q.r < q.o.length)) return;
-    out.push({ id: 'f:' + f.id + ':' + i, topic: f.fa, q: q.q, options: q.o, answer: q.r, why: q.why || '', track: null });
+    out.push({ id: 'f:' + f.id + ':' + i, topic: f.fa, q: q.q, options: q.o, answer: q.r, why: q.why || '', track: trackOf(f), fault: f.id });
   }));
   PARTS.forEach(p => (p.faq || []).forEach((x, i) => {
-    if (!x || !x.q || !x.a) return;
+    // faq در داده‌ها جفت [سؤال، جواب] است؛ شکل شیئی {q,a} هم پشتیبانی می‌شود
+    const qa = Array.isArray(x) ? { q: x[0], a: x[1] } : x;
+    if (!qa || !qa.q || !qa.a) return;
+    x = qa;
     const other = [p.fa, (p.alt[0] && p.alt[0].fa) || 'خازن ۱۰۰nF', 'مقاومت ۱۰k'];
     const opts = [...new Set([p.fa, ...other])].slice(0, 4);
     if (opts.length < 2) return;
-    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: x.q + ' — کدام قطعه؟', options: opts, answer: 0, why: x.a, track: null, part: p.en });
+    out.push({ id: 'p:' + p.en + ':' + i, topic: p.fa, q: x.q + ' — کدام قطعه؟', options: opts, answer: 0, why: x.a, track: 'part', part: p.en });
   }));
   return out;
 })();
 // انتخاب تصادفی: اول سؤال‌های درس‌های رفع عیب، بعد پرسش‌های قطعه‌ها
 const pickExam = (n = 10, filter = () => true) => {
   const pool = EXAM_BANK.filter(filter), f = pool.filter(x => x.id[0] === 'f'), p = pool.filter(x => x.id[0] === 'p');
+  if (!pool.length) return [];
   const sh = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
   return [...sh(f), ...sh(p)].slice(0, n).map(x => ({ _id: x.id, q: x.q, options: x.options, topic: x.topic }));
 };
 app.get('/api/exam', async (req, res) => {
+  const track = String(req.query.track || '').trim();
   const extra = await Question.find({}, '-_id q options topic track').lean().catch(() => []);
-  const mine = extra.map((q, i) => ({ _id: 'd:' + i, q: q.q, options: q.options, topic: q.topic || 'عمومی' }));
-  const base = pickExam(10 - Math.min(mine.length, 3));
+  // سؤال‌های ثبت‌شده در پنل مدیریت: اگر آزمونِ یک مسیر خواسته شده، فقط سؤال‌های همان مسیر (یا بی‌مسیر)
+  const pool = track && EXAM_ALL.includes(track) ? extra.filter(q => !q.track || q.track === track) : extra;
+  const mine = pool.map((q, i) => ({ _id: 'd:' + i, q: q.q, options: q.options, topic: q.topic || 'عمومی' }));
+  const want = track && EXAM_ALL.includes(track) ? track : '';
+  // آزمون قطعه‌ها: سؤال‌های بانک با شناسه‌ی p: (چون رکوردهای EXAM_BANK مسیرشان با trackOf درس ساخته شده)
+  const match = x => (want === 'part' ? x.id[0] === 'p' : x.track === want);
+  const base = want
+    ? pickExam(10 - Math.min(mine.length, 3), match)
+    : pickExam(10 - Math.min(mine.length, 3));
   res.json([...base, ...mine.slice(0, 3)]);
 });
+// آزمونِ یک مسیر از چه سؤال‌هایی ساخته می‌شود؟ (برای صفحه‌ی آزمون و آزمون پایان هر مسیر)
+app.get('/api/exam/tracks', (_, res) => res.json({
+  tracks: EXAM_TRACKS.map(id => ({ id, count: EXAM_BANK.filter(x => x.track === id).length })),
+  // سؤال‌های قطعه‌ها با شناسه‌ی p: شروع می‌شوند و مسیرشان «قطعه‌ها» است
+  part: EXAM_BANK.filter(x => x.id[0] === 'p').length,
+  bank: EXAM_BANK.length
+}));
 app.get('/api/exam/review', auth, async (req, res) => {
   const ids = new Set(req.user.wrong || []);
   res.json(pickExam(10, x => ids.has(x.id)));
 });
 app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   const { ids = [], answers = {} } = req.body;
-  if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null) return res.status(400).json({ error: 'آزمون نامعتبر' });
+  if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null || Array.isArray(answers)) return res.status(400).json({ error: 'آزمون نامعتبر' });
+  if (Object.values(answers).some(v => v !== null && !Number.isInteger(v))) return res.status(400).json({ error: 'آزمون نامعتبر' });
   const dbIds = ids.filter(id => id.startsWith('d:'));
   const dbQs = dbIds.length ? await Question.find({}).lean().catch(() => []) : [];
   const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
@@ -343,6 +371,19 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
     t.total++; if (ok) t.ok++;
     return { id: q.id, q: q.q, options: q.options, yours, answer: q.answer, why: q.why, ok };
   });
+  // آمار «سخت‌ترین سؤال‌ها» در پنل مدیریت از همین دو شمارنده ساخته می‌شود
+  const dbQIds = qs.filter(q => q.id.startsWith('d:')).map(q => q.id);
+  if (dbQIds.length) {
+    const wrongIds = review.filter(r => !r.ok && r.id.startsWith('d:')).map(r => r.id);
+    try {
+      const all = await Question.find({}).sort('_id').lean();
+      const pick = id => all[Number(id.slice(2))] && all[Number(id.slice(2))]._id;
+      const incAsked = dbQIds.map(pick).filter(Boolean);
+      const incWrong = wrongIds.map(pick).filter(Boolean);
+      if (incAsked.length) await Question.updateMany({ _id: { $in: incAsked } }, { $inc: { asked: 1 } });
+      if (incWrong.length) await Question.updateMany({ _id: { $in: incWrong } }, { $inc: { wrongCount: 1 } });
+    } catch { /* آمار نباید تصحیح آزمون را خراب کند */ }
+  }
   const correct = review.filter(r => r.ok).length, pct = Math.round(correct / qs.length * 100);
   const tk = (req.headers.authorization || '').slice(7), u = await userByToken(tk);
   if (u) {

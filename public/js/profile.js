@@ -10,8 +10,10 @@ async function loadProgress() {
   const dn = doneFaults().filter(id => fs.some(f => f.id === id));
   const starTotal = Object.keys(stars).reduce((t, k) => t + (stars[k] || 0), 0);
   const exam = (me && me.exam) || {};
-  const xp = dn.length * 20 + starTotal * 15 + Math.round((exam.best || 0) / 2);
-  return { fs, ps, me, stars, dn, starTotal, exam, xp };
+  // پیشرفت حساب در سرور ذخیره می‌شود؛ ستاره‌های مرورگر با ستاره‌های حساب یکی می‌شوند تا امتیاز کم نیفتد
+  const best = bestExam(exam) || 0;
+  const xp = dn.length * 20 + Math.max(starTotal, serverStars(me)) * 15 + Math.round(best / 2);
+  return { fs, ps, me, stars, dn, starTotal, exam, xp, best };
 }
 
 // بهترین نمره‌ی آزمون: رکورد کلی exam.best و بهترین نمره‌ی هر مسیر (exam.<track>.best)
@@ -19,6 +21,11 @@ function bestExam(exam) {
   const vals = [exam && exam.best].concat(Object.values(exam || {}).filter(v => v && typeof v === 'object').map(v => v.best))
     .filter(v => typeof v === 'number');
   return vals.length ? Math.max(...vals) : null;
+}
+
+// مجموع ستاره‌هایی که سرور برای این حساب دارد
+function serverStars(me) {
+  return me && me.stars ? Object.values(me.stars).reduce((t, v) => t + (Number(v) || 0), 0) : 0;
 }
 
 async function profilePage() {
@@ -33,7 +40,7 @@ async function profilePage() {
   ${p.me ? '' : '<a href="#/login">وارد شوید تا پیشرفتتان ذخیره شود</a>'}</div></section>
   <div class="kpis"><div><b>${p.dn.length}/${p.fs.length}</b><span>درس رفع عیب تمام‌شده</span></div>
   <div><b>${p.ps.length}</b><span>🔩 قطعه در دسترس</span></div>
-  <div><b>${bestExam(p.exam) != null ? bestExam(p.exam) + '٪' : '—'}</b><span>بهترین نمره‌ی آزمون</span></div>
+  <div><b>${p.best ? p.best + '٪' : '—'}</b><span>بهترین نمره‌ی آزمون</span></div>
   <div><b>${p.exam.attempts || 0}</b><span>دفعات آزمون</span></div>
   <div><b>🔥 ${streakNow()}</b><span>روز پیاپی</span></div></div>
   <h2>درس‌های رفع عیب</h2><div class="chips">${p.fs.map(f => `<a class="pchip ${p.dn.includes(f.id) ? 'ok' : ''}" href="#/faults/${encodeURIComponent(f.id)}">${p.dn.includes(f.id) ? '✓' : '○'} ${esc(f.fa)}</a>`).join('')}</div>

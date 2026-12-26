@@ -122,6 +122,11 @@ function benchResCode(code) {
     const v = m[2] === undefined ? Number('0.' + m[1]) : Number(m[1] + '.' + m[2]);
     return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
   }
+  // کدهای چهاررقمی با ممیز در وسط (مثل 4R70) و کدهای سه‌رقمی مثل 0R5
+  if ((m = /^(\d{2})[Rr](\d{1,2})$/.exec(s))) {
+    const v = Number(m[1] + '.' + m[2]);
+    return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
+  }
   if ((m = /^(\d{2})[Rr](\d)$/.exec(s))) {
     const v = Number(m[1] + '.' + m[2]);
     return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
@@ -201,8 +206,7 @@ function benchCheck(host) {
     st.__cur = { id: list.id };
     benchSave(BENCH_KEY.checks, st);
     cnt = list.items.filter((_, i) => st[list.id][i]).length;
-    prog.textContent = `${cnt} از ${list.items.length} انجام شد`;
-    prog.className = 'benchprog' + (cnt === list.items.length ? ' ok' : '');
+    drawProg();
   });
   document.getElementById('benchlist').onchange = e => {
     const st = benchLoad(BENCH_KEY.checks); st.__cur = { id: e.target.value }; benchSave(BENCH_KEY.checks, st);

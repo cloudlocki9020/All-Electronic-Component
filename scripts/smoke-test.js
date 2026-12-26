@@ -64,9 +64,15 @@ const call = async (method, url, body, token) => {
   t('me: ستاره و فعالیت و streak', me.data.stars[fids[0]] === 3 && me.data.activity.streak >= 1);
   // جدول امتیازات ۵۰ نفر اول را برمی‌گرداند؛ کاربر تازه‌امتیاز باید با توکن خودش در آن دیده شود
   const lb = await call('GET', '/api/leaderboard', null, tok); t('جدول امتیازات شامل کاربر', Array.isArray(lb.data) && lb.data.some(x => x.username === u));
+  t('کاربر در جدول امتیازات فقط یک بار می‌آید', lb.data.filter(x => x.username === u).length === 1);
 
   console.log('\nآزمون');
   const ex = await call('GET', '/api/exam'); t('۱۰ سؤال بدون پاسخ', ex.data.length === 10 && ex.data.every(q => !('answer' in q) && !('why' in q)));
+  const et = await call('GET', '/api/exam/tracks');
+  t('شمارش بانک آزمون هر مسیر', et.status === 200 && et.data.tracks.every(x => x.count > 0) && et.data.part > 0, JSON.stringify(et.data).slice(0, 160));
+  const exT = await call('GET', '/api/exam?track=repair');
+  t('آزمون مسیر repair سؤال می‌دهد', Array.isArray(exT.data) && exT.data.length > 0 && exT.data.every(q => !('answer' in q)));
+  t('آزمون مسیر نامعتبر ۴۰۰ نیست (فیلتر بی‌اثر)', (await call('GET', '/api/exam?track=zzz')).status === 200);
   const ids = ex.data.map(q => q._id), answers = Object.fromEntries(ids.map(i => [i, 0]));
   const gr = await call('POST', '/api/exam/grade', { ids, answers }, tok);
   t('تصحیح آزمون', gr.status === 200 && typeof gr.data.pct === 'number' && gr.data.review.length === 10 && gr.data.mode === 'exam', JSON.stringify(gr.data).slice(0, 120));
@@ -88,6 +94,7 @@ const call = async (method, url, body, token) => {
   t('دو آزمون همزمان هر دو شمرده می‌شوند', after.attempts === before + 2, `قبل ${before}، بعد ${after.attempts}`);
   t('بهترین نمره از آخرین نمره پایین‌تر نمی‌رود', after.best >= after.last);
   t('ورودی نامعتبر ۴۰۰', (await call('POST', '/api/exam/grade', { ids: ['zzz'], answers: {} })).status === 400);
+  t('پاسخ غیرعددی در آزمون رد می‌شود', (await call('POST', '/api/exam/grade', { ids, answers: { [ids[0]]: 'x' } })).status === 400);
   const rv = await call('GET', '/api/exam/review', null, tok); t('مرور اشتباه‌ها', Array.isArray(rv.data) && rv.data.length > 0 && rv.data.every(q => !('answer' in q)));
   if (rv.data.length) { const gr2 = await call('POST', '/api/exam/grade', { ids: rv.data.map(q => q._id), answers: {}, review: true }, tok); t('تصحیح مرور (mode=review)', gr2.data.mode === 'review'); }
   t('مرور بدون ورود ۴۰۱', (await call('GET', '/api/exam/review')).status === 401);
@@ -98,6 +105,8 @@ const call = async (method, url, body, token) => {
   t('slug غیررشته در امتیاز رد می‌شود', (await call('POST', '/api/score', { slug: { $ne: null }, stars: 3 }, tok)).status === 400);
   t('تصحیح آزمون با بیش از ۲۰ سؤال رد می‌شود', (await call('POST', '/api/exam/grade', { ids: Array(25).fill('a'.repeat(24)), answers: {} })).status === 400);
   t('نام کاربری شی‌گونه در ورود رد می‌شود', (await call('POST', '/api/login', { username: { $ne: null }, password: pw })).status === 401);
+  t('ورود با نام کاربری ناموجود ۴۰۱ (نه ۵۰۰)', (await call('POST', '/api/login', { username: 'smoke_nobody_here', password: 'whatever' })).status === 401);
+  t('ورود با رمز خیلی بلند ۴۰۱ (نه ۵۰۰)', (await call('POST', '/api/login', { username: u, password: 'x'.repeat(200) })).status === 401);
 
   console.log('\nبازخورد و مدیریت');
   t('بازخورد کوتاه رد می‌شود', (await call('POST', '/api/feedback', { kind: 'fault', ref: 'x', text: 'a' })).status === 400);

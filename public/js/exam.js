@@ -5,15 +5,20 @@ async function examPage() {
   app.innerHTML = `<h1>📝 آزمون آکادمی الکترونیک</h1>
   <p>۱۰ سؤال تصادفی از درس‌های رفع عیب و قطعه‌ها در ${EXAM_MIN} دقیقه. نمره‌ی قبولی ۷۰٪ است و در پایان کارنامه‌ی هر مبحث را می‌بینید.</p>
   <div class="cta"><button class="btn" id="go">شروع آزمون</button>${wrong ? `<button class="btn ghost" id="rv">🔁 مرور اشتباه‌ها (${wrong})</button>` : ''}</div>
-  ${wrong ? '<p class="muted">مرور اشتباه‌ها فقط سؤال‌هایی را می‌پرسد که قبلاً غلط جواب داده‌اید و روی نمره‌ی آزمون اثر ندارد.</p>' : ''}`;
+  ${wrong ? '<p class="muted">مرور اشتباه‌ها فقط سؤال‌هایی را می‌پرسد که قبلاً غلط جواب داده‌اید و روی نمره‌ی آزمون اثر ندارد.</p>' : ''}
+  <h2>آزمون هر مسیر یادگیری</h2>
+  <p class="muted">هر مسیر آزمون جدا دارد: سؤال‌ها فقط از درس‌ها و قطعه‌های همان مسیر می‌آید و نمره‌اش جداگانه ذخیره می‌شود.</p>
+  <div class="labrow" id="ex-tracks">${TRACKS.filter(t => t.id !== 'core').map(t => `<button class="labcta" data-ex="${t.id}"><span>${t.icon}</span><b>${esc(t.t)}</b><em>${best[t.id] != null ? 'بهترین: ' + best[t.id] + '٪' : 'شروع ←'}</em></button>`).join('')}</div>`;
   document.getElementById('go').onclick = () => startExam(false);
   const rv = document.getElementById('rv'); if (rv) rv.onclick = () => startExam(true);
+  app.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => startExam(false, b.dataset.ex));
 }
 
 async function startExam(review, track) {
-  const qs = await (await fetch(review ? '/api/exam/review' : '/api/exam', { headers: hdr() })).json();
+  const url = review ? '/api/exam/review' : '/api/exam' + (track ? '?track=' + encodeURIComponent(track) : '');
+  const qs = await (await fetch(url, { headers: hdr() })).json();
   if (!Array.isArray(qs)) { app.innerHTML = `<h1>خطا</h1><p>${esc(qs.error || 'سؤال‌ها بارگذاری نشد.')}</p><a class="btn" href="#/exam">بازگشت</a>`; return; }
-  if (!qs.length) { app.innerHTML = review ? '<h1>🎉 اشتباهی برای مرور ندارید</h1><p>آزمون بدهید تا سؤال‌های غلط اینجا جمع شوند.</p>' : '<h1>سؤالی پیدا نشد</h1><p>برای این آزمون هنوز سؤالی ثبت نشده است.</p>'; return; }
+  if (!qs.length) { app.innerHTML = review ? '<h1>🎉 اشتباهی برای مرور ندارید</h1><p>آزمون بدهید تا سؤال‌های غلط اینجا جمع شوند.</p>' : '<h1>سؤالی پیدا نشد</h1><p>برای این آزمون هنوز سؤالی ثبت نشده است.</p><a class="btn" href="#/exam">بازگشت</a>'; return; }
   const ans = {}; let i = 0, left = EXAM_MIN * 60, done = false;
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const draw = () => {

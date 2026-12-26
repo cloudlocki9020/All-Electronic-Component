@@ -1,5 +1,5 @@
-function feedbackHTML() {
-  return `<details class="fb"><summary>💬 این بخش مبهم یا اشتباه بود؟ بازخورد بدهید</summary>
+function feedbackHTML(open) {
+  return `<details class="fb"${open ? ' open' : ''}><summary>💬 این بخش مبهم یا اشتباه بود؟ بازخورد بدهید</summary>
   <textarea id="fb-t" maxlength="600" placeholder="چه چیزی گیج‌کننده یا نادرست بود؟ (حداکثر ۶۰۰ نویسه)"></textarea>
   <button class="btn ghost" id="fb-send">ارسال</button> <span id="fb-msg" role="status"></span></details>`;
 }

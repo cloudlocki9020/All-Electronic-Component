@@ -131,14 +131,16 @@ async function partPage(en) {
     <p>${esc(p.desc)}</p>
     <div class="cta"><button class="btn accent" id="pds">⬇ دیتاشیت (${partDS(p)})</button><button class="btn ghost" id="pquiz">🎓 آزمون کوچک</button><button class="btn ghost" id="pboard">🧰 رفع عیب برد</button></div></div></div>
   <div id="prelated"></div>
+  ${typeof feedbackHTML === 'function' ? feedbackHTML() : ''}
   <div class="pgrid2">
     <section class="pbox"><h2>📍 کجا دیده می‌شود</h2><p>${esc(p.where)}</p>
       <h2>⚙️ مشخصات</h2><ul class="prate">${(p.rating || []).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>
+      ${(p.ds || []).length ? `<h2>📄 نکته‌های دیتاشیت</h2><ul class="prate">${p.ds.map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>` : ''}
       <h2>🧩 پکیج و نقش روی برد</h2><p>${esc(p.pack)} · نقش: <b>${esc(p.sym)}</b> · کد: <b dir="ltr">${esc(p.code)}</b></p></section>
     <section class="pbox"><h2>🔌 پایه‌ها</h2>${pinMapSVG(p) ? `<div class="pmwrap">${pinMapSVG(p)}</div>` : ''}<ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
       <h2>♻️ جایگزین‌ها</h2><ul class="palt">${(p.alt || []).map(a => `<li><b>${esc(a.fa || a.en)}</b><em>${esc(a.en || '')}${a.note ? ' · ' + esc(a.note) : ''}</em></li>`).join('')}</ul></section>
   </div>
-  <section class="pbox"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>
+  <section class="pbox pfaq"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>
   ${same.length ? `<h2>🔎 مشابه‌های دیگر</h2><div class="pgrid">${same.map(x => `<a class="pcard" href="#/parts/${encodeURIComponent(x.en)}"><span class="part-art">${partArt(x)}</span><span class="pbody"><b>${esc(x.fa)}</b><small dir="ltr">${esc(x.en)}</small><em>${esc(x.pack)}</em></span><span class="pgo">›</span></a>`).join('')}</div>` : ''}`;
   // درس‌های رفع عیبی که این قطعه در آن‌ها به کار می‌آید (جستجو در نام/کد/ابزار درس)
   const relHost = document.getElementById('prelated');
@@ -153,6 +155,7 @@ async function partPage(en) {
       relHost.innerHTML = `<h2>🧰 درس‌های رفع عیب مرتبط</h2><div class="flgrid">${rel.map(f => `<a class="flcard" href="#/faults/${encodeURIComponent(f.id)}"><span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small><em>${f.steps.length} گام · ${f.quiz.length} سؤال</em></span></a>`).join('')}</div>`;
     }).catch(() => {});
   }
+  if (typeof bindFeedback === 'function') bindFeedback('part', p.en);
   document.getElementById('pboard').onclick = () => { location.hash = '#/faults'; };
   document.getElementById('pquiz').onclick = () => { location.hash = '#/exam'; };
   document.getElementById('pds').onclick = () => {
