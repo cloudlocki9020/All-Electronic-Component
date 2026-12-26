@@ -20,7 +20,6 @@ const PBOARDS = [
   { id: 'موبایل', t: 'موبایل', icon: '📱' },
   { id: 'کامپیوتر', t: 'کامپیوتر', icon: '🖥️' },
   { id: 'شبکه', t: 'شبکه', icon: '📡' },
-  
   { id: 'کانورتر', t: 'کانورتر / تغذیه', icon: '⚡' }
 ];
 const PARTS = { list: null, loading: null, F: { q: '', cat: 'all', board: 'all' } };
@@ -99,7 +98,7 @@ async function partsPage() {
     const out = filterParts(list, F);
     app.querySelectorAll('[data-pc]').forEach(b => b.classList.toggle('on', b.dataset.pc === F.cat));
     app.querySelectorAll('[data-pb]').forEach(b => b.classList.toggle('on', b.dataset.pb === F.board));
-    cnt.textContent = out.length === list.length ? '' : `${out.length} قطعه برای «${F.q || partsCatName(F.cat)}»`;
+    cnt.textContent = out.length === list.length ? '' : `${out.length} قطعه برای «${F.q || (F.cat !== 'all' ? partsCatName(F.cat) : 'همه‌ی بردها')}»`;
     grid.innerHTML = out.length ? out.map(p => `<a class="pcard" href="#/parts/${encodeURIComponent(p.en)}"><span class="part-art">${partArt(p)}</span>
       <span class="pbody"><b>${esc(p.fa)}</b><small dir="ltr">${esc(p.en)}</small><em>${partsCatIcon(p.cat)} ${esc(partsCatName(p.cat))} · ${esc(p.pack)}</em>
       <span class="ptags">${(p.board || []).map(b => `<i>${esc(b)}</i>`).join('')}</span></span><span class="pgo">›</span></a>`).join('')
@@ -131,6 +130,7 @@ async function partPage(en) {
     <p class="pboard">${(p.board || []).map(b => `<span>${esc(b)}</span>`).join('')}</p>
     <p>${esc(p.desc)}</p>
     <div class="cta"><button class="btn accent" id="pds">⬇ دیتاشیت (${partDS(p)})</button><button class="btn ghost" id="pquiz">🎓 آزمون کوچک</button><button class="btn ghost" id="pboard">🧰 رفع عیب برد</button></div></div></div>
+  <div id="prelated"></div>
   <div class="pgrid2">
     <section class="pbox"><h2>📍 کجا دیده می‌شود</h2><p>${esc(p.where)}</p>
       <h2>⚙️ مشخصات</h2><ul class="prate">${(p.rating || []).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>
@@ -140,6 +140,19 @@ async function partPage(en) {
   </div>
   <section class="pbox"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>
   ${same.length ? `<h2>🔎 مشابه‌های دیگر</h2><div class="pgrid">${same.map(x => `<a class="pcard" href="#/parts/${encodeURIComponent(x.en)}"><span class="part-art">${partArt(x)}</span><span class="pbody"><b>${esc(x.fa)}</b><small dir="ltr">${esc(x.en)}</small><em>${esc(x.pack)}</em></span><span class="pgo">›</span></a>`).join('')}</div>` : ''}`;
+  // درس‌های رفع عیبی که این قطعه در آن‌ها به کار می‌آید (جستجو در نام/کد/ابزار درس)
+  const relHost = document.getElementById('prelated');
+  if (relHost && typeof faultsLoad === 'function') {
+    faultsLoad().then(fl => {
+      const words = [p.en, p.fa, p.code].filter(Boolean).map(x => String(x).toLowerCase());
+      const rel = (fl || []).filter(f => {
+        const hay = (f.fa + ' ' + f.en + ' ' + f.intro + ' ' + f.tool + ' ' + f.steps.map(x => x.t + ' ' + x.d).join(' ')).toLowerCase();
+        return words.some(w => w.length > 3 && hay.includes(w));
+      }).slice(0, 4);
+      if (!rel.length) return;
+      relHost.innerHTML = `<h2>🧰 درس‌های رفع عیب مرتبط</h2><div class="flgrid">${rel.map(f => `<a class="flcard" href="#/faults/${encodeURIComponent(f.id)}"><span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small><em>${f.steps.length} گام · ${f.quiz.length} سؤال</em></span></a>`).join('')}</div>`;
+    }).catch(() => {});
+  }
   document.getElementById('pboard').onclick = () => { location.hash = '#/faults'; };
   document.getElementById('pquiz').onclick = () => { location.hash = '#/exam'; };
   document.getElementById('pds').onclick = () => {

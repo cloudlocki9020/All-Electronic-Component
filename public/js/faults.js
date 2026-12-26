@@ -64,7 +64,7 @@ const REPAIR_GROUPS = [
   { id: 'psu', t: 'منبع تغذیه و سوئیچینگ', icon: '🔌', ids: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'], note: 'پاور ATX، افت زیر بار و حلقه‌ی فیدبک' },
   { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' },
   { id: 'cnc', t: 'برد CNC و درایور پله‌ای', icon: '🛠️', ids: ['f-cnc-psu', 'f-cnc-comm', 'f-cnc-step', 'f-cnc-enable', 'f-cnc-limit', 'f-cnc-spindle', 'f-cnc-drv-ic'], note: 'منبع تغذیه و ریل‌ها، ارتباط USB/سریال، موتور نمی‌چرخد، ENABLE و ریزپله، کلید حد و ورودی ایزوله، خروجی اسپیندل، آی‌سی درایور و ماسفت‌ها' },
-  { id: 'weld', t: 'دستگاه جوش اینورتری', icon: '🔥', ids: ['f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed'], note: 'بی‌برق و باس، پل IGBT و خطای اضافه‌جریان، درایور و اپتوکوپلر، بی‌خروجی و ترانس، فن و حرارت، نمایشگر و ولوم، HF و گاز TIG، موتور تغذیه سیم MIG' },
+  { id: 'weld', t: 'دستگاه جوش اینورتری', icon: '🔥', ids: ['f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed'], note: 'بی‌برق و باس، پل IGBT و خطای اضافه‌جریان، درایور و اپتوکوپلر، بی‌خروجی و ترانس، فن و حرارت، نمایشگر و ولوم، HF و گاز TIG، موتور تغذیه سیم MIG، فیدبک جریان' },
   { id: 'pv', t: 'اینورتر خورشیدی (PV)', icon: '☀️', ids: ['f-pv-no-power', 'f-pv-mppt', 'f-pv-igbt', 'f-pv-relay', 'f-pv-comm', 'f-pv-battery', 'f-pv-string', 'f-pv-cooling'], note: 'بی‌برق، MPPT و بوست، پل IGBT، رله‌ی شبکه و حفاظت جزیره‌ای، ارتباط، باتری هیبرید، خطای رشته و خنک‌کاری' },
   { id: 'amp', t: 'آمپلی‌فایر و اسپیکر اکتیو', icon: '🔊', ids: ['f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd'], note: 'بی‌برق و ریل دوگانه، آی‌سی توان، پری‌آمپ و وزوز، رله‌ی حفاظت، بلندگو و کراس‌اور، منبع سوئیچینگ، BTL و طبقه‌ی D' },
   { id: 'ev', t: 'شارژر EV و ایستگاه شارژ', icon: '🚗', ids: ['f-evse-no-power', 'f-evse-contactor', 'f-evse-pilot', 'f-evse-prox', 'f-evse-meter', 'f-obc-hv', 'f-obc-igbt', 'f-obc-dcdc', 'f-obc-comm'], note: 'ایستگاه بی‌برق، کنتاکتور، خط CP و PP، اندازه‌گیری انرژی؛ باس HV، IGBT و PFC، مبدل DC-DC و CAN' },
@@ -73,7 +73,7 @@ const REPAIR_GROUPS = [
   { id: 'ac', t: 'کولر گازی (اسپلیت)', icon: '❄️', ids: ['f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display'], note: 'تغذیه‌ی برد داخلی، سنسور و خطای E، فن، رله و فرمان، خط ارتباطی، IPM و درایور سوپاپ' },
   { id: 'appl', t: 'لوازم خانگی (لباسشویی و یخچال)', icon: '🌀', ids: ['f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display', 'f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display'], note: 'منبع تغذیه و رله‌های لباسشویی، درایور BLDC، سنسور و پنل، برد یخچال، دفروست، کمپرسور، فن و نمایشگر' },
   { id: 'ecu', t: 'برد خودرو (ECU)', icon: '🚗', ids: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'], note: 'برق KL30/KL15، سنسور و مرجع ۵ ولت، خط CAN، درایور عملگر، فلش و ایموبیلایزر' },
-  { id: 'weld', t: 'اینورتر جوشکاری', icon: '🔥', ids: ['f-weld-bridge', 'f-weld-gatedrv', 'f-weld-output', 'f-weld-feedback'], note: 'IGBT و مقاومت گیت، درایور و پالس، ترانس و دیود خروجی، فیدبک جریان' }
+  { id: 'weldold', t: 'اینورتر جوشکاری — خروجی و فیدبک', icon: '⚡', ids: ['f-weld-output', 'f-weld-feedback'], note: 'ترانس و دیود خروجی، فیدبک جریان' }
 ];
 const repairGroupOf = f => REPAIR_GROUPS.find(g => g.ids.includes(f.id)) || null;
 
@@ -91,7 +91,10 @@ async function repairPage() {
   <div class="rbar"><div class="rbar-bg"><div class="rbar-fill" style="width:${pct}%"></div></div>
     <span class="muted">${done} از ${mine.length} درس تعمیرات تمام شده (${pct}٪)</span>
     <a class="btn ghost" href="#/exam">📝 آزمون این مسیر</a></div>
-  <div class="rgrid">${REPAIR_GROUPS.map(g => {
+  <div class="labbar"><input id="rgq" class="search" type="search" placeholder="جستجو در گروه‌های تعمیرات: کولر، LED، جوش، CNC…" aria-label="جستجوی گروه تعمیرات" autocomplete="off"></div>
+  <div class="chipbar" role="group" aria-label="گروه تعمیرات" id="rgchips">${REPAIR_GROUPS.map(g => `<button class="cchip" data-rg="${g.id}">${g.icon} ${esc(g.t)} <small>${mine.filter(f => g.ids.includes(f.id)).length}</small></button>`).join('')}</div>
+  <p class="muted" id="rgcount" role="status"></p>
+  <div class="rgrid" id="rgrid">${REPAIR_GROUPS.map(g => {
     const items = mine.filter(f => g.ids.includes(f.id));
     const gd = items.filter(f => dn.includes(f.id)).length;
     return `<section class="rgroup" id="rg-${g.id}">
@@ -106,6 +109,40 @@ async function repairPage() {
   }).join('')}</div>
   <div class="cta"><a class="btn accent" href="#/faults/${encodeURIComponent((mine[0] || {}).id || 'f-no-power')}">شروع از درس اول تعمیرات</a>
     <a class="btn ghost" href="#/">🗺️ همه‌ی مسیرهای یادگیری</a></div>`;
+  // فیلتر گروه‌ها: با کلیک روی چیپ هر گروه یا تایپ در جستجو، فقط گروه‌های مربوط می‌مانند
+  const rgGrid = document.getElementById('rgrid'), rgCnt = document.getElementById('rgcount'), rgQ = document.getElementById('rgq');
+  if (!rgGrid || !rgCnt || !rgQ) return;
+  const RF = { q: '', g: 'all' };
+  const drawRG = () => {
+    const q = RF.q.trim().toLowerCase();
+    const show = g => {
+      const items = mine.filter(f => g.ids.includes(f.id));
+      if (RF.g !== 'all' && g.id !== RF.g) return false;
+      if (!q) return true;
+      return (g.t + ' ' + (g.note || '') + ' ' + items.map(f => f.fa + ' ' + f.en + ' ' + f.tool).join(' ')).toLowerCase().includes(q);
+    };
+    const gs = REPAIR_GROUPS.filter(show);
+    app.querySelectorAll('[data-rg]').forEach(b => b.classList.toggle('on', b.dataset.rg === RF.g));
+    rgGrid.innerHTML = gs.length ? gs.map(g => {
+      const items = mine.filter(f => g.ids.includes(f.id));
+      const gd = items.filter(f => dn.includes(f.id)).length;
+      return `<section class="rgroup" id="rg-${g.id}">
+        <h2>${g.icon} ${esc(g.t)} <small class="muted">${gd}/${items.length} تمام‌شده</small></h2>
+        <p class="muted">${esc(g.note)}</p>
+        <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
+          <span class="flart">${fltSceneFor(f)}</span>
+          <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small>
+          <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
+          <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
+      </section>`;
+    }).join('') : '<div class="empty">گروهی با این فیلتر پیدا نشد. <button class="copy" id="rgreset">پاک کردن فیلترها</button></div>';
+    const rs = document.getElementById('rgreset');
+    if (rs) rs.onclick = () => { RF.q = ''; RF.g = 'all'; rgQ.value = ''; drawRG(); };
+    rgCnt.textContent = (gs.length === REPAIR_GROUPS.length && !q) ? '' : `${gs.length} گروه از ${REPAIR_GROUPS.length} گروه`;
+  };
+  rgQ.oninput = e => { RF.q = e.target.value; drawRG(); };
+  app.querySelectorAll('[data-rg]').forEach(b => b.onclick = () => { RF.g = RF.g === b.dataset.rg ? 'all' : b.dataset.rg; drawRG(); });
+  drawRG();
 }
 
 // ---------- صفحه‌ی یک درس خطایابی ----------
@@ -139,6 +176,15 @@ function fltTeach(f) {
     <div class="ptnav"><button class="copy" id="flprev">→ قبلی</button><button class="btn" id="flnext">بعدی ←</button><span class="muted" id="fldots"></span></div>`;
   host.appendChild(box);
   const key = sceneOf(f);
+  // میان‌بر صفحه‌کلید: ← و → برای گام بعد/قبل (فقط تا وقتی این صفحه باز است)
+  if (window.__fltKeys) window.removeEventListener('keydown', window.__fltKeys);
+  window.__fltKeys = ev => {
+    if (!document.body.contains(box)) { window.removeEventListener('keydown', window.__fltKeys); window.__fltKeys = null; return; }
+    if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); if (i < f.steps.length - 1) { i++; draw(); } }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); if (i > 0) { i--; draw(); } }
+  };
+  window.addEventListener('keydown', window.__fltKeys);
   const draw = () => {
     const st = f.steps[i];
     box.querySelector('#fltitle').textContent = st.t;
@@ -160,14 +206,28 @@ function fltTeach(f) {
   draw();
 }
 
+// درس بعدی در همان ترتیب فهرست (برای دکمه‌ی «درس بعدی» بعد از آزمون)
+function fltNextOf(id) {
+  const list = FLT.list || [];
+  const k = list.findIndex(x => x.id === id);
+  return k >= 0 && k < list.length - 1 ? list[k + 1] : null;
+}
+
 // ---------- آزمون کوچک ----------
 function fltQuiz(f, box) {
   const qs = f.quiz;
   let i = 0, score = 0, answered = false;
   const draw = () => {
     if (i >= qs.length) {
-      if (score === qs.length) { markFaultDone(f.id); if (tok()) fetch('/api/score', { method: 'POST', headers: hdr(), body: JSON.stringify({ slug: f.id, stars: 3 }) }).catch(() => {}); }
-      box.innerHTML = `<section class="pbox quizdone"><h2>🎉 ${score} از ${qs.length} درست!</h2><p>${score === qs.length ? 'عالی! این درس را کامل بلدی.' : 'یک بار دیگر درس را ببین و دوباره امتحان کن.'}</p><button class="btn" id="flqagain">🔄 دوباره</button></section>`;
+      const full = score === qs.length;
+      if (full) { markFaultDone(f.id); if (tok()) fetch('/api/score', { method: 'POST', headers: hdr(), body: JSON.stringify({ slug: f.id, stars: 3 }) }).catch(() => {}); }
+      else if (tok()) fetch('/api/score', { method: 'POST', headers: hdr(), body: JSON.stringify({ slug: f.id, stars: 1 }) }).catch(() => {});
+      const nx = fltNextOf(f.id);
+      box.innerHTML = `<section class="pbox quizdone"><h2>${full ? '🎉' : '📘'} ${score} از ${qs.length} درست!</h2>
+        <p>${full ? 'عالی! این درس را کامل بلدی.' : 'یک بار دیگر درس را ببین و دوباره امتحان کن.'}</p>
+        <div class="cta"><button class="btn" id="flqagain">🔄 دوباره</button>
+        ${nx ? `<a class="btn accent" href="#/faults/${encodeURIComponent(nx.id)}">درس بعدی: ${esc(nx.fa)} ←</a>` : ''}
+        <a class="btn ghost" href="#/faults">🧰 فهرست درس‌ها</a></div></section>`;
       box.querySelector('#flqagain').onclick = () => { i = 0; score = 0; answered = false; draw(); };
       return;
     }
@@ -180,7 +240,7 @@ function fltQuiz(f, box) {
       const ok = +b.dataset.k === Q.r;
       if (ok) score++;
       box.querySelectorAll('.opt').forEach(x => { if (+x.dataset.k === Q.r) x.classList.add('ok'); else if (x === b) x.classList.add('bad'); x.disabled = true; });
-      box.querySelector('#flqwhy').innerHTML = ok ? '✅ درست!' : '❌ جواب درست مشخص شد.';
+      box.querySelector('#flqwhy').innerHTML = ok ? '✅ درست!' : `❌ جواب درست: <b>${esc(Q.o[Q.r])}</b>`;
       setTimeout(() => { i++; answered = false; draw(); }, 900);
     });
   };

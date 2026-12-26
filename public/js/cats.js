@@ -8,7 +8,7 @@ const TRACKS = [
   { id: 'signal', t: 'سیگنال و دیجیتال', icon: '📈', desc: 'آی‌سی، کریستال، حافظه و فریمور' },
   { id: 'board', t: 'رفع عیب بورد', icon: '🧰', desc: 'برد روشن نمی‌شود، بوت‌لوپ، USB، شارژ، داغ‌شدن، نمایشگر، اترنت' },
   { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏', desc: 'مولتی‌متر از صفر (ولتاژ، مقاومت، جریان، نوک‌گذاری) و اسیلوسکوپ (ریپل، کلاک، PWM)' },
-  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد کامپیوتر، لپ‌تاپ، برد موبایل، برد تلویزیون، منبع تغذیه، اینورتر و برد صنعتی' }
+  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، برد صنعتی و CNC، کولر گازی، لوازم خانگی، درایور LED، یو‌پی‌اس، شارژر EV، آمپلی‌فایر، اینورتر خورشیدی و جوش، ECU خودرو' }
 ];
 
 // شناسه‌ی درس‌های بخش «تعمیرات انواع بورد» (مسیر repair): مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، صنعتی
@@ -30,7 +30,7 @@ const REPAIR_IDS = [
   'f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display',
   'f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display',
   'f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash',
-  'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-output', 'f-weld-feedback'
+  'f-weld-output', 'f-weld-feedback'
 ];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {

@@ -189,14 +189,15 @@ app.get('/api/leaderboard', async (req, res) => {
   const us = await User.find({}, 'username stars');
   const rows = us.map(u => ({ username: u.username, total: Object.values(u.stars || {}).reduce((a, b) => a + b, 0), missions: Object.keys(u.stars || {}).length }))
     .filter(u => u.total).sort((a, b) => b.total - a.total);
-  // حساب‌های آزمایشی (smoke_*، chk_*، cert_*، dbg_*) در انتهای جدول و با نام نمایشی «آزمون»
+  // حساب‌های آزمایشی (smoke_*، chk_*، cert_*، dbg_*، test_*) در جدول عمومی دیده نمی‌شوند
+  // تا ردیف‌های واقعی پشت آن‌ها گم نشوند؛ خودِ صاحب حساب با توکن، ردیفش را می‌بیند.
   const isTest = n => /^(smoke_|chk_|cert_|dbg_|test_)/.test(n);
-  const mask = u => u;
-  // ردیف کاربری که توکن فرستاده همیشه در جدول هست
+  const real = rows.filter(u => !isTest(u.username));
+  // ردیف کاربری که توکن فرستاده همیشه در جدول هست (حتی اگر آزمایشی باشد)
   let meName = null;
   try { const u = await userByToken((req.headers.authorization || '').slice(7)); meName = u ? u.username : null; } catch { meName = null; }
-  const me = meName ? rows.filter(u => u.username === meName).map(mask) : [];
-  const list = rows.slice(0, 50).map(mask);
+  const me = meName ? rows.filter(u => u.username === meName) : [];
+  const list = real.slice(0, 50);
   res.json(me.concat(list).slice(0, 60));
 });
 

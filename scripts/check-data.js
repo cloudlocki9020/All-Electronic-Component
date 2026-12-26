@@ -166,6 +166,10 @@ faults.forEach(f => {
 ok(/sc-fr/.test(scCss) && /\.sc-fr\.sc-off/.test(scCss) && /\.sc-fr\.sc-on/.test(scCss), 'استایل فریم‌های صحنه (sc-fr/sc-on/sc-off) در CSS نیست');
 ok(/sc-cap-i/.test(scCss), 'استایل برچسب گام (sc-cap-i) در CSS نیست');
 ok(/sc-off/.test(scCss) && /sc-on/.test(scCss), 'کلاس‌های روشن/کم‌رنگ شدن صحنه در CSS نیست');
+// نوار راهنمای پایه‌ها (scHint) در صحنه‌های تعمیرات: هر صحنه باید دست‌کم یک نوار راهنما داشته باشد
+const hintUses = (scSrc.match(/scHint\(\[/g) || []).length;
+ok(hintUses >= 100, `نوار راهنمای پایه‌ها در صحنه‌های تعمیرات کم است (${hintUses})`);
+ok(/const scHint = /.test(scSrc) && /sc-hint-i/.test(scCss), 'سازنده‌ی نوار راهنما (scHint) یا استایل آن نیست');
 // نوار پیشرفت داخل صحنه: در همه‌ی صحنه‌ها هست، تابع به‌روزرسانی‌اش وجود دارد و faults.js صدایش می‌زند
 const svgBars = (scSrc.match(/scBar\(\)/g) || []).length;
 ok(/scBar\(\)/.test(scSrc.split('function scSVG')[1].split('const sBoard')[0]), 'قالب scSVG نوار پیشرفت (scBar) را ندارد');
