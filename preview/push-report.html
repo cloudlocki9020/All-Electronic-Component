@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>گزارش ارسال به گیت‌هاب — آکادمی الکترونیک</title>
+<style>
+  :root{--bg:#0d1220;--card:#141b2c;--line:#26304a;--tx:#e8eefc;--soft:#93a4c4;--ok:#34c97a;--blue:#7aa2ff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.9 Tahoma,system-ui,sans-serif;padding:26px 14px}
+  .wrap{max-width:900px;margin:0 auto}
+  h1{font-size:21px;margin:0 0 4px}
+  p.sub{margin:0 0 18px;color:var(--soft);font-size:13px}
+  h2{font-size:16px;margin:24px 0 10px;padding-right:10px;border-right:4px solid var(--blue)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+  .kpi b{display:block;font-size:20px;line-height:1.4;color:var(--ok)}
+  .kpi span{color:var(--soft);font-size:12.5px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13.5px}
+  th,td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#182136;color:var(--soft);font-size:12.5px;font-weight:700}
+  tr:last-child td{border-bottom:0}
+  code{background:#1b2438;padding:1px 5px;border-radius:5px;font-size:12px;direction:ltr;display:inline-block}
+  ul.plain{list-style:none;padding:0;margin:0}
+  ul.plain li{background:var(--card);border:1px solid var(--line);border-right:3px solid var(--ok);border-radius:10px;padding:9px 13px;margin-bottom:7px;font-size:13.5px}
+  .note{color:var(--soft);font-size:12.5px}
+</style></head><body><div class="wrap">
+<h1>📤 گزارش ارسال به گیت‌هاب</h1>
+<p class="sub">همه‌ی تغییرات فاز ۳۹ تا ۴۳ (سطح‌بندی، ساده‌سازی، گروه‌های تازه، بازطراحی تعمیرات، ریسپانسیو موبایل/تبلت، بهینه‌سازی کارایی و خطایابی زنده) با یک کامیت روی شاخه‌ی <code>main</code> ارسال شد.</p>
+
+<div class="kpis">
+  <div class="kpi"><b>7ffa8379aa</b><span>کامیت تازه روی main</span></div>
+  <div class="kpi"><b>177</b><span>فایل ارسال‌شده (۶٫۵۹MB)</span></div>
+  <div class="kpi"><b>۱۳۷۱۳</b><span>تغییر (+۱۰۴۲۶ −۳۲۸۷)</span></div>
+  <div class="kpi"><b>۰</b><span>خطای آزمون‌ها پیش از ارسال</span></div>
+</div>
+
+<h2>🌿 چه چیزی تازه در مخزن است</h2>
+<table>
+  <tr><th>بخش</th><th>تغییر</th></tr>
+  <tr><td>محتوای درس‌ها</td><td><code>content/levels.js</code> (۳ سطح)، <code>content/simple1..5.js</code> (توضیح ساده‌ی ۳۳۷ درس)، <code>content/parts/faults31..38.js</code> (درس‌های تازه: کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، اداری، خودروی برقی، ESP/PDU، تلویزیون)</td></tr>
+  <tr><td>صحنه‌های متحرک</td><td><code>public/js/scenes25..31.js</code> + <code>scenes.js</code> (فریم‌های هم‌زمان با گام، <code>fltSceneThumb</code> برای کارت‌های فهرست)</td></tr>
+  <tr><td>صفحه‌ی تعمیرات</td><td><code>public/js/faults.js</code>: ۳۶ گروه، ۱۰ دسته‌ی مهارتی، ۶ پله‌ی یادگیری، پیش‌نیاز، فیلتر سطح، دکمه‌ی همیشگی «پاک کردن فیلترها»</td></tr>
+  <tr><td>موبایل و تبلت</td><td><code>public/style.css</code>: بلوک‌های <code>@media (max-width: 900/620/380px)</code> و <code>pointer: coarse</code>؛ نوار چیپ‌ها راست‌چین، کارت قطعه تمام‌عرض، عنوان هیرو ۲rem، هدف‌های لمسی ۴۴–۴۶px</td></tr>
+  <tr><td>خطایابی</td><td><code>scripts/live-test.js</code> (۲۹ بررسی زنده)، <code>scripts/kill-test-browsers.ps1</code>، <code>scripts/check-data.js</code> (۵۸۴۹ بررسی)، <code>preview/qa-report.html</code> با اسکرین‌شات‌های موبایل و تبلت</td></tr>
+</table>
+
+<h2>✅ آزمون‌های پیش از ارسال</h2>
+<table>
+  <tr><th>آزمون</th><th>نتیجه</th></tr>
+  <tr><td><code>npm run check</code></td><td>۵۸۴۹ بررسی، ۰ خطا</td></tr>
+  <tr><td><code>npm test</code></td><td>۱۹ موفق، ۰ ناموفق</td></tr>
+  <tr><td><code>npm run smoke</code> (روی سرور زنده)</td><td>۶۵ موفق، ۰ ناموفق</td></tr>
+  <tr><td><code>npm run live</code></td><td>۲۹ موفق، ۰ ناموفق</td></tr>
+  <tr><td>خطایابی زنده ۱۶ مسیر × ۳ اندازه</td><td>۴۸ بازبینی، ۰ خطای کنسول/شبکه، ۰ سرریز افقی</td></tr>
+</table>
+
+<h2>🔗 مسیرها</h2>
+<ul class="plain">
+  <li>مخزن: <code>github.com/cloudlocki9020/All-Electronic-Component</code> — شاخه‌ی <code>main</code></li>
+  <li>گزارش خطایابی در مخزن: <code>preview/qa-report.html</code></li>
+  <li>آزمون زنده: <code>npm run live</code> · بررسی داده: <code>npm run check</code></li>
+</ul>
+<p class="note">نسخه‌ی کش سرویس‌ورکر: <code>mk-v266</code> · اپ روی <code>http://127.0.0.1:3462/</code> هنوز بالاست.</p>
+</div></body></html>
