@@ -31,7 +31,9 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «یو‌پی‌اس و اینورتر باتری» (public/js/scenes8.js)
   'upspsu', 'upsbat', 'upsinv', 'upsic', 'upsrelay', 'invfet', 'invdrv', 'invlc', 'invsoft',
   // صحنه‌های بخش «شارژر EV و ایستگاه شارژ» (public/js/scenes9.js)
-  'evpsu', 'evcont', 'evcp', 'evpp', 'evmeter', 'obchv', 'obcigbt', 'obcdcdc', 'obccan'];
+  'evpsu', 'evcont', 'evcp', 'evpp', 'evmeter', 'obchv', 'obcigbt', 'obcdcdc', 'obccan',
+  // صحنه‌های بخش «آمپلی‌فایر و اسپیکر اکتیو» (public/js/scenes10.js)
+  'amppsu', 'ampic', 'amppre', 'ampprot', 'ampspk', 'ampsmps', 'ampbtl', 'ampclassd'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -117,7 +119,7 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scExtra = ['scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scExtra = ['scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
