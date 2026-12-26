@@ -55,7 +55,8 @@ const SYLLABUS = [
     { n: 'آمپلی‌فایر و اسپیکر اکتیو: بی‌برق، آی‌سی توان، پری‌آمپ، حفاظت، بلندگو، منبع سوئیچینگ، BTL و طبقه‌ی D', s: 'full', l: ['f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd'] },
     { n: 'اینورتر خورشیدی (PV): بی‌برق، MPPT، پل IGBT، رله‌ی شبکه، ارتباط، باتری هیبرید، خطای رشته و خنک‌کاری', s: 'full', l: ['f-pv-no-power', 'f-pv-mppt', 'f-pv-igbt', 'f-pv-relay', 'f-pv-comm', 'f-pv-battery', 'f-pv-string', 'f-pv-cooling'] },
     { n: 'دستگاه جوش اینورتری: بی‌برق، پل IGBT، درایور، بی‌خروجی، حرارت، نمایشگر و ولوم، HF و گاز TIG، موتور تغذیه سیم', s: 'full', l: ['f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed'] },
-    { n: 'برد CNC و درایور پله‌ای: تغذیه و ریل‌ها، ارتباط USB/سریال، پالس STEP و Vref، ENABLE و ریزپله، کلید حد، خروجی اسپیندل و آی‌سی درایور', s: 'full', l: ['f-cnc-psu', 'f-cnc-comm', 'f-cnc-step', 'f-cnc-enable', 'f-cnc-limit', 'f-cnc-spindle', 'f-cnc-drv-ic'] }] }
+    { n: 'برد CNC و درایور پله‌ای: تغذیه و ریل‌ها، ارتباط USB/سریال، پالس STEP و Vref، ENABLE و ریزپله، کلید حد، خروجی اسپیندل و آی‌سی درایور', s: 'full', l: ['f-cnc-psu', 'f-cnc-comm', 'f-cnc-step', 'f-cnc-enable', 'f-cnc-limit', 'f-cnc-spindle', 'f-cnc-drv-ic'] },
+    { n: 'برد تجهیزات پزشکی: منبع تغذیه و ایزوله‌ی بخش بیمار، ECG، SpO2، NIBP، ونتیلاتور، خازن HV دیفیبریلاتور، پمپ انفوزیون و یونیت جراحی RF', s: 'full', l: ['f-med-psu', 'f-med-ecg', 'f-med-spo2', 'f-med-nibp', 'f-med-vent', 'f-med-defib', 'f-med-infus', 'f-med-esu'] }] }
 ];
 
 async function aboutPage() {
