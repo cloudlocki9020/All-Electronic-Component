@@ -17,7 +17,10 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «تعمیرات انواع بورد» (public/js/scenes3.js)
   'mbpower', 'mbvrm', 'mb12v', 'mbram', 'mbpost', 'mbpcie', 'lapchg', 'lapkb', 'lapbl',
   'phwater', 'phnand', 'phtouch', 'phsignal', 'tvpsu', 'tvbl', 'inverter',
-  'psuatx', 'psuout', 'smpsfb', 'indload', 'arduino', 'motordrv', 'plcio'];
+  'psuatx', 'psuout', 'smpsfb', 'indload', 'arduino', 'motordrv', 'plcio',
+  // صحنه‌های بخش «برد خودرو و اینورتر جوشکاری» (public/js/scenes4.js)
+  'ecupwr', 'ecusen', 'ecucan', 'ecuout', 'ecuflash',
+  'weldigbt', 'welddrv', 'weldout', 'weldfb'];
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -103,7 +106,8 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scSrc = scMain + '\n' + (fs.existsSync(path.join(root, 'public/js/scenes3.js')) ? fs.readFileSync(path.join(root, 'public/js/scenes3.js'), 'utf8') : '');
+const scExtra = ['scenes3.js', 'scenes4.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
 const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]).filter(n => !['scDefs', 'scBar', 'scBack', 'scPad', 'scSVG', 'scSA'].includes(n));

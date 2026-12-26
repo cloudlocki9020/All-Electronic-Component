@@ -76,7 +76,9 @@ const FAULTS = (() => {
   try { h = require('./content/parts/faults8').FAULTS8 || []; } catch { h = []; }
   let i = [];
   try { i = require('./content/parts/faults9').FAULTS9 || []; } catch { i = []; }
-  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i];
+  let j = [];
+  try { j = require('./content/parts/faults10').FAULTS10 || []; } catch { j = []; }
+  return [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j];
 })();
 // خلاصه‌ی مسیرها: همان cats.js، تا سمت سرور هم فیلتر «مسیر» درست کار کند
 const TRACK_META = (() => {

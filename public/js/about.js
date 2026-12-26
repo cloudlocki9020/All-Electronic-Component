@@ -43,7 +43,9 @@ const SYLLABUS = [
     { n: 'برد موبایل: تاچ و آنتن', s: 'full', l: ['f-phone-touch', 'f-phone-no-service'] },
     { n: 'تلویزیون: تغذیه، بک‌لایت و اینورتر', s: 'full', l: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'] },
     { n: 'منبع تغذیه‌ی سوئیچینگ و ATX', s: 'full', l: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'] },
-    { n: 'برد صنعتی: بار القایی، آردوینو و PLC', s: 'full', l: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'] }] }
+    { n: 'برد صنعتی: بار القایی، آردوینو و PLC', s: 'full', l: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'] },
+    { n: 'برد خودرو (ECU): تغذیه، سنسور، CAN، خروجی و ایممو', s: 'full', l: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'] },
+    { n: 'اینورتر جوشکاری: IGBT، درایور، خروجی و فیدبک', s: 'full', l: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'] }] }
 ];
 
 async function aboutPage() {

@@ -62,7 +62,9 @@ const REPAIR_GROUPS = [
   { id: 'phone', t: 'برد موبایل', icon: '📱', ids: ['f-phone-water', 'f-phone-nand', 'f-phone-touch', 'f-phone-no-service'], note: 'آب‌خوردگی، NAND و ری‌بوت‌لوپ، تاچ، آنتن' },
   { id: 'tv', t: 'تلویزیون و اینورتر', icon: '📺', ids: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'], note: 'برد تغذیه‌ی تلویزیون، بک‌لایت و اینورتر ۱۲ به ۲۲۰' },
   { id: 'psu', t: 'منبع تغذیه و سوئیچینگ', icon: '🔌', ids: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'], note: 'پاور ATX، افت زیر بار و حلقه‌ی فیدبک' },
-  { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' }
+  { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' },
+  { id: 'ecu', t: 'برد خودرو (ECU)', icon: '🚗', ids: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'], note: 'برق KL30/KL15، سنسور و مرجع ۵ ولت، خط CAN، درایور عملگر، فلش و ایموبیلایزر' },
+  { id: 'weld', t: 'اینورتر جوشکاری', icon: '🔥', ids: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'], note: 'IGBT و مقاومت گیت، درایور و پالس، ترانس و دیود خروجی، فیدبک جریان' }
 ];
 const repairGroupOf = f => REPAIR_GROUPS.find(g => g.ids.includes(f.id)) || null;
 

@@ -18,7 +18,9 @@ const REPAIR_IDS = [
   'f-phone-water', 'f-phone-nand', 'f-phone-touch', 'f-phone-no-service',
   'f-tv-psu', 'f-tv-backlight', 'f-inverter',
   'f-psu-atx', 'f-psu-output', 'f-smps-feedback',
-  'f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'
+  'f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io',
+  'f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash',
+  'f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'
 ];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {

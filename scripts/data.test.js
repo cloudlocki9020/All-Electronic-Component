@@ -34,8 +34,7 @@ test('درس‌های رفع عیب: پاسخ آزمون کوتاه معتبر �
 test('درس‌های رفع عیب: صحنه‌ی متحرک معتبر', () => {
   // صحنه‌ها از دو فایل می‌آیند: scenes.js (const SCENES = {...}) و scenes3.js (Object.assign(SCENES, {...}))
   const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-  const sc3Path = path.join(root, 'public/js/scenes3.js');
-  const sc3 = fs.existsSync(sc3Path) ? fs.readFileSync(sc3Path, 'utf8') : '';
+  const sc3 = ['scenes3.js', 'scenes4.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
   const keys = new Set();
   const grab = (src, re) => { let m; while ((m = re.exec(src))) keys.add(m[1]); };
   const iS = scMain.indexOf('const SCENES = {');
