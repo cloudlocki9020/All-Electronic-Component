@@ -45,7 +45,9 @@ const SYLLABUS = [
     { n: 'منبع تغذیه‌ی سوئیچینگ و ATX', s: 'full', l: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'] },
     { n: 'برد صنعتی: بار القایی، آردوینو و PLC', s: 'full', l: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'] },
     { n: 'برد خودرو (ECU): تغذیه، سنسور، CAN، خروجی و ایممو', s: 'full', l: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'] },
-    { n: 'اینورتر جوشکاری: IGBT، درایور، خروجی و فیدبک', s: 'full', l: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'] }] }
+    { n: 'اینورتر جوشکاری: IGBT، درایور، خروجی و فیدبک', s: 'full', l: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'] },
+    { n: 'لوازم خانگی: برد لباسشویی (تغذیه، رله، اینورتر BLDC، سنسور، پنل)', s: 'full', l: ['f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display'] },
+    { n: 'لوازم خانگی: برد یخچال (تغذیه، دفروست، کمپرسور، فن، نمایشگر)', s: 'full', l: ['f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display'] }] }
 ];
 
 async function aboutPage() {

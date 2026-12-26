@@ -63,6 +63,7 @@ const REPAIR_GROUPS = [
   { id: 'tv', t: 'تلویزیون و اینورتر', icon: '📺', ids: ['f-tv-psu', 'f-tv-backlight', 'f-inverter'], note: 'برد تغذیه‌ی تلویزیون، بک‌لایت و اینورتر ۱۲ به ۲۲۰' },
   { id: 'psu', t: 'منبع تغذیه و سوئیچینگ', icon: '🔌', ids: ['f-psu-atx', 'f-psu-output', 'f-smps-feedback'], note: 'پاور ATX، افت زیر بار و حلقه‌ی فیدبک' },
   { id: 'ind', t: 'برد صنعتی و کنترلی', icon: '🏭', ids: ['f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io'], note: 'دیود هرزگرد، آردوینو، درایور موتور و ورودی/خروجی PLC' },
+  { id: 'appl', t: 'لوازم خانگی (لباسشویی و یخچال)', icon: '🌀', ids: ['f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display', 'f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display'], note: 'منبع تغذیه و رله‌های لباسشویی، درایور BLDC، سنسور و پنل، برد یخچال، دفروست، کمپرسور، فن و نمایشگر' },
   { id: 'ecu', t: 'برد خودرو (ECU)', icon: '🚗', ids: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'], note: 'برق KL30/KL15، سنسور و مرجع ۵ ولت، خط CAN، درایور عملگر، فلش و ایموبیلایزر' },
   { id: 'weld', t: 'اینورتر جوشکاری', icon: '🔥', ids: ['f-weld-igbt', 'f-weld-driver', 'f-weld-output', 'f-weld-feedback'], note: 'IGBT و مقاومت گیت، درایور و پالس، ترانس و دیود خروجی، فیدبک جریان' }
 ];
