@@ -57,7 +57,8 @@ const SYLLABUS = [
     { n: 'دستگاه جوش اینورتری: بی‌برق، پل IGBT، درایور، بی‌خروجی، حرارت، نمایشگر و ولوم، HF و گاز TIG، موتور تغذیه سیم', s: 'full', l: ['f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed'] },
     { n: 'برد CNC و درایور پله‌ای: تغذیه و ریل‌ها، ارتباط USB/سریال، پالس STEP و Vref، ENABLE و ریزپله، کلید حد، خروجی اسپیندل و آی‌سی درایور', s: 'full', l: ['f-cnc-psu', 'f-cnc-comm', 'f-cnc-step', 'f-cnc-enable', 'f-cnc-limit', 'f-cnc-spindle', 'f-cnc-drv-ic'] },
     { n: 'برد تجهیزات پزشکی: منبع تغذیه و ایزوله‌ی بخش بیمار، ECG، SpO2، NIBP، ونتیلاتور، خازن HV دیفیبریلاتور، پمپ انفوزیون و یونیت جراحی RF', s: 'full', l: ['f-med-psu', 'f-med-ecg', 'f-med-spo2', 'f-med-nibp', 'f-med-vent', 'f-med-defib', 'f-med-infus', 'f-med-esu'] },
-    { n: 'BMS باتری و خودرو برقی: سنس سلول، تعادل، ماسفت و شنت، AFE، CAN، پیش‌شارژ و کنتاکتور HV، IMD و درایور IGBT', s: 'full', l: ['f-bms-sense', 'f-bms-balance', 'f-bms-mosfet', 'f-bms-afe', 'f-bms-comm', 'f-bms-precharge', 'f-bms-insul', 'f-bms-inv'] }] }
+    { n: 'BMS باتری و خودرو برقی: سنس سلول، تعادل، ماسفت و شنت، AFE، CAN، پیش‌شارژ و کنتاکتور HV، IMD و درایور IGBT', s: 'full', l: ['f-bms-sense', 'f-bms-balance', 'f-bms-mosfet', 'f-bms-afe', 'f-bms-comm', 'f-bms-precharge', 'f-bms-insul', 'f-bms-inv'] },
+    { n: 'برد آسانسور و موتور القایی: تغذیه‌ی تابلو، رله و کنتاکتور ایمنی، ریل DC و پل IGBT، انکودر، ترمز الکترومغناطیسی، درها و کلید حد، نمایشگر و برد فراخوانی، سیم‌پیچ موتور القایی', s: 'full', l: ['f-lift-psu', 'f-lift-relay', 'f-lift-vfd', 'f-lift-enc', 'f-lift-brake', 'f-lift-door', 'f-lift-enc-lcd', 'f-lift-mot'] }] }
 ];
 
 async function aboutPage() {
