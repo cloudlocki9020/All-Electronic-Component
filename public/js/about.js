@@ -52,7 +52,8 @@ const SYLLABUS = [
     { n: 'درایور LED و برد روشنایی: بی‌نور، سوسو، نوار LED، جریان ثابت، دیمر، آی‌سی، باک، PFC و خورشیدی', s: 'full', l: ['f-led-no-light', 'f-led-flicker', 'f-led-strip', 'f-led-constant', 'f-led-dimmer', 'f-led-ic', 'f-led-buck', 'f-led-pfc', 'f-led-solar'] },
     { n: 'یو‌پی‌اس و اینورتر باتری: بی‌برق، شارژ باتری، خروجی روی باتری، آی‌سی شارژ، رله، پل ماسفت، درایور، فیلتر LC و حفاظت', s: 'full', l: ['f-ups-no-power', 'f-ups-battery', 'f-ups-inverter', 'f-ups-charger-ic', 'f-ups-relay', 'f-inv-mosfet', 'f-inv-driver', 'f-inv-lc-filter', 'f-inv-softstart'] },
     { n: 'شارژر EV و ایستگاه شارژ: بی‌برق، کنتاکتور، CP و PP، اندازه‌گیری انرژی، باس HV، IGBT، DC-DC و CAN', s: 'full', l: ['f-evse-no-power', 'f-evse-contactor', 'f-evse-pilot', 'f-evse-prox', 'f-evse-meter', 'f-obc-hv', 'f-obc-igbt', 'f-obc-dcdc', 'f-obc-comm'] },
-    { n: 'آمپلی‌فایر و اسپیکر اکتیو: بی‌برق، آی‌سی توان، پری‌آمپ، حفاظت، بلندگو، منبع سوئیچینگ، BTL و طبقه‌ی D', s: 'full', l: ['f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd'] }] }
+    { n: 'آمپلی‌فایر و اسپیکر اکتیو: بی‌برق، آی‌سی توان، پری‌آمپ، حفاظت، بلندگو، منبع سوئیچینگ، BTL و طبقه‌ی D', s: 'full', l: ['f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd'] },
+    { n: 'اینورتر خورشیدی (PV): بی‌برق، MPPT، پل IGBT، رله‌ی شبکه، ارتباط، باتری هیبرید، خطای رشته و خنک‌کاری', s: 'full', l: ['f-pv-no-power', 'f-pv-mppt', 'f-pv-igbt', 'f-pv-relay', 'f-pv-comm', 'f-pv-battery', 'f-pv-string', 'f-pv-cooling'] }] }
 ];
 
 async function aboutPage() {
