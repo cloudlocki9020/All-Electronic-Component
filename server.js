@@ -4,6 +4,7 @@ const User = require('./models/User');
 const Question = require('./models/Question');
 const Feedback = require('./models/Feedback');
 const Setting = require('./models/Setting');
+const RateLimit = require('./models/RateLimit');
 const quizLib = require('./lib/quiz');
 // مسیرهای آزمون از همان فهرست مسیرهای آکادمی (cats.js) می‌آید؛ «core» آزمون اصلی است و بقیه آزمون هر مسیر
 const EXAM_TRACKS = (() => {
@@ -47,12 +48,40 @@ const limit = (max, ms) => (req, res, next) => {
 };
 // سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
 const API_RPM = Number(process.env.API_RPM) > 0 ? Number(process.env.API_RPM) : 300;   // با API_RPM قابل تنظیم (۰ یا منفی = بی‌سقف)
-const apiHits = new Map();
-setInterval(() => apiHits.clear(), 60e3).unref();
-app.use('/api', (req, res, next) => {
-  const now = Date.now(), h = (apiHits.get(req.ip) || []).filter(t => now - t < 60e3);
-  if (API_RPM > 0 && h.length >= API_RPM) { res.set('Retry-After', '60'); return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' }); }
-  h.push(now); apiHits.set(req.ip, h); next();
+// سقف پایدار: شمارنده در MongoDB است (نه در حافظه‌ی پروسه)؛ با ری‌استارت صفر نمی‌شود و
+// بین چند نمونه/پروسه هم مشترک است. پنجره‌ی ثابتِ یک‌دقیقه‌ای با یک دستور اتمیک.
+// اگر دیتابیس در دسترس نباشد (یا هنوز وصل نشده)، به‌جای قطع سرویس، سقف حافظه‌ای موقت اعمال می‌شود.
+const apiHits = new Map();                      // پشتیبانِ در-حافظه وقتی MongoDB جواب نمی‌دهد
+const memHit = (ip, max) => {
+  const now = Date.now(), h = (apiHits.get(ip) || []).filter(t => now - t < 60e3);
+  apiHits.set(ip, h.concat(now));
+  return h.length < max;
+};
+const rateHit = async (key, max, windowMs) => {
+  const now = new Date(), until = new Date(now.getTime() + windowMs + 60e3);
+  // اگر پنجره تمام شده، آن را از صفر شروع می‌کنیم؛ وگرنه یک شماره اضافه می‌شود — هر دو در یک عمل اتمیک
+  const doc = await RateLimit.findOneAndUpdate(
+    { key, windowStart: { $gt: new Date(now.getTime() - windowMs) } },
+    { $inc: { hits: 1 }, $set: { expiresAt: until } },
+    { new: true }
+  ) || await RateLimit.findOneAndUpdate(
+    { key },
+    { $set: { hits: 1, windowStart: now, expiresAt: until } },
+    { new: true, upsert: true }
+  );
+  return doc.hits <= max;
+};
+app.use('/api', async (req, res, next) => {
+  if (!(API_RPM > 0)) return next();
+  let ok = true;
+  try {
+    ok = await rateHit('api:' + req.ip, API_RPM, 60e3);
+  } catch (e) {
+    // دیتابیس جواب نداد: سقف را از دست نمی‌دهیم، با حافظه ادامه می‌دهیم
+    ok = memHit(req.ip, API_RPM);
+  }
+  if (!ok) { res.set('Retry-After', '60'); return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' }); }
+  next();
 });
 app.use(express.json({ limit: '200kb' }));
 // فقط تلاش‌های ناموفق شمرده می‌شوند: درخواست نامعتبر (۴۰۰) و تلاش تکراری، سهمیه را مصرف نمی‌کنند
