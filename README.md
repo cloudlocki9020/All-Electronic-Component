@@ -311,6 +311,52 @@ db.users.deleteMany({username:/^smoke_/}); db.feedbacks.deleteMany({text:/^\[smo
 
 ---
 
+## 🔌 API (فهرست کامل مسیرها)
+
+همه‌ی پاسخ‌ها JSON هستند؛ متد نادرست روی مسیر موجود **۴۰۵** با هدر `Allow` می‌دهد و مسیر ناموجود **۴۰۴**.
+مسیرهایی که «توکن» دارند، هدر `Authorization: Bearer <token>` می‌خواهند (توکن از پاسخ ثبت‌نام/ورود).
+
+| متد | مسیر | ورودی | خروجی / توضیح |
+|---|---|---|---|
+| `GET` | `/healthz` | — | متن `ok` (برای Docker و مانیتور) |
+| `GET` | `/api/health` | — | `{ ok, uptime, faults, parts }` |
+| `GET` | `/api/faults` | — | همه‌ی درس‌های رفع عیب (۳۳۷ مورد) |
+| `GET` | `/api/faults/summary` | — | خلاصه‌ی سبک درس‌ها برای فهرست‌ها |
+| `GET` | `/api/faults/:id` | — | یک درس؛ ۴۰۴ اگر نبود |
+| `GET` | `/api/parts` | — | همه‌ی قطعه‌ها (۵۹۶ مورد) |
+| `GET` | `/api/parts/:en` | — | یک قطعه با نام انگلیسی (انکد‌شده)؛ ۴۰۴ اگر نبود |
+| `GET` | `/api/counts` | — | `{ faults, parts, questions }` |
+| `GET` | `/api/syllabus` | — | سرفصل‌های ذخیره‌شده در تنظیمات |
+| `POST` | `/api/register` | `{ username, password }` | `{ token, username }`؛ رمز کوتاه/رایج رد می‌شود (۴۰۰)، نام تکراری ۴۰۹ |
+| `POST` | `/api/login` | `{ username, password }` | `{ token, username }` |
+| `GET` | `/api/me` | توکن | `{ username, stars, isAdmin, exam, wrongCount, done, activity }` |
+| `POST` | `/api/score` | توکن + `{ slug, stars }` | ثبت امتیاز درس (۱ تا ۳)؛ `{ ok, stars }` |
+| `GET` | `/api/leaderboard` | — | فهرست کاربران برتر |
+| `POST` | `/api/feedback` | `{ kind, ref, text }` | ثبت بازخورد (سقف ۸ در ۱۵ دقیقه) |
+| `GET` | `/api/exam` | — | سؤال‌های آزمون با `_id` |
+| `GET` | `/api/exam/tracks` | — | مسیرهای آزمون و تعداد سؤال هر کدام |
+| `GET` | `/api/exam/review` | توکن | سؤال‌های مرور (اشتباه‌های قبلی) |
+| `POST` | `/api/exam/grade` | توکن + `{ ids, answers, track }` | `{ pct, correct, total, pass, topics, review, saved }`؛ ۴۰۰ با پیام روشن اگر شناسه‌ها خالی/ناموجود یا پاسخ‌ها نامعتبر باشند |
+| `GET` | `/api/admin/questions` | توکن ادمین | فهرست سؤال‌های بانک |
+| `POST` | `/api/admin/questions` | توکن ادمین + سؤال | افزودن سؤال |
+| `DELETE` | `/api/admin/questions/:id` | توکن ادمین | حذف سؤال |
+| `GET` | `/api/admin/feedback` | توکن ادمین | فهرست بازخوردها |
+| `DELETE` | `/api/admin/feedback/:id` | توکن ادمین | حذف بازخورد |
+| `GET` | `/api/admin/stats` | توکن ادمین | آمار کاربران/محتوا |
+| `POST` | `/api/admin/digest` | توکن ادمین | ارسال خلاصه‌ی هفتگی (ایمیل) |
+| `GET` | `/api/admin/syllabus` | توکن ادمین | خواندن سرفصل‌ها |
+| `PUT` | `/api/admin/syllabus` | توکن ادمین | نوشتن سرفصل‌ها |
+| `DELETE` | `/api/admin/syllabus` | توکن ادمین | حذف سرفصل‌ها |
+
+**محدودیت نرخ:** `/api/login` و `/api/register` ۱۰ تلاش در ۱۵ دقیقه، `/api/feedback` ۸ در ۱۵ دقیقه،
+`/api/exam/grade` ۴۰ در ۱۵ دقیقه، و سقف کلی `API_RPM` (پیش‌فرض ۳۰۰ درخواست در دقیقه) برای همه‌ی `/api/*`.
+پاسخ ۴۲۹ هدر `Retry-After` دارد (ثانیه).
+
+**مسیرهای صفحه با حروف بزرگ** (`/FAULTS`، `/Parts`، `/Parts/Linear%20Regulator%20AMS1117`) با **۳۰۱** به شکل کوچک می‌روند؛
+نام قطعه در بخش دوم `/parts/:en` حساس به بزرگی است و دست‌نخورده می‌ماند.
+
+---
+
 ## 🌐 انتشار
 
 - سایت را پشت **HTTPS** قرار بده (Caddy یا Nginx)؛ PWA و توکن ورود به آن نیاز دارند. `TRUST_PROXY=1` بگذار تا محدودیت تلاش ورود بر اساس IP واقعی کار کند.

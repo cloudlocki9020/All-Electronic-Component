@@ -18,6 +18,22 @@ const call = async (method, url, body, token) => {
   if (!h) { console.log('✗ سرور در دسترس نیست. اول npm start را اجرا کنید.'); process.exit(1); }
   t('healthz', h.status === 200);
   t('هدرهای امنیتی', !!h.headers.get('content-security-policy') && h.headers.get('x-content-type-options') === 'nosniff');
+  const hl = await call('GET', '/api/health');
+  t('/api/health', hl.status === 200 && hl.data && hl.data.ok === true && hl.data.faults > 0 && hl.data.parts > 0);
+
+  console.log('\nسئو (نقشه‌ی سایت و ربات‌ها)');
+  const sm = await fetch(BASE + '/sitemap.xml');
+  const sx = await sm.text();
+  const locs = [...sx.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  t('sitemap.xml: ۲۰۰ و XML', sm.status === 200 && sx.startsWith('<?xml'));
+  t('sitemap.xml: نشانی‌ها مطلق و بی‌تکراری', locs.length > 100 && new Set(locs).size === locs.length && locs.every(l => /^https?:\/\//.test(l)));
+  const lms = [...new Set([...sx.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(m => m[1]))];
+  t('sitemap.xml: lastmod معتبر (YYYY-MM-DD)', lms.length > 0 && lms.every(d => /^\d{4}-\d{2}-\d{2}$/.test(d)));
+  const rb = await fetch(BASE + '/robots.txt');
+  const rt = await rb.text();
+  t('robots.txt: ۲۰۰ و Sitemap معرفی شده', rb.status === 200 && /Sitemap:/.test(rt) && /Disallow: \/api\//.test(rt));
+  const up = await fetch(BASE + '/FAULTS', { redirect: 'manual' });
+  t('مسیر با حروف بزرگ ۳۰۱ به شکل کوچک', up.status === 301 && (up.headers.get('location') || '').endsWith('/faults'));
 
   console.log('\nمحتوا');
   const fl = await call('GET', '/api/faults'); t('فهرست درس‌های رفع عیب', Array.isArray(fl.data) && fl.data.length >= 15, 'تعداد: ' + (fl.data && fl.data.length));
@@ -106,6 +122,10 @@ const call = async (method, url, body, token) => {
   t('JSON خراب → ۴۰۰ با پاسخ JSON', bj.status === 400 && (await bj.json().catch(() => ({}))).error !== undefined);
   t('slug غیررشته در امتیاز رد می‌شود', (await call('POST', '/api/score', { slug: { $ne: null }, stars: 3 }, tok)).status === 400);
   t('تصحیح آزمون با بیش از ۲۰ سؤال رد می‌شود', (await call('POST', '/api/exam/grade', { ids: Array(25).fill('a'.repeat(24)), answers: {} })).status === 400);
+  const gEmpty = await call('POST', '/api/exam/grade', { ids: [], answers: {} });
+  t('۴۰۰ آزمون: پیام خالی‌بودن فهرست روشن است', gEmpty.status === 400 && /خالی/.test(String(gEmpty.data && gEmpty.data.error)));
+  const gNope = await call('POST', '/api/exam/grade', { ids: ['f:__nope__:1'], answers: {} });
+  t('۴۰۰ آزمون: پیام شناسه‌ی ناموجود روشن است', gNope.status === 400 && /شناسه/.test(String(gNope.data && gNope.data.error)));
   t('نام کاربری شی‌گونه در ورود رد می‌شود', (await call('POST', '/api/login', { username: { $ne: null }, password: pw })).status === 401);
   t('ورود با نام کاربری ناموجود ۴۰۱ (نه ۵۰۰)', (await call('POST', '/api/login', { username: 'smoke_nobody_here', password: 'whatever' })).status === 401);
   t('ورود با رمز خیلی بلند ۴۰۱ (نه ۵۰۰)', (await call('POST', '/api/login', { username: u, password: 'x'.repeat(200) })).status === 401);

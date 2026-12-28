@@ -134,6 +134,8 @@ const lim = (max, ms) => async (req, res, next) => {
 app.post('/api/login', lim(10, 15 * 60e3));
 app.post('/api/register', lim(10, 15 * 60e3));
 app.get('/healthz', (_, res) => res.send('ok'));
+// همان /healthz با نام API؛ بعضی ابزارها و مانیتورها /api/health را می‌زنند
+app.get('/api/health', (_, res) => { res.set('Cache-Control', 'no-store'); res.json({ ok: true, uptime: Math.round(process.uptime()), faults: FAULTS.length, parts: PARTS.length }); });
 // فایل‌های ثابت: index.html از اینجا سرو نمی‌شود؛ مسیر «/» و صفحه‌ها با متادیتای سئوی خودشان پایین‌تر سرو می‌شوند
 // فایل‌های ثابت: index.html از اینجا سرو نمی‌شود؛ مسیر «/» و صفحه‌ها با متادیتای سئوی خودشان پایین‌تر سرو می‌شوند
 // فایل‌های متنی (css/js/json) یک‌بار خوانده و فشرده می‌شوند و از حافظه با gzip می‌روند
@@ -251,8 +253,28 @@ const PART_CATS = [
   { id: 'q', t: 'کریستال' }, { id: 'b', t: 'ترانس / مگجک' }, { id: 'f', t: 'فیوز' }, { id: 'y', t: 'رله / کویل' }
 ];
 const LEVEL_INFO = (() => { try { return require('./content/levels').LEVEL_INFO || {}; } catch { return {}; } })();
+// تاریخ آخرین تغییر هر درس/قطعه از mtime فایل محتوایش؛ lastmod واقعی برای sitemap
+// (قبلاً همه‌ی ۹۴۸ آدرس «امروز» را می‌گرفتند و بی‌اعتبار بود)
+const CONTENT_DATES = (() => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, 'content/parts'), out = {};
+  try {
+    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
+      const d = fs.statSync(path.join(dir, f)).mtime.toISOString().slice(0, 10);
+      const m = require('./content/parts/' + f);
+      for (const k of Object.keys(m)) {
+        const v = m[k];
+        if (!Array.isArray(v)) continue;
+        for (const x of v) {
+          if (x && x.id) out['f:' + x.id] = d;
+          if (x && x.en) out['p:' + x.en] = d;
+        }
+      }
+    }
+  } catch { /* بی‌اثر: sitemap به امروز برمی‌گردد */ }
+  return out;
+})();
 const SEO = seoLib.createSeo({
-  faults: FAULTS, parts: PARTS, partCats: PART_CATS, levels: LEVEL_INFO,
+  faults: FAULTS, parts: PARTS, partCats: PART_CATS, levels: LEVEL_INFO, dates: CONTENT_DATES,
   tracks: { w: TRACK_META.w, board: TRACK_META.board, repair: TRACK_META.repair, meta: TRACK_INFO }
 });
 // فقط خزنده‌های موتور جستجو محتوای پیش‌رندر را می‌گیرند؛ کاربر مرورگر همان اپ را می‌بیند
@@ -273,6 +295,19 @@ const originOf = req => {
 app.get('/robots.txt', (req, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots(originOf(req))); });
 app.get('/sitemap.xml', (req, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap(originOf(req))); });
 app.get(['/favicon.ico', '/apple-touch-icon.png'], (_, res) => res.sendFile(require('path').join(__dirname, 'public/icon-192.png')));
+// مسیر با حروف بزرگ (/FAULTS، /Parts): ۳۰۱ به شکل کوچک، تا لینک‌های دستی و موتور جستجو به ۴۰۴ نخورند
+app.get(/^\/[A-Za-z][A-Za-z0-9/ %-]*$/, (req, res, next) => {
+  // مسیرهای API هرگز ریدایرکت نمی‌شوند؛ نام قطعه در /api/parts/:en هم حساس به بزرگی است
+  if (req.path.startsWith('/api/')) return next();
+  // فقط بخش نامِ صفحه کوچک می‌شود؛ نام قطعه (بخش دوم /parts/:en) حساس به بزرگی است و باید دست‌نخورده بماند
+  const p = req.path;
+  if (p === p.toLowerCase()) return next();
+  const m = /^\/parts\/([^/]+)$/i.exec(p);
+  const low = m ? '/parts/' + m[1] : p.toLowerCase();
+  if (low === p) return next();
+  const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  res.redirect(301, low + q);
+});
 // هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
 app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
@@ -329,11 +364,14 @@ const auth = async (req, res, next) => {
 };
 const day = (ms = Date.now()) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
 // روزهای پیاپی فعالیت (به وقت تهران)
-const touch = u => {
+// فقط همان یک فیلد را اتمیک می‌نویسد؛ u.save() کل سند بارگذاری‌شده را می‌نوشت و نتیجه‌ی
+// updateOne های اتمیکِ درخواست‌های همزمان را بازنویسی می‌کرد (ستاره/آزمون گم می‌شد)
+const touch = async u => {
   const a = u.activity || {}, today = day();
   if (a.last === today) return;
-  u.activity = { last: today, streak: a.last === day(Date.now() - 864e5) ? (a.streak || 0) + 1 : 1 };
-  u.markModified('activity');
+  const activity = { last: today, streak: a.last === day(Date.now() - 864e5) ? (a.streak || 0) + 1 : 1 };
+  u.activity = activity;
+  await User.updateOne({ _id: u._id }, { $set: { activity } });
 };
 const isAdmin = u => !!process.env.ADMIN_USER && u.username === process.env.ADMIN_USER;
 const session = async u => {
@@ -379,7 +417,7 @@ app.post('/api/score', auth, async (req, res) => {
   if (typeof slug !== 'string' || !(n >= 1 && n <= 3)) return res.status(400).json({ error: 'امتیاز نامعتبر' });
   if (!FAULTS.some(f => f.id === slug)) return res.status(400).json({ error: 'درس نامعتبر' });
   await User.updateOne({ _id: req.user._id }, { $max: { ['stars.' + slug]: n }, $addToSet: { done: slug } });   // اتمیک، و فقط بهترین نتیجه می‌ماند
-  touch(req.user); await req.user.save(); res.json({ ok: true, stars: n });
+  await touch(req.user); res.json({ ok: true, stars: n });
 });
 app.get('/api/leaderboard', async (req, res) => {
   const us = await User.find({}, 'username stars');
@@ -537,13 +575,13 @@ app.get('/api/exam/review', auth, async (req, res) => {
 });
 app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   const { ids = [], answers = {} } = req.body;
-  if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null || Array.isArray(answers)) return res.status(400).json({ error: 'آزمون نامعتبر' });
-  if (Object.values(answers).some(v => v !== null && !Number.isInteger(v))) return res.status(400).json({ error: 'آزمون نامعتبر' });
+  if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null || Array.isArray(answers)) return res.status(400).json({ error: 'ساختار آزمون نامعتبر است: ids باید فهرست رشته‌ای و answers شیء باشد.' });
+  if (Object.values(answers).some(v => v !== null && !Number.isInteger(v))) return res.status(400).json({ error: 'پاسخ‌ها باید عدد صحیح یا null باشند.' });
   const dbIds = ids.filter(id => id.startsWith('d:'));
   const dbQs = dbIds.length ? await Question.find({}).lean().catch(() => []) : [];
   const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
   const qs = ids.map(id => bank.find(x => x.id === id)).filter(Boolean);
-  if (!qs.length) return res.status(400).json({ error: 'آزمون نامعتبر' });
+  if (!qs.length) return res.status(400).json({ error: ids.length === 1 ? 'شناسه‌ی این سؤال پیدا نشد؛ آزمون را دوباره بگیر.' : ids.length ? `هیچ‌کدام از ${ids.length} شناسه‌ی سؤال پیدا نشد؛ آزمون را دوباره بگیر.` : 'فهرست شناسه‌های سؤال خالی است.' });
   const topics = {};
   const review = qs.map(q => {
     const yours = answers[q.id] ?? null, ok = yours === q.answer;
@@ -577,7 +615,7 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
     const good = review.filter(r => r.ok).map(r => r.id), bad = review.filter(r => !r.ok).map(r => r.id);   // فهرست مرور اشتباه‌ها
     if (good.length) await User.updateOne({ _id: u._id }, { $pull: { wrong: { $in: good } } });
     if (bad.length) await User.updateOne({ _id: u._id }, { $addToSet: { wrong: { $each: bad } } });
-    touch(u); await u.save();
+    await touch(u);
   }
   res.json({ mode: req.body.review ? 'review' : 'exam', track: EXAM_ALL.includes(req.body.track) ? req.body.track : 'core', pct, correct, total: qs.length, pass: pct >= 70, topics: Object.values(topics), review, saved: !!u });
 });
