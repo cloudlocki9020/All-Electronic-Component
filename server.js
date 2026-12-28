@@ -567,12 +567,32 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   res.json({ mode: req.body.review ? 'review' : 'exam', track: EXAM_ALL.includes(req.body.track) ? req.body.track : 'core', pct, correct, total: qs.length, pass: pct >= 70, topics: Object.values(topics), review, saved: !!u });
 });
 
-// متد نادرست روی مسیر API: ۴۰۵ با فهرست متدهای مجاز (به‌جای ۴۰۴ گمراه‌کننده)
-// app.use('/api') فقط پیشوند را می‌بیند و Express برای مسیر نام‌شناخته ۴۰۴ می‌دهد؛ پس app.all روی هر مسیر ثبت‌شده کار می‌کند.
+// جدول متدهای مجاز API: از خود Express خوانده می‌شود تا همیشه با مسیرهای ثبت‌شده هم‌راستا باشد.
+// نتیجه: متد نادرست روی مسیر موجود → ۴۰۵ با هدر Allow؛ مسیر ناموجود → ۴۰۴.
+const API_METHODS = (() => {
+  const rows = [];
+  const stack = (app._router && app._router.stack) || [];
+  for (const l of stack) {
+    if (!l.route || !l.route.path || !String(l.route.path).startsWith('/api')) continue;
+    const methods = Object.keys(l.route.methods).map(m => m.toUpperCase()).filter(m => m !== 'HEAD');
+    if (!methods.length) continue;
+    // :param → [^/]+ و / → \/ برای ساختن regex از الگوی مسیر
+    const pat = String(l.route.path).replace(/:[A-Za-z0-9_]+/g, '[^/]+').split('/').join('\\/');
+    rows.push({ re: new RegExp('^' + pat + '\\/?$'), methods });
+  }
+  return rows;
+})();
+const apiMethodsOf = path => { const r = API_METHODS.find(x => x.re.test(path)); return r ? r.methods : null; };
+
 app.all('/api/*', (req, res) => {
-  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'POST') return res.status(404).json({ error: 'مسیر API پیدا نشد' });
-  res.set('Allow', 'GET, POST');
-  res.status(405).json({ error: 'متد پشتیبانی نمی‌شود' });
+  const allowed = apiMethodsOf(req.path);
+  if (allowed) {
+    const ok = allowed.includes(req.method) || (req.method === 'HEAD' && allowed.includes('GET'));
+    if (ok) return res.status(404).json({ error: 'مسیر API پیدا نشد' });
+    res.set('Allow', allowed.join(', '));
+    return res.status(405).json({ error: 'متد پشتیبانی نمی‌شود؛ متد مجاز: ' + allowed.join(', ') });
+  }
+  res.status(404).json({ error: 'مسیر API پیدا نشد' });
 });
 
 // مسیرهای ناشناخته‌ی صفحه (نه API و نه فایل): ۴۰۴ واقعی با صفحه‌ی خود اپ و noindex
