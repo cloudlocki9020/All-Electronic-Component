@@ -261,8 +261,17 @@ const isCrawler = req => CRAWLER_RE.test(String(req.get('user-agent') || '')) ||
 // صفحه‌ی یک قطعه: نام قطعه می‌تواند «/» داشته باشد (مثل «AC/DC»)، پس مسیر را از روی خود نشانی رمزگشایی می‌کنیم
 // (چهارمسیر /parts/:en با «/» تکه‌تکه می‌شود و قطعه را پیدا نمی‌کند)
 const partPathOf = req => { const m = /^\/parts\/(.+)$/.exec(req.path); if (!m) return null; try { return '/parts/' + encodeURIComponent(decodeURIComponent(m[1])); } catch { return '/parts/' + encodeURIComponent(m[1]); } };
-app.get('/robots.txt', (_, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots()); });
-app.get('/sitemap.xml', (_, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap()); });
+// مبنای دامنه برای sitemap/robots: SITE_URL اگر تنظیم باشد، وگرنه همان دامنه‌ای که درخواست به آن آمده
+// (تا نقشه‌ی سایت و robots.txt نشانی نسبی ندهند که موتور جستجو نادیده می‌گیرد)
+const originOf = req => {
+  if (SEO.BASE) return SEO.BASE;
+  const host = String(req.get('host') || '').trim();
+  if (!host) return '';
+  const proto = String(req.get('x-forwarded-proto') || req.protocol || 'http').split(',')[0].trim();
+  return proto + '://' + host;
+};
+app.get('/robots.txt', (req, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots(originOf(req))); });
+app.get('/sitemap.xml', (req, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap(originOf(req))); });
 app.get(['/favicon.ico', '/apple-touch-icon.png'], (_, res) => res.sendFile(require('path').join(__dirname, 'public/icon-192.png')));
 // هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
 app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
