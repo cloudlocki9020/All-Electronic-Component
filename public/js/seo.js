@@ -217,19 +217,22 @@ function seoSyncUrl(r) {
     // #app لینک پرش به محتوا است و نباید به روتر برود (روتر آن را صفحه‌ی ناشناخته می‌دید)
     if (raw === '#app') return;
     if (raw.startsWith('#/') || raw === '#') {
-      // روی نشانی واقعی: بدون بارگذاری کامل، فقط هش را عوض کن (روتر خودش render می‌کند)
+      // روی نشانی واقعی: بدون بارگذاری کامل، خود مسیر را بگذار و صفحه را بساز.
+      // پیش‌تر این‌جا location.hash ست می‌شد و بلافاصله seoSyncUrl هش را با replaceState پاک
+      // می‌کرد؛ در نتیجه رویداد hashchange هرگز نمی‌رسید و صفحه عوض نمی‌شد.
       if (!isRealPath()) return;              // حالت هش: رفتار عادی مرورگر
       e.preventDefault();
       const path = seoHashToPath(raw);
-      const r = routeFromPath(path);
-      location.hash = raw;                     // روتر هش کار می‌کند
-      seoSyncUrl(r);
+      if (location.pathname !== path) history.pushState(null, '', path + (location.search || ''));
+      if (typeof render === 'function') render();
       return;
     }
     if (raw.startsWith('/') && !raw.startsWith('//')) {
-      // لینک مسیر واقعی (مثل href="/faults/f-short"): به هش تبدیل کن
+      // لینک مسیر واقعی (مثل href="/faults/f-short"): مستقیم با pushState برو و صفحه را بساز
+      // (نه با هش؛ هش باعث دو بار render می‌شود: یک‌بار hashchange و یک‌بار seoSyncUrl)
       e.preventDefault();
-      location.hash = seoPathToHash(raw);
+      if (location.pathname !== raw) history.pushState(null, '', raw);
+      if (typeof render === 'function') render();
       return;
     }
   };

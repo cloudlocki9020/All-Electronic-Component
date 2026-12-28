@@ -13,9 +13,13 @@ function route() {
     // نشانی واقعی: خود مسیر را رمزگشایی می‌کنیم (نام قطعه‌هایی مثل «SMD Inductor 0603/0805» در آن انکدشده‌اند)
     const p = (location.pathname || '/').replace(/^\/+/, '').replace(/^index\.html$/, '');
     parts = p.split('/');
-    try { parts = parts.map(x => decodeURIComponent(x)); } catch { /* همان */ }
-    h = parts.join('/');
   }
+  // هش و مسیر واقعی هر دو یک شکل دارند: بخش‌ها ممکن است انکدشده باشند
+  // (لینک‌هایی مثل #/parts/SMD%20Resistor%200603 یا نام قطعه‌ی دارای «/» که %2F شده).
+  // بدون این رمزگشایی، همان بخش دوباره انکد می‌شود و نشانی به %2520/%252F تبدیل می‌شود
+  // و قطعه/درس پیدا نمی‌شود. هر بخش جداگانه تا یک بخش خراب بقیه را نکشد.
+  parts = parts.map(x => { try { return decodeURIComponent(x); } catch { return x; } });
+  h = parts.join('/');
   if (h === 'home') h = '';
   const [name, ...rest] = parts;
   return { name: name || 'home', arg: rest.join('/') };
