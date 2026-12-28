@@ -69,8 +69,15 @@ const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  
 
   const goto = async hash => {
     await send('Page.navigate', { url: BASE + '/' + hash });
-    await sleep(900);
-    for (let k = 0; k < 12; k++) { if (await evalJs(`!!document.querySelector('#app h1')`)) return; await sleep(400); }
+    await sleep(700);
+    // نشانه‌ی محتوا: اگر به مسیر دیگری می‌رویم، h1 و #app عوض می‌شوند. بدون این
+    // بررسی، goto روی صفحه‌ی قبلی زودتر برمی‌گشت و تست‌های بعدی عناصر قبلی را می‌سنجیدند.
+    const prevKey = await evalJs(`(() => { const a = document.getElementById('app'); return a ? a.innerHTML.length + ':' + (a.querySelector('h1') ? a.querySelector('h1').textContent : '') : 'none'; })()`);
+    for (let k = 0; k < 20; k++) {
+      const now = await evalJs(`(() => { const a = document.getElementById('app'); return a ? a.innerHTML.length + ':' + (a.querySelector('h1') ? a.querySelector('h1').textContent : '') : 'none'; })()`);
+      if (now && now !== 'none' && now !== prevKey && await evalJs(`!!document.querySelector('#app h1')`)) return;
+      await sleep(300);
+    }
   };
 
   console.log('آزمون سبکی صفحه‌ها روی', BASE);
@@ -305,6 +312,94 @@ const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  
   console.log('    hero', JSON.stringify(hero));
   t('سرصفحه‌ی درس در موبایل: آیکون بالای عنوان و بدون هم‌پوشانی', !!hero && hero.iconAbove, JSON.stringify(hero));
   t('عنوان درس در موبایل یک‌خطی است', !!hero && hero.h1Lines === 1, JSON.stringify(hero));
+  await send('Emulation.clearDeviceMetricsOverride');
+
+  // ---- تبلت ۷۶۸px و دسکتاپ ۱۲۸۰px: چیدمان میانی و بزرگ نباید به‌هم بریزد ----
+  // در این عرض‌ها نوار پایین دسکتاپی (لینک‌های ردیفی) برمی‌گردد، چیپ‌بار دیگر wrap
+  // نمی‌شود و کارت‌ها چندستونی می‌شوند؛ همین‌ها را می‌سنجیم.
+  for (const vp of [{ w: 768, h: 1024, name: 'تبلت ۷۶۸px' }, { w: 1280, h: 900, name: 'دسکتاپ ۱۲۸۰px' }]) {
+    await send('Emulation.setDeviceMetricsOverride', { width: vp.w, height: vp.h, deviceScaleFactor: 1, mobile: vp.w < 900 });
+    for (const hash of ['#/faults', '#/faults/f-no-power', '#/parts', '#/bench/calc']) {
+      await goto(hash);
+      await closeOnboarding();
+      await sleep(250);
+      const m = await ev(`(() => {
+        const cw = document.documentElement.clientWidth;
+        const over = [...document.querySelectorAll('body *')].filter(e => {
+          const b = e.getBoundingClientRect();
+          if (!b.width || !b.height) return false;
+          if (getComputedStyle(e).position === 'fixed') return false;
+          if (e.closest('nav') || e.closest('.chipbar')) return false;
+          return b.left < -2 || b.right > cw + 2;
+        }).map(e => (e.tagName + '.' + (e.className || '').toString().split(' ')[0]).slice(0, 28));
+        const nav = document.querySelector('nav[role="list"], nav');
+        const links = nav ? [...nav.querySelectorAll('a')].filter(a => getComputedStyle(a).display !== 'none') : [];
+        const more = document.getElementById('navmore');
+        return { cw, sw: document.documentElement.scrollWidth, over: over.length, overNames: over.slice(0, 4),
+          navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0, navScrollW: nav ? nav.scrollWidth : 0,
+          navLinks: links.length, moreShown: !!more && getComputedStyle(more).display !== 'none',
+          cards: document.querySelectorAll('.flcard').length, thumbs: document.querySelectorAll('.fltthumb').length };
+      })()`);
+      console.log('   ', vp.name, hash, JSON.stringify(m));
+      t(vp.name + ' ' + hash + ': سرریز افقی صفر', !!m && m.over === 0 && m.sw <= m.cw + 1, JSON.stringify(m && { over: m.overNames, sw: m.sw, cw: m.cw }));
+      t(vp.name + ' ' + hash + ': نوار پایین بیرون نمی‌زند', !!m && m.navScrollW <= m.navW + 1, 'scrollW ' + (m && m.navScrollW) + ' / ' + (m && m.navW));
+      if (hash === '#/faults') {
+        t(vp.name + ': کارت‌های فهرست تصویر سبک دارند', !!m && m.thumbs === m.cards, (m && m.thumbs) + ' / ' + (m && m.cards));
+        if (vp.w > 860) t(vp.name + ': دکمه‌ی «بیشتر» پنهان است (فقط موبایل)', !!m && !m.moreShown, JSON.stringify(m && { more: m.moreShown }));
+        if (vp.w <= 860) t(vp.name + ': نوار پایین حالت موبایل دارد (لینک کم + بیشتر)', !!m && m.navLinks <= 5 && m.moreShown, JSON.stringify(m && { links: m.navLinks, more: m.moreShown }));
+        if (vp.w > 860) t(vp.name + ': لینک‌های نوار پایین همه دیده می‌شوند', !!m && m.navLinks >= 8, 'شد: ' + (m && m.navLinks));
+      }
+    }
+    // چیپ‌بار در تبلت/دسکتاپ: در ۷۶۸ هنوز اسکرول افقی است؟ در ۸۶۱+ باید wrap باشد
+    await goto('#/faults');
+    await closeOnboarding();
+    const cb = await ev(`(() => {
+      const c = document.querySelector('.chipbar');
+      if (!c) return null;
+      const cs = getComputedStyle(c);
+      return { wrap: cs.flexWrap, overflowX: cs.overflowX, w: Math.round(c.getBoundingClientRect().width) };
+    })()`);
+    console.log('    chipbar', vp.name, JSON.stringify(cb));
+    t(vp.name + ': چیپ‌بار سرریز افقی صفحه نمی‌سازد', !!cb && cb.w <= vp.w, JSON.stringify(cb));
+    // کارت‌ها در این عرض باید چندستونی باشند (شبکه‌ی فهرست درس‌های خانه #fgrid)
+    for (let k = 0; k < 12; k++) { if (await evalJs(`!!document.querySelector('#flgrid .flcard')`)) break; await sleep(300); }
+    const cols = await ev(`(() => {
+      const g = document.getElementById('flgrid');
+      if (!g) return null;
+      const cs = getComputedStyle(g);
+      const w = g.getBoundingClientRect().width;
+      const one = g.querySelector('.flcard');
+      const cardW = one ? one.getBoundingClientRect().width : 0;
+      return { display: cs.display, cols: cs.gridTemplateColumns.split(' ').length, perRow: cardW ? Math.round(w / cardW) : 0 };
+    })()`);
+    console.log('    grid', vp.name, JSON.stringify(cols));
+    t(vp.name + ': فهرست درس‌ها چندستونی است', !!cols && (cols.cols >= 2 || cols.display !== 'grid'), JSON.stringify(cols));
+    if (vp.w >= 1280) t('دسکتاپ: فهرست درس‌ها سه‌ستونی است (کارت‌ها کشیده نشوند)', !!cols && cols.cols >= 3, JSON.stringify(cols));
+    // تصویر کارت درس در این عرض‌ها: در صفحه‌ی تعمیرات که کارت‌های .flart دارد
+    await goto('#/repair');
+    await closeOnboarding();
+    for (let k = 0; k < 12; k++) { if (await evalJs(`!!document.querySelector('.flart')`)) break; await sleep(300); }
+    const img = await ev(`(() => {
+      const a = document.querySelector('.flart');
+      const svg = a ? a.querySelector('svg') : null;
+      const r = a ? a.getBoundingClientRect() : null;
+      return r ? { w: Math.round(r.width), h: Math.round(r.height), par: svg ? svg.getAttribute('preserveAspectRatio') : null } : null;
+    })()`);
+    console.log('    cardImg', vp.name, JSON.stringify(img));
+    t(vp.name + ': تصویر کارت درس در کادر جا می‌شود (بدون بریدگی)', !!img && img.w > 60 && img.h > 40, JSON.stringify(img));
+    // سرصفحه‌ی درس: در دسکتاپ آیکون کنار متن است نه بالا
+    await goto('#/faults/f-no-power');
+    await closeOnboarding();
+    for (let k = 0; k < 12; k++) { if (await evalJs(`!!document.querySelector('.flhero')`)) break; await sleep(300); }
+    const heroD = await ev(`(() => {
+      const h = document.querySelector('.flhero');
+      if (!h) return null;
+      const k = h.children[0].getBoundingClientRect(), tx = h.children[1].getBoundingClientRect();
+      return { side: k.right <= tx.left + 4 || k.left >= tx.right - 4, disp: getComputedStyle(h).display };
+    })()`);
+    console.log('    hero', vp.name, JSON.stringify(heroD));
+    if (vp.w >= 1280) t('دسکتاپ: آیکون سرصفحه کنار عنوان است نه بالا', !!heroD && heroD.side, JSON.stringify(heroD));
+  }
   await send('Emulation.clearDeviceMetricsOverride');
 
   t('هیچ خطای اجرایی در کنسول نبود', errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -1631,3 +1631,9 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
   .phero.flhero .pbig { margin-bottom: 2px; }
   .phero.flhero h1 { text-align: right; }
 }
+
+/* ---- فهرست درس‌ها در دسکتاپ: ۲ ستونِ ۴۵۰px خیلی پهن بود و کارت‌ها کشیده می‌شدند.
+   با حداقل ۳۴۰px سه ستون جا می‌شود و چیدمان متناسب‌تر است. ---- */
+@media (min-width: 1100px) {
+  .flgrid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+}
