@@ -193,6 +193,120 @@ const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  
   t('رگولاتور: ۱۲→۵ ولت، ۰.۵ آمپر → ۳.۵ وات تلف‌شده', !!regOut && /3\.5/.test(regOut) && /W|وات/.test(regOut), String(regOut).slice(0, 90));
   t('رگولاتور: بازده ۴۱.۷٪', !!regOut && /41\.7/.test(regOut), String(regOut).slice(0, 90));
 
+  // ---- موبایل ۳۹۰px: نوار پایین، سرریز افقی، چیپ‌بار و تصویر کارت ----
+  // این بخش جلوی برگشتِ به‌هم‌ریختگی‌های موبایل را می‌گیرد: نوار پایینِ شلوغ که
+  // برچسب‌ها را رو-هم می‌انداخت، چیپ‌بارِ بریده و تصویر کارتِ حاشیه‌دار.
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  const closeOnboarding = async () => {
+    for (let k = 0; k < 3; k++) {
+      const hit = await evalJs(`(() => { const b = [...document.querySelectorAll('button')].find(x => /رد کردن|بستن/.test(x.textContent || '')); if (b) { b.click(); return true; } return false; })()`);
+      if (!hit) break;
+      await sleep(350);
+    }
+  };
+  const mobileRoutes = ['#/faults', '#/faults/f-no-power', '#/parts', '#/bench/calc', '#/profile', '#/exam'];
+  for (const hash of mobileRoutes) {
+    await goto(hash);
+    await closeOnboarding();
+    await sleep(300);
+    const m = await ev(`(() => {
+      const cw = document.documentElement.clientWidth;
+      const over = [...document.querySelectorAll('body *')].filter(e => {
+        const b = e.getBoundingClientRect();
+        if (!b.width || !b.height) return false;
+        if (getComputedStyle(e).position === 'fixed') return false;
+        if (e.closest('nav') || e.closest('.chipbar')) return false;
+        return b.left < -2 || b.right > cw + 2;
+      }).map(e => (e.tagName + '.' + (e.className || '').toString().split(' ')[0]).slice(0, 28));
+      const nav = document.querySelector('nav[role="list"], nav');
+      const navLinks = nav ? [...nav.querySelectorAll('a')].filter(a => getComputedStyle(a).display !== 'none') : [];
+      const tiny = [...document.querySelectorAll('button, a')].filter(e => {
+        const b = e.getBoundingClientRect();
+        if (!b.width || !b.height) return false;
+        if (e.closest('nav')) return false;
+        return b.height < 28;
+      }).length;
+      return { cw, sw: document.documentElement.scrollWidth, over: over.length, overNames: over.slice(0, 4),
+        navW: nav ? Math.round(nav.getBoundingClientRect().width) : 0,
+        navScrollW: nav ? nav.scrollWidth : 0, navLinks: navLinks.length, tiny };
+    })()`);
+    console.log('   ', hash, JSON.stringify(m));
+    t('موبایل ' + hash + ': سرریز افقی صفر', !!m && m.over === 0 && m.sw <= m.cw + 1, JSON.stringify(m && { over: m.overNames, sw: m.sw, cw: m.cw }));
+    t('موبایل ' + hash + ': نوار پایین بیرون نمی‌زند', !!m && m.navScrollW <= m.navW + 1, 'scrollW ' + (m && m.navScrollW) + ' / ' + (m && m.navW));
+    t('موبایل ' + hash + ': دکمه‌ی خیلی کوتاه ندارد', !!m && m.tiny === 0, 'شد: ' + (m && m.tiny));
+  }
+  // فهرست درس‌ها در موبایل: نوار پایین نباید بیشتر از ۶ آیتمِ قابل‌مشاهده داشته باشد
+  await goto('#/faults');
+  await closeOnboarding();
+  const navM = await ev(`(() => {
+    const nav = document.querySelector('nav[role="list"], nav');
+    if (!nav) return null;
+    const links = [...nav.querySelectorAll('a')].filter(a => getComputedStyle(a).display !== 'none');
+    const more = document.getElementById('navmore');
+    return { links: links.length, more: !!more && getComputedStyle(more).display !== 'none',
+      wide: links.filter(a => a.getBoundingClientRect().width > nav.getBoundingClientRect().width / 2).length };
+  })()`);
+  console.log('    nav', JSON.stringify(navM));
+  t('نوار پایین موبایل حداکثر ۵ لینک + دکمه‌ی بیشتر', !!navM && navM.links <= 5 && navM.more, JSON.stringify(navM));
+  t('هیچ لینک نوار پایین بیشتر از نصف عرض صفحه نیست', !!navM && navM.wide === 0, 'شد: ' + (navM && navM.wide));
+
+  // شیت «بیشتر» باید باز شود و لینک‌های پنهان‌شده را نشان دهد
+  const sheet = await ev(`(() => {
+    const b = document.getElementById('navmore');
+    if (!b) return null;
+    b.click();
+    const s = document.querySelector('.moresheet');
+    return { open: !!s && !s.hidden && getComputedStyle(s).display !== 'none',
+      links: s ? s.querySelectorAll('.mlink').length : 0 };
+  })()`);
+  console.log('    sheet', JSON.stringify(sheet));
+  t('شیت «بیشتر» در موبایل باز می‌شود و لینک‌ها را دارد', !!sheet && sheet.open && sheet.links >= 4, JSON.stringify(sheet));
+  await ev(`(() => { const s = document.querySelector('.moresheet'); if (s) { const b = s.querySelector('.mback'); if (b) b.click(); } return true; })()`);
+  await sleep(250);
+
+  // چیپ‌بار موبایل: باید بشکند (wrap) نه اسکرول افقی با بریدگی
+  await goto('#/faults');
+  await closeOnboarding();
+  const chips = await ev(`(() => {
+    const cb = document.querySelector('.chipbar');
+    if (!cb) return null;
+    const cs = getComputedStyle(cb);
+    return { wrap: cs.flexWrap, mask: cs.maskImage || cs.webkitMaskImage || 'none', h: Math.round(cb.getBoundingClientRect().height) };
+  })()`);
+  console.log('    chipbar', JSON.stringify(chips));
+  t('چیپ‌بار موبایل می‌شکند (wrap) نه اسکرول افقی', !!chips && chips.wrap === 'wrap', JSON.stringify(chips));
+
+  // تصویر کارت درس در موبایل: نسبت ابعاد درست و بدون حاشیه‌ی خالی (slice)
+  await goto('#/faults');
+  await closeOnboarding();
+  const cardImg = await ev(`(() => {
+    const a = document.querySelector('.flart');
+    if (!a) return null;
+    const svg = a.querySelector('svg');
+    const r = a.getBoundingClientRect();
+    return { w: Math.round(r.width), h: Math.round(r.height), ratio: +(r.width / Math.max(1, r.height)).toFixed(2),
+      par: svg ? svg.getAttribute('preserveAspectRatio') : null };
+  })()`);
+  console.log('    cardImg', JSON.stringify(cardImg));
+  t('تصویر کارت درس در موبایل بدون حاشیه‌ی خالی (slice)', !!cardImg && /slice/.test(cardImg.par || ''), JSON.stringify(cardImg));
+  t('نسبت ابعاد تصویر کارت در موبایل حدود ۱۶:۹ است', !!cardImg && cardImg.ratio > 1.4 && cardImg.ratio < 2.4, JSON.stringify(cardImg));
+
+  // سرصفحه‌ی درس در موبایل: تک‌ستونی، عنوان یک‌خطی، آیکون بالای عنوان
+  await goto('#/faults/f-no-power');
+  await closeOnboarding();
+  const hero = await ev(`(() => {
+    const h = document.querySelector('.flhero');
+    if (!h) return null;
+    const k = h.children[0].getBoundingClientRect(), tx = h.children[1].getBoundingClientRect();
+    const h1 = h.querySelector('h1');
+    return { cols: getComputedStyle(h).gridTemplateColumns, iconTop: Math.round(k.top), textTop: Math.round(tx.top),
+      iconAbove: k.bottom <= tx.top + 4, h1Lines: h1 ? Math.round(h1.getBoundingClientRect().height / parseFloat(getComputedStyle(h1).lineHeight || 1)) : 0 };
+  })()`);
+  console.log('    hero', JSON.stringify(hero));
+  t('سرصفحه‌ی درس در موبایل: آیکون بالای عنوان و بدون هم‌پوشانی', !!hero && hero.iconAbove, JSON.stringify(hero));
+  t('عنوان درس در موبایل یک‌خطی است', !!hero && hero.h1Lines === 1, JSON.stringify(hero));
+  await send('Emulation.clearDeviceMetricsOverride');
+
   t('هیچ خطای اجرایی در کنسول نبود', errors.length === 0, errors.slice(0, 3).join(' | '));
 
   console.log(`\n${fail ? '✗' : '✓'} ${pass} موفق، ${fail} ناموفق`);
