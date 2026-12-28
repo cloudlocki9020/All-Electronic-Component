@@ -75,4 +75,14 @@ function openTextSize() {
 // اعمال انتخاب ذخیره‌شده در اولین فرصت
 applyTextSize(textSizeNow());
 const tsBtn = document.getElementById('textsize');
-if (tsBtn) tsBtn.onclick = openTextSize;
+if (tsBtn) {
+  // وضعیت «باز بودن» پنل برای صفحه‌خوان‌ها
+  tsBtn.setAttribute('aria-expanded', 'false');
+  tsBtn.setAttribute('aria-haspopup', 'dialog');
+  const origOpen = openTextSize;
+  tsBtn.onclick = () => { tsBtn.setAttribute('aria-expanded', 'true'); origOpen(); };
+  // بستن پنل (Escape، کلیک بیرون، دکمه‌ی بستن) وضعیت را برمی‌گرداند
+  new MutationObserver(() => {
+    if (!document.querySelector('.tsize')) tsBtn.setAttribute('aria-expanded', 'false');
+  }).observe(document.body, { childList: true });
+}

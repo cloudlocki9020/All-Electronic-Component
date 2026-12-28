@@ -87,3 +87,34 @@ test('مسیرهای ناشناخته null برمی‌گردانند', () => {
   assert.strictEqual(SEO.metaFor('/faults/__nope__'), null);
   assert.strictEqual(SEO.renderPage('/nope'), null);
 });
+
+test('پیش‌رندر: تصویر اشتراک‌گذاری و مسیرهای مطلق', () => {
+  const html = SEO.renderPage('/faults/f-short');
+  assert.match(html, /property="og:image" content="https:\/\/example\.com\/icon-512\.png"/);
+  assert.match(html, /property="og:image:width" content="512"/);
+  assert.match(html, /property="og:image:height" content="512"/);
+  assert.match(html, /name="twitter:image" content="https:\/\/example\.com\/icon-512\.png"/);
+  assert.strictEqual((html.match(/name="twitter:image"/g) || []).length, 1);
+});
+
+test('پیش‌رندر: sitemap برای هر مسیر sitemap یک صفحه‌ی قابل پیش‌رندر دارد', () => {
+  const locs = [...SEO.sitemap().matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  const base = 'https://example.com';
+  let ok = 0;
+  for (const l of locs) {
+    const p = l.startsWith(base) ? l.slice(base.length) || '/' : l;
+    if (SEO.metaFor(p)) ok++;
+  }
+  assert.strictEqual(ok, locs.length, 'بعضی نشانی‌های sitemap متادیتا ندارند');
+});
+
+test('۴۰۴: پوسته‌ی noindex با عنوان و توضیح خودش', () => {
+  // همان متادیتایی که server.js برای مسیر ناشناخته می‌سازد
+  const m404 = { title: 'صفحه پیدا نشد', desc: 'این صفحه در آکادمی الکترونیک وجود ندارد.', canonical: '/', noindex: true };
+  const html = SEO.renderShellMeta(m404);
+  assert.ok(html, 'پوسته ساخته نشد');
+  assert.match(html, /<meta name="robots" content="noindex,follow">/);
+  assert.match(html, /<title>صفحه پیدا نشد · آکادمی الکترونیک<\/title>/);
+  assert.match(html, /rel="canonical" href="https:\/\/example\.com\/"/);
+  assert.ok(!html.includes('class="ssr"'), '۴۰۴ نباید محتوای پیش‌رندر داشته باشد');
+});
