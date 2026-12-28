@@ -117,6 +117,11 @@ parts.forEach((p, i) => {
   p.board.forEach(b => PBOARDS.includes(b) || bad(w + ': نام برد نامعتبر ' + b));
   p.alt.forEach(a => { if (!(a.en && a.fa)) bad(w + ': جایگزین ناقص'); });
 });
+// هر جایگزین باید به قطعه‌ی واقعی کاتالوگ اشاره کند؛ وگرنه لینکش ۴۰۴ می‌شود
+const PART_EN = new Set(parts.map(p => p.en));
+parts.forEach(p => (p.alt || []).forEach(a => {
+  if (a.en && !PART_EN.has(a.en)) bad(`قطعه ${p.en}: جایگزین ناموجود در کاتالوگ → ${a.en}`);
+}));
 const { searchParts, relatedParts, PN } = require(path.join(root, 'public/js/parts-core.js'));
 ok(searchParts(parts, '0603').length > 0, 'جستجوی 0603 نتیجه ندارد');
 ok(searchParts(parts, 'مقاومت').length > 0, 'جستجوی فارسی نتیجه ندارد');

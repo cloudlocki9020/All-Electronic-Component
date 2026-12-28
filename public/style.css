@@ -385,6 +385,10 @@ kbd{font:inherit;font-size:.75rem;border:1px solid var(--line);border-bottom-wid
 .prate li b,.ppins li b{color:var(--primary);min-width:104px;font-weight:800}
 .palt li{font-size:var(--fs-md);line-height:var(--lh-tight);border-bottom:1px dashed var(--line);padding-bottom:6px}
 .palt li em{display:block;font-style:normal;color:var(--soft);font-size:var(--fs-sm);margin-top:2px}
+.palt li a{display:block;text-decoration:none;color:inherit;border-radius:10px;padding:2px 6px;margin:-2px -6px;transition:background .15s}
+.palt li a:hover,.palt li a:focus-visible{background:rgba(127,127,127,.12)}
+.palt li a b{color:var(--primary);font-weight:800}
+.palt li a::after{content:'›';float:inline-end;color:var(--soft);font-weight:700}
 .pfaq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:8px}
 .pfaq summary{font-weight:700;font-size:var(--fs-md);cursor:pointer}
 .pfaq p{margin:.5em 0 0;color:var(--soft);font-size:var(--fs-md);line-height:var(--lh)}
@@ -732,7 +736,8 @@ html[data-textsize="sm"] .pbody b { font-size: 1.05rem; }
   --ring:0 0 0 4px color-mix(in srgb,var(--primary) 16%,transparent);
   --ease:cubic-bezier(.22,.61,.36,1);
 }
-:root[data-theme="dark"],@media (prefers-color-scheme:dark){:root{--glass:rgba(21,35,59,.72);--glass-b:rgba(37,57,90,.6)}}
+:root[data-theme="dark"]{--glass:rgba(21,35,59,.72);--glass-b:rgba(37,57,90,.6)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glass:rgba(21,35,59,.72);--glass-b:rgba(37,57,90,.6)}}
 
 /* پس‌زمینه‌ی زنده: هاله‌های رنگی بسیار ملایم پشت محتوا */
 body{background-image:radial-gradient(900px 500px at 88% -8%,color-mix(in srgb,var(--g1) 16%,transparent),transparent 60%),radial-gradient(700px 420px at -10% 8%,color-mix(in srgb,var(--g3) 14%,transparent),transparent 55%);background-attachment:fixed}
