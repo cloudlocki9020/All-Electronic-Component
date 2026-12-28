@@ -245,22 +245,11 @@ const SCENE_FILES = (() => {
   return out;
 })();
 // بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.
-// فایل‌های گرفته‌شده در __scFiles ثبت می‌شوند تا دوباره گرفته نشوند؛ چند کلید هم‌زمان در یک فایل
+// کش و تلاش دوباره پس از خطا در loadScriptOnce (public/js/esc.js) است؛ چند کلید هم‌زمان در یک فایل
 // با یک درخواست می‌آیند.
-const __scFiles = {};
 function loadSceneFile(file) {
   if (!file) return Promise.resolve();
-  if (__scFiles[file]) return __scFiles[file];
-  __scFiles[file] = new Promise(res => {
-    const s = document.createElement('script');
-    s.src = '/js/' + file + '.js'; s.async = false;
-    s.onload = () => res(true);
-    // خطای شبکه یا لغو شدن درخواست (مثلاً ناوبری سریع بین درس‌ها): کش پاک می‌شود تا
-    // دفعه‌ی بعد دوباره تلاش شود؛ وگرنه آن صحنه تا پایان عمر صفحه «در حال بارگذاری» می‌ماند.
-    s.onerror = () => { delete __scFiles[file]; res(false); };
-    document.head.appendChild(s);
-  });
-  return __scFiles[file];
+  return loadScriptOnce('scene:' + file, '/js/' + file + '.js');
 }
 // سازگاری: کدهای قدیمی‌تر که همه‌ی صحنه‌ها را یکجا می‌خواستند
 function loadSceneFiles() {

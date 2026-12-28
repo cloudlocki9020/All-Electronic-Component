@@ -4,14 +4,18 @@ const app = document.getElementById('app');
 
 // مسیر جاری: اول از روی مسیر واقعی نشانی (/faults/f-short)، بعد از روی هش (#/faults/f-short)
 // هر دو یکی هستند؛ مسیر واقعی برای خزنده‌ها و اشتراک‌گذاری لینک لازم است.
-function route() {
+// تابع خالص: هر رشته‌ی «هش یا مسیر» را به {name, arg} تبدیل می‌کند.
+// جدا شده تا آزمون واحد بتواند بدون مرورگر همین منطق را بسنجد (scripts/route.test.js).
+function parseRoute(input) {
   let h, parts;
-  if (location.hash && location.hash.length > 1) {
-    h = location.hash.replace(/^#\/?/, '');
+  // هش تنها («#») یا «#/» هم به خانه می‌رسد؛ پیش‌تر «#» نام صفحه را «#» می‌کرد و ۴۰۴ می‌داد
+  if (input === '#' || input === '#/') input = '#/';
+  if (input && input.length > 1 && input[0] === '#') {
+    h = input.replace(/^#\/?/, '');
     parts = h.split('/');
   } else {
     // نشانی واقعی: خود مسیر را رمزگشایی می‌کنیم (نام قطعه‌هایی مثل «SMD Inductor 0603/0805» در آن انکدشده‌اند)
-    const p = (location.pathname || '/').replace(/^\/+/, '').replace(/^index\.html$/, '');
+    const p = String(input || '/').replace(/^\/+/, '').replace(/^index\.html$/, '');
     parts = p.split('/');
   }
   // هش و مسیر واقعی هر دو یک شکل دارند: بخش‌ها ممکن است انکدشده باشند
@@ -23,6 +27,11 @@ function route() {
   if (h === 'home') h = '';
   const [name, ...rest] = parts;
   return { name: name || 'home', arg: rest.join('/') };
+}
+
+function route() {
+  const src = (location.hash && location.hash.length > 1) ? location.hash : (location.pathname || '/');
+  return parseRoute(src);
 }
 
 // درس‌های تمام‌شده‌ی خطایابی (آزمون کوچک هر درس را درست زده باشد)
@@ -109,18 +118,10 @@ async function homePage(track) {
 // بارگذاری تنبل اسکریپت صفحه‌ها: bench.js، about.js، project.js و admin.js فقط وقتی آن صفحه باز شود
 // دانلود می‌شوند (پیش‌تر هر چهار تا در بار اول صفحه، حتی برای بازدیدکننده‌ی خانه، گرفته می‌شدند)
 const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js' };
-const __pageLoaded = {};
 function loadPageScript(name) {
   const src = PAGE_SCRIPTS[name];
-  if (!src || __pageLoaded[name]) return Promise.resolve();
-  __pageLoaded[name] = new Promise(res => {
-    const s = document.createElement('script');
-    s.src = src; s.onload = () => res();
-    // خطای شبکه یا لغو درخواست: کش پاک می‌شود تا بار بعد دوباره تلاش شود (وگرنه آن صفحه هرگز نمی‌آید)
-    s.onerror = () => { delete __pageLoaded[name]; res(); };
-    document.head.appendChild(s);
-  });
-  return __pageLoaded[name];
+  if (!src) return Promise.resolve();
+  return loadScriptOnce('page:' + name, src);
 }
 
 // ---------- ناوبری ----------

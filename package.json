@@ -1,10 +1,10 @@
 {
   "name": "electronic-academy",
-  "version": "1.3.8",
+  "version": "1.3.9",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-data.js",
-    "test": "node --test scripts/data.test.js scripts/seo.test.js scripts/api-methods.test.js",
+    "test": "node --test scripts/data.test.js scripts/seo.test.js scripts/api-methods.test.js scripts/route.test.js",
     "smoke": "node scripts/smoke-test.js",
     "live": "node scripts/live-test.js",
     "bump": "node scripts/bump-sw.js",
