@@ -223,6 +223,14 @@ console.log(`  ${syl.length} بخش، ${syl.reduce((n, m) => n + m.items.length,
 section('فایل‌های استاتیک و PWA');
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 [...html.matchAll(/(?:src|href)="([^"#:]+\.(?:js|css|json|png))"/g)].forEach(m => ok(fs.existsSync(path.join(root, 'public', m[1])), `index.html به فایل ناموجود اشاره می‌کند: ${m[1]}`));
+// فهرست‌های متنی ریشه باید با درس‌های واقعی هم‌اندازه باشند (وگرنه کهنه می‌مانند)
+const LESSON_COUNT = faults.length;
+['all-ids.txt', 'intro-all.txt', 'lesson-index.txt'].forEach(f => {
+  const q = path.join(root, f);
+  if (!fs.existsSync(q)) return;
+  const n = fs.readFileSync(q, 'utf8').trim().split(/\r?\n/).length;
+  ok(n === LESSON_COUNT, f + " کهنه است: " + n + " خط، اما " + LESSON_COUNT + " درس وجود دارد (node scripts/rebuild-lists.js)");
+});
 const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
 [...sw.split('STATIC =')[1].split(']')[0].matchAll(/'(\/[^']*)'/g)].forEach(m => m[1] === '/' || ok(fs.existsSync(path.join(root, 'public', m[1])), `sw.js فایل ناموجود را پیش‌ذخیره می‌کند: ${m[1]}`));
 [...html.matchAll(/<script src="([^"]+)"/g)].forEach(m => sw.includes('/' + m[1]) || bad(`اسکریپت ${m[1]} در فهرست sw.js نیست (آفلاین کار نمی‌کند)`));
