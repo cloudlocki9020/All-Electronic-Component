@@ -39,57 +39,59 @@ app.use((_, res, next) => {
   next();
 });
 // محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
-const hits = new Map();
-setInterval(() => hits.clear(), 3600e3).unref();
-const limit = (max, ms) => (req, res, next) => {
-  const k = req.ip + req.path, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < ms);
-  if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
-  h.push(now); hits.set(k, h); next();
-};
-// سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
-const API_RPM = Number(process.env.API_RPM) > 0 ? Number(process.env.API_RPM) : 300;   // با API_RPM قابل تنظیم (۰ یا منفی = بی‌سقف)
 // سقف پایدار: شمارنده در MongoDB است (نه در حافظه‌ی پروسه)؛ با ری‌استارت صفر نمی‌شود و
-// بین چند نمونه/پروسه هم مشترک است. پنجره‌ی ثابتِ یک‌دقیقه‌ای با یک دستور اتمیک.
-// اگر دیتابیس در دسترس نباشد (یا هنوز وصل نشده)، به‌جای قطع سرویس، سقف حافظه‌ای موقت اعمال می‌شود.
-const apiHits = new Map();                      // پشتیبانِ در-حافظه وقتی MongoDB جواب نمی‌دهد
-const memHit = (ip, max) => {
-  const now = Date.now(), h = (apiHits.get(ip) || []).filter(t => now - t < 60e3);
-  apiHits.set(ip, h.concat(now));
+// بین چند نمونه/پروسه هم مشترک است. پنجره‌ی ثابت با یک دستور اتمیک.
+const hits = new Map();                     // پشتیبانِ در-حافظه وقتی MongoDB جواب نمی‌دهد (و سقف کلی)
+const memHit = (key, max, windowMs) => {
+  const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
+  hits.set(key, h.concat(now));
   return h.length < max;
 };
 const rateHit = async (key, max, windowMs) => {
   const now = new Date(), until = new Date(now.getTime() + windowMs + 60e3);
-  // اگر پنجره تمام شده، آن را از صفر شروع می‌کنیم؛ وگرنه یک شماره اضافه می‌شود — هر دو در یک عمل اتمیک
   const doc = await RateLimit.findOneAndUpdate(
     { key, windowStart: { $gt: new Date(now.getTime() - windowMs) } },
     { $inc: { hits: 1 }, $set: { expiresAt: until } },
-    { new: true }
+    { returnDocument: 'after' }
   ) || await RateLimit.findOneAndUpdate(
     { key },
     { $set: { hits: 1, windowStart: now, expiresAt: until } },
-    { new: true, upsert: true }
+    { returnDocument: 'after', upsert: true }
   );
   return doc.hits <= max;
 };
+// helper مشترک: هر درخواست را در سطل پایدار می‌شمارد؛ اگر دیتابیس نخواست، حافظه
+const countHit = async (key, max, windowMs) => {
+  try { return await rateHit(key, max, windowMs); } catch { return memHit(key, max, windowMs); }
+};
+// محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
+const limit = (max, ms) => async (req, res, next) => {
+  if (!(await countHit('lim:' + req.ip + req.path, max, ms))) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  next();
+};
+// سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
+const API_RPM = Number(process.env.API_RPM) > 0 ? Number(process.env.API_RPM) : 300;   // با API_RPM قابل تنظیم (۰ یا منفی = بی‌سقف)
 app.use('/api', async (req, res, next) => {
   if (!(API_RPM > 0)) return next();
-  let ok = true;
-  try {
-    ok = await rateHit('api:' + req.ip, API_RPM, 60e3);
-  } catch (e) {
-    // دیتابیس جواب نداد: سقف را از دست نمی‌دهیم، با حافظه ادامه می‌دهیم
-    ok = memHit(req.ip, API_RPM);
+  if (!(await countHit('api:' + req.ip, API_RPM, 60e3))) {
+    res.set('Retry-After', '60');
+    return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' });
   }
-  if (!ok) { res.set('Retry-After', '60'); return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' }); }
   next();
 });
 app.use(express.json({ limit: '200kb' }));
 // فقط تلاش‌های ناموفق شمرده می‌شوند: درخواست نامعتبر (۴۰۰) و تلاش تکراری، سهمیه را مصرف نمی‌کنند
-const lim = (max, ms) => (req, res, next) => {
-  const k = req.ip + req.path, now = Date.now(), h = (hits.get(k) || []).filter(t => now - t < ms);
-  if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
-  // فقط ۴۰۱ (رمز/کاربر غلط) شمرده می‌شود؛ ۴۰۰ ورودی نامعتبر و ۴۰۹ تکراری سهمیه را نمی‌خورند
-  res.on('finish', () => { if (res.statusCode === 401) { const c = (hits.get(k) || []).filter(t => Date.now() - t < ms); c.push(Date.now()); hits.set(k, c); } });
+// ورود/ثبت‌نام: فقط ۴۰۱ (رمز/کاربر غلط) شمرده می‌شود؛ ۴۰۰ ورودی نامعتبر و ۴۰۹ تکراری سهمیه را نمی‌خورند.
+// سطل هم در MongoDB است تا با ری‌استارت صفر نشود.
+const lim = (max, ms) => async (req, res, next) => {
+  const k = 'lim:' + req.ip + req.path;
+  let n = 0;
+  try { const d = await RateLimit.findOne({ key: k }); n = d ? d.hits : 0; } catch { n = (hits.get(k) || []).length; }
+  if (n >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  res.on('finish', () => {
+    if (res.statusCode !== 401) return;
+    countHit(k, max, ms).catch(() => {});
+  });
   next();
 };
 // ورود/ثبت‌نام: ۱۰ تلاش ناموفق (۴۰۱) در ۱۵ دقیقه؛ تمدید مسیر به lim خودش می‌رسد
