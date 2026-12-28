@@ -45,6 +45,15 @@ const limit = (max, ms) => (req, res, next) => {
   if (h.length >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
   h.push(now); hits.set(k, h); next();
 };
+// سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
+const API_RPM = Number(process.env.API_RPM) > 0 ? Number(process.env.API_RPM) : 300;   // با API_RPM قابل تنظیم (۰ یا منفی = بی‌سقف)
+const apiHits = new Map();
+setInterval(() => apiHits.clear(), 60e3).unref();
+app.use('/api', (req, res, next) => {
+  const now = Date.now(), h = (apiHits.get(req.ip) || []).filter(t => now - t < 60e3);
+  if (API_RPM > 0 && h.length >= API_RPM) { res.set('Retry-After', '60'); return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' }); }
+  h.push(now); apiHits.set(req.ip, h); next();
+});
 app.use(express.json({ limit: '200kb' }));
 // فقط تلاش‌های ناموفق شمرده می‌شوند: درخواست نامعتبر (۴۰۰) و تلاش تکراری، سهمیه را مصرف نمی‌کنند
 const lim = (max, ms) => (req, res, next) => {
