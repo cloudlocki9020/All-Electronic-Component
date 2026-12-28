@@ -96,7 +96,10 @@ const countHit = async (key, max, windowMs) => {
 };
 // محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
 const limit = (max, ms) => async (req, res, next) => {
-  if (!(await countHit('lim:' + req.ip + req.path, max, ms))) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  if (!(await countHit('lim:' + req.ip + req.path, max, ms))) {
+    res.set('Retry-After', String(Math.ceil(ms / 1000)));
+    return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  }
   next();
 };
 // سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
@@ -117,7 +120,10 @@ const lim = (max, ms) => async (req, res, next) => {
   const k = 'lim:' + req.ip + req.path;
   let n = 0;
   try { const d = await RateLimit.findOne({ key: k }); n = d ? d.hits : 0; } catch { n = (hits.get(k) || []).length; }
-  if (n >= max) return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  if (n >= max) {
+    res.set('Retry-After', String(Math.ceil(ms / 1000)));
+    return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  }
   res.on('finish', () => {
     if (res.statusCode !== 401) return;
     countHit(k, max, ms).catch(() => {});

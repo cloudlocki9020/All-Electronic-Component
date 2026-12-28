@@ -46,7 +46,9 @@ const seoSet = (sel, attrs) => {
 function seoPathOf(r) {
   const n = (r && r.name) || 'home';
   if (n === 'home' || n === '' || n === 'home') return '/';
-  const arg = r.arg ? '/' + String(r.arg).split('/').map(encodeURIComponent).join('/') : '';
+  // arg یک مقدار یگانه است (نام قطعه یا شناسه‌ی درس)؛ اگر «/» داشته باشد باید %2F شود،
+  // نه جداکننده‌ی مسیر — وگرنه canonical به مسیری ۴۰۴ می‌رسد (SMD Inductor 0603/0805)
+  const arg = r.arg ? '/' + encodeURIComponent(String(r.arg)) : '';
   if (n === 'track' && !r.arg) return '/';
   if (n === 'faults' && !r.arg) return '/faults';
   if (n === 'parts' && !r.arg) return '/parts';
@@ -159,6 +161,9 @@ function seoForRoute(r) {
     }
   }
   if (n === 'cert') return { title: SEO.static['/cert'].title, desc: SEO.static['/cert'].desc, canonical: '/cert', noindex: true };
+  // مسیر ناشناخته یا آرگومان ناموجود (مثلاً /faults/no-such-lesson) همان صفحه‌ی ۴۰۴ است:
+  // سرور noindex می‌دهد، پس بعد از render هم نباید به index,follow برگردد (soft 404)
+  if (arg || !SEO.static[path]) return { ...SEO.static['/'], canonical: path, noindex: true };
   const st = SEO.static[path] || SEO.static['/'];
   return { ...st, canonical: path };
 }
