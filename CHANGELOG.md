@@ -2,6 +2,24 @@
 
 قالب بر پایه‌ی [Keep a Changelog](https://keepachangelog.com/fa/1.1.0/) و نسخه‌گذاری معنایی.
 
+
+## [1.3.1] — جدول متدهای مجاز API
+
+### اضافه
+- `server.js`: جدول `API_METHODS` از خود Express خوانده می‌شود؛ متد نادرست روی مسیر موجود → **۴۰۵ با هدر `Allow`** (قبلاً ۴۰۴ گمراه‌کننده)، مسیر ناموجود → ۴۰۴ JSON.
+- `scripts/api-methods.test.js`: ۳ آزمون تازه (`npm test` از ۳۰ به ۳۳ رسید).
+
+### نمونه‌ی پاسخ‌ها
+```
+POST /api/exam        → 405  Allow: GET
+GET  /api/exam/grade  → 405  Allow: POST
+POST /api/me          → 405  Allow: GET
+GET  /api/ناموجود      → 404
+```
+
+### تغییر
+- `public/sw.js`: نسخه‌ی کش `mk-v317`.
+
 ---
 
 ## [1.3.0] — دور ۳: داده‌ی جایگزین‌ها و استایل
