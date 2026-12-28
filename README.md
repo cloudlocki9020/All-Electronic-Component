@@ -25,6 +25,8 @@
 
 ### راه‌اندازی سئو
 
+- **نشانی عمومی سایت در دیپلوی:** قبل از انتشار، `SITE_URL` را در تنظیمات محیط (مثلاً پنل سرویس میزبانی یا `.env`) ست کنید؛ وگرنه `sitemap.xml` و `canonical` نسبی می‌مانند.
+- **آزمون زنده‌ی مرورگر در CI:** گام «آزمون زنده‌ی مرورگر» در `.github/workflows/ci.yml` اجرا می‌شود و اگر مرورگری نبود (کد خروج ۲) به‌جای شکست، رد می‌شود. محلی هم با `BASE=http://localhost:3000 npm run live` اجرا می‌شود.
 - **نشانی عمومی سایت:** متغیر محیطی `SITE_URL` را بگذارید (مثلاً `SITE_URL=https://electronics.example.com`) تا `sitemap.xml`، `canonical` و `og:url` با دامنه‌ی واقعی ساخته شوند. بدون آن، مسیرها نسبی‌اند و در `sitemap.xml` فقط مسیر می‌آید.
 - **بعد از دیپلوی:** یک بار `https://<دامنه>/sitemap.xml` را در Google Search Console ثبت کنید و `robots.txt` را بررسی کنید.
 - **تست:** `npm test` (شامل `scripts/seo.test.js`) و `npm run check` باید بدون خطا باشند.

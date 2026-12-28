@@ -50,6 +50,17 @@ jobs:
           cat server.log
       - name: آزمون دودی
         run: npm run smoke
+      # آزمون زنده‌ی مرورگر: Chrome روی رانرهای GitHub نصب است و اسکریپت خودش CDP را باز می‌کند؛
+      # اگر مرورگری نبود کد خروج ۲ می‌دهد که اینجا «رد شد» حساب می‌شود، نه شکست
+      - name: آزمون زنده‌ی مرورگر
+        env:
+          BASE: http://127.0.0.1:3000
+        run: |
+          set +e
+          npm run live
+          code=$?
+          if [ "$code" = "2" ]; then echo "مرورگر در دسترس نبود — آزمون زنده رد شد"; exit 0; fi
+          exit $code
       - name: لاگ سرور در صورت خطا
         if: failure()
         run: cat server.log
