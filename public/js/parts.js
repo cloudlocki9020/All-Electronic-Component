@@ -42,7 +42,10 @@ function loadPinmap() {
   if (typeof pinMapSVG === 'function') return Promise.resolve();
   if (!__pinmapP) __pinmapP = new Promise(res => {
     const sc = document.createElement('script');
-    sc.src = 'js/parts-pinmap.js'; sc.onload = () => res(); sc.onerror = () => res();
+    sc.src = 'js/parts-pinmap.js';
+    sc.onload = () => res();
+    // خطای شبکه یا لغو درخواست: کش پاک می‌شود تا بار بعد دوباره تلاش شود (وگرنه نقشه‌ی پایه هرگز نمی‌آید)
+    sc.onerror = () => { __pinmapP = null; res(); };
     document.head.appendChild(sc);
   });
   return __pinmapP;

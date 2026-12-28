@@ -115,7 +115,9 @@ function loadPageScript(name) {
   if (!src || __pageLoaded[name]) return Promise.resolve();
   __pageLoaded[name] = new Promise(res => {
     const s = document.createElement('script');
-    s.src = src; s.onload = () => res(); s.onerror = () => res();
+    s.src = src; s.onload = () => res();
+    // خطای شبکه یا لغو درخواست: کش پاک می‌شود تا بار بعد دوباره تلاش شود (وگرنه آن صفحه هرگز نمی‌آید)
+    s.onerror = () => { delete __pageLoaded[name]; res(); };
     document.head.appendChild(s);
   });
   return __pageLoaded[name];

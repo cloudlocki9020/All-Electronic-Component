@@ -253,7 +253,11 @@ function loadSceneFile(file) {
   if (__scFiles[file]) return __scFiles[file];
   __scFiles[file] = new Promise(res => {
     const s = document.createElement('script');
-    s.src = '/js/' + file + '.js'; s.async = false; s.onload = () => res(); s.onerror = () => res();
+    s.src = '/js/' + file + '.js'; s.async = false;
+    s.onload = () => res(true);
+    // خطای شبکه یا لغو شدن درخواست (مثلاً ناوبری سریع بین درس‌ها): کش پاک می‌شود تا
+    // دفعه‌ی بعد دوباره تلاش شود؛ وگرنه آن صحنه تا پایان عمر صفحه «در حال بارگذاری» می‌ماند.
+    s.onerror = () => { delete __scFiles[file]; res(false); };
     document.head.appendChild(s);
   });
   return __scFiles[file];
