@@ -224,7 +224,7 @@ async function repairPage(focus) {
       <div class="rmeta">${rgMeta(g)}</div>
       <p class="muted">${esc(g.note)}</p>
       <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
-        <span class="flart">${fltSceneFor(f)}</span>
+        <span class="flart">${fltSceneThumb(f)}</span>
         <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
         <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
         <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
@@ -321,9 +321,11 @@ function fltTeach(f) {
   const box = document.createElement('section');
   box.className = 'pteach flteach';
   box.innerHTML = `<div class="pteach-head"><span class="ptstep" id="flstep"></span><h2 id="fltitle"></h2></div>
-    <div class="pteach-body"><div class="ptscene" id="flscene">${fltSceneFor(f)}</div><div class="pttext" id="fltext"></div></div>
+    <div class="pteach-body"><div class="ptscene" id="flscene"></div><div class="pttext" id="fltext"></div></div>
     <div class="ptnav"><button class="copy" id="flprev">→ قبلی</button><button class="btn" id="flnext">بعدی ←</button><span class="muted" id="fldots"></span></div>`;
   host.appendChild(box);
+  // صحنه‌ی درس با تابع مشترک نشانده می‌شود تا تعریف‌های گرادیان فقط یک‌بار در سند باشد
+  fltMount(box.querySelector('#flscene'), f);
   const key = sceneOf(f);
   // میان‌بر صفحه‌کلید: ← و → برای گام بعد/قبل (فقط تا وقتی این صفحه باز است)
   if (window.__fltKeys) window.removeEventListener('keydown', window.__fltKeys);

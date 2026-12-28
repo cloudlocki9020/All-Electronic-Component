@@ -85,8 +85,8 @@ const scaBoard = (x = 0, y = 0, w = 320, h = 200) => `<g class="sca-board sc-boa
   <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#scaPcb)"/>
   <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#06180f" stroke-width="2" opacity=".7"/>
   <g opacity=".16" stroke="#bfe8cf" stroke-width=".6" fill="none">
-    ${Array.from({ length: Math.ceil(h / 26) + 1 }, (_, i) => `<path d="M${x} ${y + i * 26} H${x + w}"/>`).join('')}
-    ${Array.from({ length: Math.ceil(w / 34) + 1 }, (_, i) => `<path d="M${x + i * 34} ${y} V${y + h}"/>`).join('')}
+    ${Array.from({ length: Math.floor(h / 26) }, (_, i) => `<path d="M${x} ${y + i * 26} H${x + w}"/>`).join('')}
+    ${Array.from({ length: Math.floor(w / 34) }, (_, i) => `<path d="M${x + i * 34} ${y} V${y + h}"/>`).join('')}
   </g>
   ${[[x + 9, y + 9], [x + w - 9, y + 9], [x + 9, y + h - 9], [x + w - 9, y + h - 9]].map(([cx, cy]) =>
     `<circle cx="${cx}" cy="${cy}" r="4.2" fill="url(#scaPad)" stroke="#7d5f22" stroke-width="1"/><circle cx="${cx}" cy="${cy}" r="2.1" fill="${SCA.hole}"/>`).join('')}
@@ -405,9 +405,9 @@ const thermo = (x, y, t = '71°C', cls = 'sca-thermo') => `<g class="${cls}">
 // هویه (پنس لحیم‌کاری) با نوک داغ و قلع
 const iron = (x, y, ang = 0, cls = 'sca-iron') => `<g class="${cls}" transform="rotate(${ang} ${x} ${y})">
   <rect x="${x}" y="${y}" width="10" height="52" rx="4" fill="#2c3549" stroke="#0c111c" stroke-width="1.3"/>
-  <rect x="${x + 2.5}" y="${y - 16}" width="5" height="20" rx="2" fill="url(#scaMetal)" stroke="#5d687e" stroke-width=".9"/>
-  <path d="M${x + 3} ${y - 16} l2 -9 l2 9 z" fill="#ffb46a"/>
-  <circle cx="${x + 5}" cy="${y - 26}" r="7" fill="url(#scaGlow)" opacity=".9" class="sca-ironhot"/>
+  <rect x="${x + 2.5}" y="${y - 12}" width="5" height="16" rx="2" fill="url(#scaMetal)" stroke="#5d687e" stroke-width=".9"/>
+  <path d="M${x + 3} ${y - 12} l2 -7 l2 7 z" fill="#ffb46a"/>
+  <circle cx="${x + 5}" cy="${y - 20}" r="6" fill="url(#scaGlow)" opacity=".9" class="sca-ironhot"/>
   <circle cx="${x + 4}" cy="${y + 16}" r="2.6" fill="${SCA.ok}"/>
 </g>`;
 

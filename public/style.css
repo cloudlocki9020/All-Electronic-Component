@@ -1022,6 +1022,7 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .fltscene .sca-heatwave { animation: scaHeatwave 1.7s ease-in-out infinite; }
 @keyframes scaHeatwave { 0% { opacity: 0; transform: translateY(6px) scale(.9); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-14px) scale(1.1); } }
 /* هویه‌ی داغ */
+.fltscene .sca-iron { transform-box: view-box; }
 .fltscene .sca-ironhot { animation: scaIronhot 1.4s ease-in-out infinite; }
 @keyframes scaIronhot { 0%,100% { opacity: .45; } 50% { opacity: 1; } }
 /* لحیم/قلع براق */
@@ -1494,4 +1495,139 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
   .hero { padding: 18px 14px 16px; }
   .hero h1 { font-size: 1.78rem; }
   .hero p { font-size: .95rem; }
+}
+
+/* ---- نوار پایین موبایل: ۵ لینک اصلی + دکمه‌ی «بیشتر» ----
+   پیش از این ۸ لینک در ۳۹۰px جمع می‌شد (۷۷۲px) و برچسب‌ها روی هم می‌افتادند و
+   نیمی از بخش‌ها بیرون از دید می‌ماندند. حالا لینک‌های کم‌مصرف به شیت «بیشتر» می‌روند. */
+.navmore { display: none; }
+@media (max-width: 860px) {
+  nav a.mob-more { display: none; }
+  .navmore {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    flex: 1 0 auto; min-width: 74px; gap: 2px; padding: 6px 4px; min-height: 56px;
+    background: none; border: 0; cursor: pointer; color: var(--soft);
+    font-weight: 700; font-size: var(--fs-xs); line-height: 1.35; white-space: nowrap;
+    font-family: inherit;
+  }
+  .navmore i { font-style: normal; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--tint); }
+  .navmore i svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  nav a { flex: 1 1 0; min-width: 0; }
+  /* شیت «بیشتر»: فهرست بخش‌های پنهان نوار */
+  .moresheet { position: fixed; inset: 0; z-index: 60; display: none; }
+  .moresheet.on { display: block; }
+  .moresheet .mback { position: absolute; inset: 0; background: rgba(6, 12, 24, .55); backdrop-filter: blur(2px); }
+  .moresheet .mpanel {
+    position: absolute; left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom));
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 10px;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, .28); animation: moreUp .22s ease both;
+  }
+  @keyframes moreUp { from { transform: translateY(18px); opacity: 0 } to { transform: none; opacity: 1 } }
+  .moresheet .mtitle { font-weight: 800; padding: 6px 8px 10px; color: var(--soft); font-size: .84rem; }
+  .moresheet .mlink {
+    display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 14px;
+    text-decoration: none; color: var(--text); font-weight: 700; min-height: 48px;
+  }
+  .moresheet .mlink:active, .moresheet .mlink:hover { background: var(--tint); }
+  .moresheet .mlink i { font-style: normal; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--tint); }
+  .moresheet .mlink i svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}
+@media (min-width: 861px) {
+  .moresheet { display: none !important; }
+}
+
+/* برچسب لینک‌های نوار پایین در موبایل: با flex:1 و min-width:0 متن باید بشکند و
+   روی لینک بغلی نیفتد. پیش‌تر white-space:nowrap برچسب بلند را بیرون می‌زد. */
+@media (max-width: 860px) {
+  nav a span, .navmore span { white-space: normal; text-align: center; overflow-wrap: anywhere; }
+  nav a { overflow: hidden; }
+}
+
+/* ---- تصویر کارت درس در موبایل: viewBox صحنه 320x200 است ولی کادر ۳۹۰x۹۶ کشیده می‌شد
+   و دو نوار تیره‌ی خالی در دو طرف می‌ماند. این‌جا ارتفاع از نسبت ابعاد درست درمی‌آید
+   و تصویر کادر را پر می‌کند (slice) تا تمام‌عرض و بدون حاشیه‌ی خالی باشد. ---- */
+@media (max-width: 620px) {
+  .flart { height: auto; aspect-ratio: 16 / 10; }
+  .flart .fltscene { height: 100%; width: 100%; }
+  .flart .fltscene .fltthumb { }
+  .flart svg.fltthumb { preserve-aspect-ratio: xMidYMid slice; }
+}
+
+/* تصویر کارت در موبایل کمی کوچک‌تر تا کارت از صفحه بیرون نزند (نسبت ۱۶:۱۰) */
+@media (max-width: 620px) {
+  .flart { aspect-ratio: 16 / 9; max-height: 200px; }
+}
+
+/* تصویر کارت درس در موبایل: کادر را کامل پر کند و حاشیه‌ی تیره‌ی دو طرف نماند.
+   svg با preserveAspectRatio پیش‌فرض (meet) وسط‌چین می‌شود؛ slice تصویر را می‌بُرد تا پر شود. */
+@media (max-width: 620px) {
+  .flart svg.fltthumb { preserveAspectRatio: xMidYMid slice; }
+  .flart { background: #0e1a2e; }
+}
+
+/* ---- چیپ‌بار در موبایل: به‌جای اسکرول افقی با بریدگی و ماسک محو، بشکند و کامل دیده شود.
+   کاربر اسکرول افقی را نمی‌فهمید و چیپ‌های آخر (مثل «بانک ولتاژ») نیمه‌بریده می‌ماندند. ---- */
+@media (max-width: 620px) {
+  .chipbar {
+    flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none;
+    -webkit-mask-image: none; mask-image: none;
+    padding-inline-start: 2px; padding-inline-end: 2px; gap: 6px;
+  }
+  .chipbar .cchip { flex: 0 1 auto; max-width: 100%; }
+  .cchip { white-space: normal; }
+}
+
+/* ---- صفحه‌ی درس در موبایل: آیکون سرصفحه (فلورو) تمام‌عرض شد و مثل یک روبان خالی
+   دیده می‌شد، عنوان و سطح را هم به وسط می‌راند. در موبایل کوچک و کنار عنوان می‌ماند. ---- */
+@media (max-width: 620px) {
+  .flhero { flex-direction: row; align-items: center; gap: 12px; }
+  .flhero .pbig { flex: 0 0 64px; width: 64px; height: 64px; font-size: 32px; }
+  .flhero > div:last-child { min-width: 0; flex: 1 1 auto; }
+  .flhero h1 { margin: 0 0 6px; }
+}
+
+/* سرصفحه‌ی درس در موبایل: کارت را پر می‌کند و آیکون ریز به گوشه می‌رود. باید
+   داخلِ کارتِ .phero (نه بعد از آن) انتخاب شود؛ قاعده‌ی بالا .flhero را در همه‌جا
+   ردیفی می‌کرد و چون .phero هم flex-wrap دارد، آیکون بالا و متن پایین می‌افتاد. */
+@media (max-width: 620px) {
+  .phero.flhero { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: start; flex-wrap: nowrap; }
+  .phero.flhero .pbig { flex: 0 0 60px; width: 60px; height: 60px; font-size: 30px; border-radius: 14px; }
+  .phero.flhero > div:last-child { min-width: 0; flex: 1 1 auto; }
+  .phero.flhero h1 { font-size: 1.25rem; line-height: 1.5; margin: 0 0 4px; }
+  .phero.flhero .lead { font-size: .9375rem; line-height: 1.7; }
+}
+
+/* یک استثنا در استایل داخلی صفحه است که .pbig را absolute می‌کند و روی گوشه‌ی کارت
+   می‌نشیند؛ در موبایل باید static و در جریان ردیف باشد. */
+@media (max-width: 620px) {
+  .phero.flhero .pbig { position: static !important; }
+}
+
+/* آیکون سرصفحه‌ی درس در موبایل: کنار عنوانِ اول می‌نشیند نه وسطِ ستون متن.
+   چون ستون متن ۳۶۰px بلند است، align-items:flex-start (که در بلوک بالا گذاشتیم)
+   آیکون را بالا می‌برد؛ این‌جا فقط عرض ستون متن را هم تنظیم می‌کنیم تا h1 دو خط
+   نشود و آیکون از کادر بیرون نزند. */
+@media (max-width: 620px) {
+  .phero.flhero > div:last-child { min-width: 0; flex: 1 1 auto; }
+  .phero.flhero .pbig { order: 0; }
+  .phero.flhero h1 { word-break: normal; overflow-wrap: break-word; }
+}
+
+/* در RTL، گرید ۶۰px اول را سمت راست می‌گذارد و آیکون در خانه‌ی اول می‌نشیند. اما متن
+   با ۲۵۸px عرض هنوز عنوان را دو خط می‌کند. در موبایل آیکون را بالای عنوان می‌بریم
+   تا عنوان تمام‌عرض و یک‌خطی شود؛ ساده‌ترین چیدمانِ بدون به‌هم‌ریختگی. */
+@media (max-width: 620px) {
+  .phero.flhero { grid-template-columns: 1fr; justify-items: start; gap: 8px; }
+  .phero.flhero .pbig { justify-self: start; }
+  .phero.flhero > div:last-child { min-width: 0; }
+  .phero.flhero h1 { font-size: 1.2rem; line-height: 1.55; }
+}
+
+/* آیکون بالای عنوان در موبایل: ۶۰px کادر با emoji ۳۰px وسط‌چین. فاصله‌ی ۸px تا عنوان
+   خیلی کم/زیاد نبود. اما کارت ۳۶۲px است و عنوان ۳۳۰px. خوب است.
+   فقط یک ایراد: آیکون در ستون اول (راست) و عنوان زیر آن — پس عنوان ۳۳۰px از
+   x=30 تا 360 می‌رود و آیکون در x=300 تا 360. هم‌راستا. */
+@media (max-width: 620px) {
+  .phero.flhero .pbig { margin-bottom: 2px; }
+  .phero.flhero h1 { text-align: right; }
 }

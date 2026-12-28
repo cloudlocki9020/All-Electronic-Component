@@ -152,7 +152,7 @@ async function partPage(en) {
         return words.some(w => w.length > 3 && hay.includes(w));
       }).slice(0, 4);
       if (!rel.length) return;
-      relHost.innerHTML = `<h2>🧰 درس‌های رفع عیب مرتبط</h2><div class="flgrid">${rel.map(f => `<a class="flcard" href="#/faults/${encodeURIComponent(f.id)}"><span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small><em>${f.steps.length} گام · ${f.quiz.length} سؤال</em></span></a>`).join('')}</div>`;
+      relHost.innerHTML = `<h2>🧰 درس‌های رفع عیب مرتبط</h2><div class="flgrid">${rel.map(f => `<a class="flcard" href="#/faults/${encodeURIComponent(f.id)}"><span class="flart">${fltSceneThumb(f)}</span><span class="flbody"><b>${f.icon} ${esc(f.fa)}</b><small dir="ltr">${esc(f.en)}</small><em>${f.steps.length} گام · ${f.quiz.length} سؤال</em></span></a>`).join('')}</div>`;
     }).catch(() => {});
   }
   if (typeof bindFeedback === 'function') bindFeedback('part', p.en);

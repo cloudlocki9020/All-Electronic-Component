@@ -11,10 +11,10 @@
   },
   "dependencies": {
     "express": "^4.19.2",
-    "mongoose": "^8.5.0"
+    "mongoose": "^9.13.6"
   },
   "optionalDependencies": {
-    "nodemailer": "^6.9.14"
+    "nodemailer": "^11.4.1"
   },
   "description": "آکادمی الکترونیک — آموزش قطعه‌های الکترونیکی و رفع عیب بوردهای الکترونیک"
 }

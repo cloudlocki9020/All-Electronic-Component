@@ -132,3 +132,29 @@ const boot = () => {
 if (document.readyState !== 'loading') boot();
 else document.addEventListener('DOMContentLoaded', boot);
 window.addEventListener('pageshow', e => { if (e.persisted) { app.dataset.booted = ''; boot(); } });
+
+// ---- شیت «بیشتر» نوار پایین موبایل: لینک‌های کم‌مصرف نوار (تعمیرات، امتیازات، پیشرفت، کارگاه، درباره) ----
+(function () {
+  const btn = document.getElementById('navmore');
+  if (!btn) return;
+  let sheet = null;
+  const close = () => { if (sheet) { sheet.classList.remove('on'); document.body.style.overflow = ''; } };
+  const open = () => {
+    if (!sheet) {
+      sheet = document.createElement('div');
+      sheet.className = 'moresheet';
+      const links = [...document.querySelectorAll('nav a.mob-more')].map(a =>
+        `<a class="mlink" href="${a.getAttribute('href')}"><i>${(a.querySelector('i') || {}).innerHTML || ''}</i><span>${a.textContent.trim()}</span></a>`).join('');
+      sheet.innerHTML = `<div class="mback"></div><div class="mpanel" role="dialog" aria-label="بخش‌های بیشتر">
+        <div class="mtitle">بخش‌های بیشتر</div>${links}</div>`;
+      document.body.appendChild(sheet);
+      sheet.querySelector('.mback').onclick = close;
+      sheet.querySelectorAll('.mlink').forEach(a => a.onclick = () => setTimeout(close, 60));
+    }
+    sheet.classList.add('on');
+    document.body.style.overflow = 'hidden';
+  };
+  btn.onclick = open;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  window.addEventListener('hashchange', close);
+})();

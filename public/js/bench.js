@@ -4,6 +4,7 @@
 //  ۲) دفتر کار: شرح تعمیر، قطعه‌ی عوض‌شده، زمان و هزینه‌ی هر کار
 //  ۳) بانک ولتاژ: مرجع سریع ریل‌ها و قطعات پرتکرار
 //  ۴) کدخوان قطعه: SMD مقاومت/خازن/سلف و کد دیود
+//  ۵) ماشین‌حساب اهم: قانون اهم، تقسیم ولتاژ، توان مقاومت و کد رنگ
 //  داده‌ها در localStorage همین دستگاه می‌مانند (هیچ‌چیز به سرور نمی‌رود)
 // =====================================================================
 
@@ -158,19 +159,307 @@ function benchIndCode(code) {
 // کد رنگی مقاومت (برای مقاومت‌های ترمیستور/سیمی)
 const BENCH_COLORS = { 0: 'مشکی', 1: 'قهوه‌ای', 2: 'قرمز', 3: 'نارنجی', 4: 'زرد', 5: 'سبز', 6: 'آبی', 7: 'بنفش', 8: 'خاکستری', 9: 'سفید' };
 
+// ---------- ماشین‌حساب اهم ----------
+// ورودی کاربر را به عدد تبدیل می‌کند؛ «4.7k» یا «4700» یا «۴٬۷۰۰» هر سه یکسان‌اند.
+function benchNum(v) {
+  const s = String(v == null ? '' : v).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٬\s]/g, '').replace(/Ω|اهم|ohm/gi, '').trim();
+  if (!s) return null;
+  const m = /^([0-9]*\.?[0-9]+)([pPnNuUµmMkKrR]?)$/.exec(s);
+  if (!m) return null;
+  const mult = { p: 1e-12, P: 1e-12, n: 1e-9, N: 1e-9, u: 1e-6, U: 1e-6, 'µ': 1e-6, m: 1e-3, M: 1e6, k: 1e3, K: 1e3, r: 1, R: 1 }[m[2]] || 1;
+  const n = Number(m[1]) * mult;
+  return isFinite(n) && n > 0 ? n : null;
+}
+// نمایش خوانای مقاومت: 4.7kΩ / 470Ω / 1.2MΩ
+function benchOhm(v) {
+  const n = Number(v);
+  if (!isFinite(n) || n <= 0) return '—';
+  if (n >= 1e6) return `${+(n / 1e6).toFixed(3)} MΩ`;
+  if (n >= 1e3) return `${+(n / 1e3).toFixed(3)} kΩ`;
+  return `${+n.toFixed(2)} Ω`;
+}
+const benchVolt = v => (!isFinite(v) || v < 0 ? '—' : `${+Number(v).toFixed(3)} V`);
+const benchAmp = a => (!isFinite(a) || a < 0 ? '—' : a >= 1 ? `${+a.toFixed(3)} A` : a >= 1e-3 ? `${+(a * 1e3).toFixed(2)} mA` : `${+(a * 1e6).toFixed(1)} µA`);
+const benchWatt = w => (!isFinite(w) || w < 0 ? '—' : w >= 1 ? `${+w.toFixed(3)} W` : `${+(w * 1e3).toFixed(1)} mW`);
+
+// قانون اهم: دو مقدار از سه مقدار (ولتاژ، جریان، مقاومت) را بده، سومی را می‌گیریم.
+function benchOhmLaw(V, I, R) {
+  const n = [V, I, R].filter(x => x != null && isFinite(x)).length;
+  if (n < 2) return null;
+  if (V == null) V = I * R;
+  else if (I == null) I = R ? V / R : null;
+  else if (R == null) R = I ? V / I : null;
+  if (V == null || I == null || R == null) return null;
+  return { V, I, R, P: V * I };
+}
+
+// تقسیم ولتاژ: ولتاژ خروجی روی مقاومت پایین (R2) در یک زنجیره‌ی سری
+function benchDivider(Vin, R1, R2) {
+  if (![Vin, R1, R2].every(x => x != null && isFinite(x)) || R1 + R2 <= 0) return null;
+  const I = Vin / (R1 + R2);
+  return { Vout: Vin * R2 / (R1 + R2), I, P1: I * I * R1, P2: I * I * R2 };
+}
+
+// کد رنگ مقاومت: ۳ یا ۴ نوار (نوار آخر = ضریب خطا) ← مقدار اهم
+const BENCH_TOL = { 'طلایی': 5, 'نقره‌ای': 10, 'بدون': 20 };
+const BENCH_COLOR_ORDER = ['مشکی', 'قهوه‌ای', 'قرمز', 'نارنجی', 'زرد', 'سبز', 'آبی', 'بنفش', 'خاکستری', 'سفید'];
+// ضریب: مقاومت ۴ نوار «سه رقم + ضریب + خطا» است، پس نوار چهارم ضریب است.
+// جدول خطا با نام‌های فارسی نوشته شده؛ نویسه‌های هم‌شکل عربی/فارسی را یکسان می‌کنیم.
+function benchColorCode(bands) {
+  if (!Array.isArray(bands) || bands.length < 3) return null;
+  const n = bands.length;
+  const isThree = n === 3;
+  const digitCount = isThree ? 2 : n === 4 ? 2 : 3;   // ۴ نوار: دو رقم + ضریب + خطا
+  const multAt = isThree ? 2 : n === 4 ? 2 : 3;   // ۴ نوار: سه رقم + ضریب + خطا
+  const nm = b => String(b || "").replace(/ي/g, "ی").replace(/ك/g, "ک").trim();
+  const order = BENCH_COLOR_ORDER.map(nm);
+  const digitIdx = bands.slice(0, digitCount).map(b => order.indexOf(nm(b)));
+  if (digitIdx.some(x => x < 0)) return null;
+  const multIdx = order.indexOf(nm(bands[multAt]));
+  if (multIdx < 0) return null;
+  const v = Number(digitIdx.join("")) * Math.pow(10, multIdx);
+  const tolKey = nm(bands[n - 1]);
+  const tolTable = Object.fromEntries(Object.keys(BENCH_TOL).map(k => [nm(k), BENCH_TOL[k]]));
+  return { v, tol: isThree ? null : (tolTable[tolKey] || null) };
+}
+
+// ---------- مقاومت LED و خازن ----------
+// جریان امن LED: ۲ میلی‌آمپر برای LED کوچک، ۲۰ میلی‌آمپر برای LED معمولی
+const BENCH_LED_I = { small: 2e-3, std: 20e-3 };
+// R = (Vs − Vf) ÷ I · توان R = (Vs − Vf) × I
+function benchLedResistor(Vs, Vf, I) {
+  if (![Vs, Vf, I].every(x => x != null && isFinite(x)) || I <= 0) return null;
+  const drop = Vs - Vf;
+  if (drop <= 0) return { drop, R: 0, P: 0, ok: false };
+  return { drop, R: drop / I, P: drop * I, ok: true };
+}
+// نزدیک‌ترین مقدار مقاومت استاندارد E12 (۱، ۱.۲، ۱.۵، ۱.۸، ۲.۲، ۲.۷، ۳.۳، ۳.۹، ۴.۷، ۵.۶، ۶.۸، ۸.۲)
+const BENCH_E12 = [1, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2];
+function benchE12(v) {
+  if (!isFinite(v) || v <= 0) return null;
+  const exp = Math.floor(Math.log10(v));
+  let best = null, bestD = Infinity;
+  for (const e of [exp - 1, exp, exp + 1]) {
+    for (const m of BENCH_E12) {
+      const c = m * Math.pow(10, e);
+      const d = Math.abs(c - v);
+      if (d < bestD) { bestD = d; best = c; }
+    }
+  }
+  return best;
+}
+// خازن: ثابت زمانی τ = R × C و پاسخ فرکانسی fc = 1 ÷ (2πRC)
+function benchRc(R, C) {
+  if (![R, C].every(x => x != null && isFinite(x)) || R <= 0 || C <= 0) return null;
+  return { tau: R * C, fc: 1 / (2 * Math.PI * R * C) };
+}
+const benchFarad = c => (!isFinite(c) || c <= 0 ? '—' : c >= 1e-3 ? `${+(c * 1e3).toFixed(2)} mF` : c >= 1e-6 ? `${+(c * 1e6).toFixed(2)} µF` : c >= 1e-9 ? `${+(c * 1e9).toFixed(1)} nF` : `${+(c * 1e12).toFixed(1)} pF`);
+const benchTime = t => (!isFinite(t) || t < 0 ? '—' : t >= 1 ? `${+t.toFixed(3)} s` : t >= 1e-3 ? `${+(t * 1e3).toFixed(2)} ms` : t >= 1e-6 ? `${+(t * 1e6).toFixed(1)} µs` : `${+(t * 1e9).toFixed(1)} ns`);
+const benchFreq = f => (!isFinite(f) || f <= 0 ? '—' : f >= 1e6 ? `${+(f / 1e6).toFixed(3)} MHz` : f >= 1e3 ? `${+(f / 1e3).toFixed(2)} kHz` : `${+f.toFixed(1)} Hz`);
+
+function benchLedCalc(host) {
+  host.innerHTML = `<section class="pbox">
+      <h2>💡 مقاومت LED</h2>
+      <div class="jobform">
+        <input id="lVs" class="search" type="text" inputmode="decimal" placeholder="ولتاژ منبع (V) — مثلاً 5" aria-label="ولتاژ منبع">
+        <input id="lVf" class="search" type="text" inputmode="decimal" placeholder="ولتاژ LED (V) — مثلاً 2" aria-label="ولتاژ LED">
+        <select id="lI" class="search" aria-label="جریان LED">
+          <option value="20">۲۰ میلی‌آمپر (LED معمولی)</option>
+          <option value="2">۲ میلی‌آمپر (LED کوچک/کم‌نور)</option>
+        </select>
+      </div>
+      <div id="ledout" class="codeout"></div>
+    </section>
+    <section class="pbox"><h2>🔋 خازن و ثابت زمانی</h2>
+      <div class="jobform">
+        <input id="rcR" class="search" type="text" inputmode="decimal" placeholder="مقاومت (Ω) — مثلاً 10k" aria-label="مقاومت">
+        <input id="rcC" class="search" type="text" inputmode="decimal" placeholder="خازن (F) — مثلاً 100n" aria-label="خازن">
+      </div>
+      <div id="rcout" class="codeout"></div>
+    </section>
+    <section class="pbox"><h2>📖 راهنمای کوتاه</h2>
+      <ul class="codehelp">
+        <li><b>مقاومت LED:</b> R = (ولتاژ منبع − ولتاژ LED) ÷ جریان. ولتاژ LED قرمز/زرد ~۲ ولت، آبی/سفید ~۳.۲ ولت.</li>
+        <li><b>توان مقاومت:</b> P = (ولتاژ منبع − ولتاژ LED) × جریان؛ مقاومت را با حداقل دو برابر آن انتخاب کن.</li>
+        <li><b>مقدار استاندارد:</b> نزدیک‌ترین مقدار E12 (۱٪ خطا) — کمی بزرگ‌تر بهتر است تا جریان کمتر شود.</li>
+        <li><b>ثابت زمانی:</b> τ = R × C؛ پس از ۵τ خازن تقریباً کامل شارژ می‌شود. fc = ۱ ÷ (۲πRC) فرکانس قطع فیلتر است.</li>
+        <li><b>واحد خازن:</b> «100n»، «0.1u»، «470p» یا «10uF» بنویس.</li>
+      </ul>
+    </section>`;
+  const ledOut = document.getElementById('ledout');
+  const runLed = () => {
+    const Vs = benchNum(document.getElementById('lVs').value);
+    const Vf = benchNum(document.getElementById('lVf').value);
+    const I = Number(document.getElementById('lI').value) / 1000;
+    const r = benchLedResistor(Vs, Vf, I);
+    if (!r) { ledOut.innerHTML = '<p class="muted">ولتاژ منبع و ولتاژ LED را بنویس.</p>'; return; }
+    if (!r.ok) { ledOut.innerHTML = '<p class="bad">ولتاژ منبع باید از ولتاژ LED بیشتر باشد.</p>'; return; }
+    const e12 = benchE12(r.R);
+    ledOut.innerHTML = `<div class="codecard"><span class="codeval" dir="ltr">${benchOhm(r.R)}</span>
+      <small class="muted">ولتاژ روی مقاومت: ${benchVolt(r.drop)} · جریان: ${benchAmp(I)} · توان: ${benchWatt(r.P)} (حداقل ${benchWatt(r.P * 2)})</small>
+      <small class="muted">نزدیک‌ترین مقدار استاندارد: <b dir="ltr">${benchOhm(e12)}</b></small></div>`;
+  };
+  ['lVs', 'lVf', 'lI'].forEach(id => { const el = document.getElementById(id); el.oninput = runLed; el.onchange = runLed; });
+  runLed();
+
+  const rcOut = document.getElementById('rcout');
+  const runRc = () => {
+    const R = benchNum(document.getElementById('rcR').value);
+    const C = benchNum(document.getElementById('rcC').value);
+    const r = benchRc(R, C);
+    if (!r) { rcOut.innerHTML = '<p class="muted">مقاومت و خازن را بنویس.</p>'; return; }
+    rcOut.innerHTML = `<div class="codecard"><span class="codeval" dir="ltr">τ = ${benchTime(r.tau)}</span>
+      <small class="muted">شارژ کامل ≈ ${benchTime(r.tau * 5)} · فرکانس قطع: ${benchFreq(r.fc)}</small>
+      <small class="muted">خازن: ${benchFarad(C)} · مقاومت: ${benchOhm(R)}</small></div>`;
+  };
+  ['rcR', 'rcC'].forEach(id => document.getElementById(id).oninput = runRc);
+  runRc();
+}
+
+// ---------- رگولاتور خطی ----------
+// LDO/خطی: ولتاژ ورودی باید حداقل «ولتاژ افت» بالاتر از خروجی باشد (۲ ولت برای 78xx، ۱.۱ ولت برای AMS1117)
+const BENCH_REG_DROPOUT = { '7805': 2, '7812': 2, 'AMS1117': 1.1, 'LM1117': 1.1, 'LM317': 1.5 };
+// افت روی رگولاتور: Vin − Vout · توان تلف‌شده: (Vin − Vout) × I
+function benchRegulator(Vin, Vout, I, dropout) {
+  if (![Vin, Vout, I].every(x => x != null && isFinite(x)) || I < 0) return null;
+  const drop = Vin - Vout;
+  const need = dropout == null ? 0 : dropout;
+  return {
+    drop, headroom: drop - need,
+    pReg: drop * I, pOut: Vout * I, pIn: Vin * I,
+    eff: Vin > 0 ? Vout / Vin * 100 : null,
+    ok: drop >= need,
+  };
+}
+// خازن صافی: C = I ÷ (2 × f × Vripple) برای یکسوساز تمام‌موج (f = 100Hz از برق 50Hz)
+function benchFilterCap(I, Vripple, f) {
+  if (![I, Vripple].every(x => x != null && isFinite(x)) || I <= 0 || Vripple <= 0) return null;
+  const ff = f || 100;
+  return { c: I / (2 * ff * Vripple), f: ff };
+}
+
+function benchRegCalc(host) {
+  host.innerHTML = `<section class="pbox">
+      <h2>🔌 رگولاتور خطی</h2>
+      <div class="jobform">
+        <input id="rVin" class="search" type="text" inputmode="decimal" placeholder="ولتاژ ورودی (V) — مثلاً 12" aria-label="ولتاژ ورودی">
+        <input id="rVout" class="search" type="text" inputmode="decimal" placeholder="ولتاژ خروجی (V) — مثلاً 5" aria-label="ولتاژ خروجی">
+        <input id="rI" class="search" type="text" inputmode="decimal" placeholder="جریان بار (A) — مثلاً 0.5" aria-label="جریان بار">
+        <select id="rType" class="search" aria-label="نوع رگولاتور">
+          <option value="7805">78xx (افت ۲ ولت)</option>
+          <option value="AMS1117">AMS1117 / LM1117 (افت ۱.۱ ولت)</option>
+          <option value="LM317">LM317 (افت ۱.۵ ولت)</option>
+        </select>
+      </div>
+      <div id="regout" class="codeout"></div>
+    </section>
+    <section class="pbox"><h2>📖 راهنمای کوتاه</h2>
+      <ul class="codehelp">
+        <li><b>ولتاژ افت:</b> رگولاتور خطی برای تنظیم درست، ورودی‌ای حداقل به‌اندازه‌ی «ولتاژ افت» بالاتر از خروجی می‌خواهد — ۷۸xx حدود ۲ ولت، AMS1117 حدود ۱.۱ ولت.</li>
+        <li><b>توان تلف‌شده:</b> P = (Vin − Vout) × I. همین عدد تعیین می‌کند رگولاتور چقدر گرم می‌شود؛ ۷۸xx در بسته‌ی TO-220 بدون هیت‌سینک معمولاً تا ۱ وات را تحمل می‌کند.</li>
+        <li><b>بازده:</b> η = Vout ÷ Vin × ۱۰۰٪ — رگولاتور خطی همه‌ی اضافه‌ی ولتاژ را به گرما می‌دهد، پس برای اختلاف زیاد بهتر است از باک (سوئیچینگ) استفاده کنی.</li>
+        <li><b>خازن صافی:</b> C = I ÷ (۲ × f × Vripple)؛ برای یکسوساز تمام‌موج با برق ۵۰ هرتز، f = ۱۰۰ هرتز است.</li>
+      </ul>
+    </section>`;
+  const out = document.getElementById('regout');
+  const run = () => {
+    const Vin = benchNum(document.getElementById('rVin').value);
+    const Vout = benchNum(document.getElementById('rVout').value);
+    const I = benchNum(document.getElementById('rI').value);
+    const dropout = BENCH_REG_DROPOUT[document.getElementById('rType').value] || 0;
+    const r = benchRegulator(Vin, Vout, I, dropout);
+    if (!r) { out.innerHTML = '<p class="muted">ولتاژ ورودی، خروجی و جریان بار را بنویس.</p>'; return; }
+    if (r.drop <= 0) { out.innerHTML = '<p class="bad">ولتاژ ورودی باید از ولتاژ خروجی بیشتر باشد.</p>'; return; }
+    const heat = r.pReg > 1 ? ' — گرمای زیاد، هیت‌سینک لازم است' : '';
+    out.innerHTML = `<div class="codecard"><span class="codeval" dir="ltr">${benchWatt(r.pReg)}</span>
+      <small class="muted">افت ولتاژ: ${benchVolt(r.drop)} · حاشیه‌ی تنظیم: ${benchVolt(r.headroom)}${r.ok ? '' : ' — کم است، رگولاتور تنظیم نمی‌کند'}</small>
+      <small class="muted">توان خروجی: ${benchWatt(r.pOut)} · بازده: ${r.eff == null ? '—' : +r.eff.toFixed(1) + '٪'}${heat}</small>
+      <small class="muted">جریان بار: ${benchAmp(I)} · خازن صافی پیشنهادی: ${benchFarad(benchFilterCap(I, 0.5, 100).c)}</small></div>`;
+  };
+  ['rVin', 'rVout', 'rI', 'rType'].forEach(id => { const el = document.getElementById(id); el.oninput = run; el.onchange = run; });
+  run();
+}
+
+function benchCalc(host) {
+  host.innerHTML = `<section class="pbox">
+      <h2>🧮 ماشین‌حساب اهم</h2>
+      <div class="chipbar" role="group" aria-label="نوع محاسبه">
+        <button class="cchip on" data-calc="ohm">⚡ قانون اهم</button>
+        <button class="cchip" data-calc="div">🔀 تقسیم ولتاژ</button>
+        <button class="cchip" data-calc="led">💡 LED و خازن</button>
+        <button class="cchip" data-calc="reg">🔌 رگولاتور خطی</button>
+      </div>
+      <div id="calcbody"></div>
+    </section>
+    <section class="pbox"><h2>📖 راهنمای کوتاه</h2>
+      <ul class="codehelp">
+        <li><b>قانون اهم:</b> V = I × R — دو عدد را بده، سومی حساب می‌شود. توان هم از P = V × I.</li>
+        <li><b>تقسیم ولتاژ:</b> Vout = Vin × R2 ÷ (R1 + R2) — R2 همان مقاومتی است که خروجی رویش برداشته می‌شود.</li>
+        <li><b>توان مقاومت:</b> P = I² × R؛ مقاومت را با حداقل دو برابر توان محاسبه‌شده انتخاب کن.</li>
+        <li><b>واحدها:</b> می‌توانی «4.7k»، «4700»، «2.2M» یا «10m» بنویسی (m = میلی، M = مگا).</li>
+      </ul>
+    </section>`;
+  const body = document.getElementById('calcbody');
+  const drawOhm = () => {
+    body.innerHTML = `<div class="jobform">
+        <input id="cV" class="search" type="text" inputmode="decimal" placeholder="ولتاژ (V) — مثلاً 5" aria-label="ولتاژ">
+        <input id="cI" class="search" type="text" inputmode="decimal" placeholder="جریان (A) — مثلاً 0.5" aria-label="جریان">
+        <input id="cR" class="search" type="text" inputmode="decimal" placeholder="مقاومت (Ω) — مثلاً 4.7k" aria-label="مقاومت">
+      </div>
+      <div id="calcout" class="codeout"></div>`;
+    const out = document.getElementById('calcout');
+    const run = () => {
+      const V = benchNum(document.getElementById('cV').value), I = benchNum(document.getElementById('cI').value), R = benchNum(document.getElementById('cR').value);
+      const r = benchOhmLaw(V, I, R);
+      if (!r) { out.innerHTML = '<p class="muted">دو مقدار را بنویس تا سومی حساب شود.</p>'; return; }
+      out.innerHTML = `<div class="codecard"><span class="codeval" dir="ltr">${benchVolt(r.V)} · ${benchAmp(r.I)} · ${benchOhm(r.R)}</span>
+        <small class="muted">توان: ${benchWatt(r.P)} — مقاومت با توان حداقل ${benchWatt(r.P * 2)} انتخاب کن</small></div>`;
+    };
+    ['cV', 'cI', 'cR'].forEach(id => document.getElementById(id).oninput = run);
+    run();
+  };
+  const drawDiv = () => {
+    body.innerHTML = `<div class="jobform">
+        <input id="dV" class="search" type="text" inputmode="decimal" placeholder="ولتاژ ورودی (V) — مثلاً 12" aria-label="ولتاژ ورودی">
+        <input id="dR1" class="search" type="text" inputmode="decimal" placeholder="مقاومت بالا R1 (Ω) — مثلاً 10k" aria-label="مقاومت بالا">
+        <input id="dR2" class="search" type="text" inputmode="decimal" placeholder="مقاومت پایین R2 (Ω) — مثلاً 4.7k" aria-label="مقاومت پایین">
+      </div>
+      <div id="calcout" class="codeout"></div>`;
+    const out = document.getElementById('calcout');
+    const run = () => {
+      const V = benchNum(document.getElementById('dV').value), R1 = benchNum(document.getElementById('dR1').value), R2 = benchNum(document.getElementById('dR2').value);
+      const r = benchDivider(V, R1, R2);
+      if (!r) { out.innerHTML = '<p class="muted">ولتاژ ورودی و هر دو مقاومت را بنویس.</p>'; return; }
+      out.innerHTML = `<div class="codecard"><span class="codeval" dir="ltr">${benchVolt(r.Vout)}</span>
+        <small class="muted">جریان زنجیره: ${benchAmp(r.I)} · توان R1: ${benchWatt(r.P1)} · توان R2: ${benchWatt(r.P2)}</small></div>`;
+    };
+    ['dV', 'dR1', 'dR2'].forEach(id => document.getElementById(id).oninput = run);
+    run();
+  };
+  host.querySelectorAll('[data-calc]').forEach(b => b.onclick = () => {
+    host.querySelectorAll('[data-calc]').forEach(x => x.classList.toggle('on', x === b));
+    if (b.dataset.calc === 'ohm') drawOhm();
+    else if (b.dataset.calc === 'div') drawDiv();
+    else if (b.dataset.calc === 'led') benchLedCalc(body);
+    else benchRegCalc(body);
+  });
+  drawOhm();
+}
+
 // ---------- صفحه‌ی کارگاه ----------
 async function benchPage(tab) {
-  const T = ['check', 'jobs', 'ref', 'code'].includes(tab) ? tab : 'check';
+  const T = ['check', 'jobs', 'ref', 'code', 'calc'].includes(tab) ? tab : 'check';
   app.innerHTML = `<h1>🧰 کارگاه تعمیرکار</h1>
-  <p class="lead">ابزارهای روزمره‌ی میز کار: چک‌لیست تعمیر، دفتر کار، بانک ولتاژ و کدخوان قطعه. داده‌های تو فقط روی همین دستگاه ذخیره می‌شود.</p>
+  <p class="lead">ابزارهای روزمره‌ی میز کار: چک‌لیست تعمیر، دفتر کار، بانک ولتاژ، کدخوان قطعه و ماشین‌حساب اهم. داده‌های تو فقط روی همین دستگاه ذخیره می‌شود.</p>
   <div class="chipbar" role="group" aria-label="بخش‌های کارگاه">
-    ${[['check', '✅ چک‌لیست'], ['jobs', '📓 دفتر کار'], ['ref', '⚡ بانک ولتاژ'], ['code', '🔢 کدخوان قطعه']].map(([k, t]) => `<a class="cchip ${T === k ? 'on' : ''}" href="#/bench/${k}">${t}</a>`).join('')}
+    ${[['check', '✅ چک‌لیست'], ['jobs', '📓 دفتر کار'], ['ref', '⚡ بانک ولتاژ'], ['code', '🔢 کدخوان قطعه'], ['calc', '🧮 ماشین‌حساب اهم']].map(([k, t]) => `<a class="cchip ${T === k ? 'on' : ''}" href="#/bench/${k}">${t}</a>`).join('')}
   </div>
   <div id="benchbody"></div>`;
   const host = document.getElementById('benchbody');
   if (T === 'check') benchCheck(host);
   else if (T === 'jobs') benchJobs(host);
   else if (T === 'ref') benchRef(host);
+  else if (T === 'calc') benchCalc(host);
   else benchCode(host);
   setTitle('کارگاه تعمیرکار');
 }
