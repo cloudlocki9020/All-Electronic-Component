@@ -151,7 +151,7 @@ app.use((req, res, next) => {
       gzCache.set(key, rec);
     } catch { return next(); }
   }
-  res.set('Cache-Control', /\.json$/i.test(req.path) ? 'public, max-age=600' : 'public, max-age=600');
+  res.set('Cache-Control', /\.json$/i.test(req.path) ? 'public, max-age=3600' : 'public, max-age=3600');
   res.set('Content-Type', /\.css$/i.test(req.path) ? 'text/css; charset=utf-8' : /\.json$/i.test(req.path) ? 'application/json; charset=utf-8' : 'application/javascript; charset=utf-8');
   res.set('Content-Encoding', 'gzip');
   res.set('Vary', 'Accept-Encoding');
@@ -166,7 +166,7 @@ app.use(express.static('public', {
     if (filePath.endsWith('index.html')) { res.set('Cache-Control', 'no-cache'); return; }
     // فونت‌ها و آیکن‌ها سال‌ها ثابت‌اند: کش طولانی تا برگشت بازدیدکننده‌ی بعدی بدون دانلود دوباره باشد
     if (/\.(woff2|png|ico|svg)$/i.test(filePath)) { res.set('Cache-Control', 'public, max-age=31536000, immutable'); return; }
-    if (/\.(css|js|json)$/i.test(filePath)) res.set('Cache-Control', 'public, max-age=600');
+    if (/\.(css|js|json)$/i.test(filePath)) res.set('Cache-Control', 'public, max-age=3600');
   }
 }));
 
@@ -183,93 +183,31 @@ const sendCached = (req, res, obj) => {
 };
 app.get('/api/parts', (req, res) => sendCached(req, res, PARTS));
 // درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
+// درس‌های خطایابی: همه‌ی فایل‌های content/parts/faults*.js خودکار بارگذاری می‌شوند
+// (قبلاً هر فایل دستی require می‌شد و افزودن فایل تازه یادآوری دستی لازم داشت)
 const FAULTS = (() => {
-  const a = require('./content/parts/faults').FAULTS;
-  let b = [];
-  try { b = require('./content/parts/faults2').FAULTS2 || []; } catch { b = []; }
-  let c = [];
-  try { c = require('./content/parts/faults3').FAULTS3 || []; } catch { c = []; }
-  let d = [];
-  try { d = require('./content/parts/faults4').FAULTS4 || []; } catch { d = []; }
-  let e = [];
-  try { e = require('./content/parts/faults5').FAULTS5 || []; } catch { e = []; }
-  let f = [];
-  try { f = require('./content/parts/faults6').FAULTS6 || []; } catch { f = []; }
-  let g = [];
-  try { g = require('./content/parts/faults7').FAULTS7 || []; } catch { g = []; }
-  let h = [];
-  try { h = require('./content/parts/faults8').FAULTS8 || []; } catch { h = []; }
-  let i = [];
-  try { i = require('./content/parts/faults9').FAULTS9 || []; } catch { i = []; }
-  let j = [];
-  try { j = require('./content/parts/faults10').FAULTS10 || []; } catch { j = []; }
-  let k = [];
-  try { k = require('./content/parts/faults11').FAULTS11 || []; } catch { k = []; }
-  let l = [];
-  try { l = require('./content/parts/faults12').FAULTS12 || []; } catch { l = []; }
-  let m = [];
-  try { m = require('./content/parts/faults13').FAULTS13 || []; } catch { m = []; }
-  let n = [];
-  try { n = require('./content/parts/faults14').FAULTS14 || []; } catch { n = []; }
-  let o = [];
-  try { o = require('./content/parts/faults15').FAULTS15 || []; } catch { o = []; }
-  let p = [];
-  try { p = require('./content/parts/faults16').FAULTS16 || []; } catch { p = []; }
-  let q = [];
-  try { q = require('./content/parts/faults17').FAULTS17 || []; } catch { q = []; }
-  let r = [];
-  try { r = require('./content/parts/faults18').FAULTS18 || []; } catch { r = []; }
-  let s = [];
-  try { s = require('./content/parts/faults19').FAULTS19 || []; } catch { s = []; }
-  let t = [];
-  try { t = require('./content/parts/faults20').FAULTS20 || []; } catch { t = []; }
-  let u = [];
-  try { u = require('./content/parts/faults21').FAULTS21 || []; } catch { u = []; }
-  let v = [];
-  try { v = require('./content/parts/faults22').FAULTS22 || []; } catch { v = []; }
-  let w = [];
-  try { w = require('./content/parts/faults23').FAULTS23 || []; } catch { w = []; }
-  let x = [];
-  try { x = require('./content/parts/faults24').FAULTS24 || []; } catch { x = []; }
-  let y = [];
-  try { y = require('./content/parts/faults25').FAULTS25 || []; } catch { y = []; }
-  let z = [];
-  try { z = require('./content/parts/faults26').FAULTS26 || []; } catch { z = []; }
-  let zz = [];
-  try { zz = require('./content/parts/faults27').FAULTS27 || []; } catch { zz = []; }
-  let zzz = [];
-  try { zzz = require('./content/parts/faults28').FAULTS28 || []; } catch { zzz = []; }
-  let w4 = [];
-  try { w4 = require('./content/parts/faults29').FAULTS29 || []; } catch { w4 = []; }
-  let w5 = [];
-  try { w5 = require('./content/parts/faults30').FAULTS30 || []; } catch { w5 = []; }
-  let w6 = [];
-  try { w6 = require('./content/parts/faults31').FAULTS31 || []; } catch { w6 = []; }
-  let w7 = [];
-  try { w7 = require('./content/parts/faults32').FAULTS32 || []; } catch { w7 = []; }
-  let w8 = [];
-  try { w8 = require('./content/parts/faults33').FAULTS33 || []; } catch { w8 = []; }
-  let w9 = [];
-  try { w9 = require('./content/parts/faults34').FAULTS34 || []; } catch { w9 = []; }
-  let w10 = [];
-  try { w10 = require('./content/parts/faults35').FAULTS35 || []; } catch { w10 = []; }
-  let w11 = [];
-  try { w11 = require('./content/parts/faults36').FAULTS36 || []; } catch { w11 = []; }
-  let w12 = [];
-  try { w12 = require('./content/parts/faults37').FAULTS37 || []; } catch { w12 = []; }
-  let w13 = [];
-  try { w13 = require('./content/parts/faults38').FAULTS38 || []; } catch { w13 = []; }
-  const all = [...a, ...b, ...c, ...d, ...e, ...f, ...g, ...h, ...i, ...j, ...k, ...l, ...m, ...n, ...o, ...p, ...q, ...r, ...s, ...t, ...u, ...v, ...w, ...x, ...y, ...z, ...zz, ...zzz, ...w4, ...w5, ...w6, ...w7, ...w8, ...w9, ...w10, ...w11, ...w12, ...w13];
+  const dir = require('path').join(__dirname, 'content/parts');
+  // همه‌ی فایل‌های درس خودکار خوانده می‌شوند (افزودن فایل تازه یادآوری دستی لازم ندارد).
+  // faults.js خودش FAULTS2 و FAULTS3 را هم صادر می‌کند؛ آن دو فایل جداگانه خوانده نمی‌شوند تا درس‌ها تکراری نشوند.
+  const files = require('fs').readdirSync(dir)
+    .filter(f => /^faults\d*\.js$/.test(f) && f !== 'faults2.js' && f !== 'faults3.js')
+    .sort((x, y) => (parseInt(x.replace(/\D/g, ''), 10) || 1) - (parseInt(y.replace(/\D/g, ''), 10) || 1));
+  const all = [];
+  for (const f of files) {
+    try {
+      const m = require('./content/parts/' + f);
+      // FAULTS_ALL فهرست تجمیعی همان فایل است و نباید دوباره اضافه شود
+      for (const k of Object.keys(m)) if (Array.isArray(m[k]) && k !== 'FAULTS_ALL') all.push(...m[k]);
+    } catch (e) { console.error('فایل درس بارگذاری نشد:', f, e.message); }
+  }
   // سطح هر درس (مبتدی/متوسط/پیشرفته) از content/levels.js
   let lv = {};
   try { lv = require('./content/levels').LEVELS || {}; } catch { lv = {}; }
   // «به زبان ساده» از content/simple*.js
   let sp = {};
-  try {
-    for (const n of ['simple1', 'simple2', 'simple3', 'simple4', 'simple5']) {
-      try { Object.assign(sp, require('./content/' + n)['SIMPLE' + n.slice(-1)] || {}); } catch {}
-    }
-  } catch { sp = {}; }
+  for (const n of ['simple1', 'simple2', 'simple3', 'simple4', 'simple5']) {
+    try { Object.assign(sp, require('./content/' + n)['SIMPLE' + n.slice(-1)] || {}); } catch {}
+  }
   return all.map(f => ({ ...f, level: lv[f.id] || 'i', simple: sp[f.id] || '' }));
 })();
 // خلاصه‌ی مسیرها: همان cats.js، تا سمت سرور هم فیلتر «مسیر» درست کار کند
@@ -660,5 +598,8 @@ mongoose.connect(URI).then(async () => {
     };
     setTimeout(tick, 60e3).unref(); setInterval(tick, 6 * 3600e3).unref();
   }
-  app.listen(process.env.PORT || 3000, () => console.log('http://localhost:3000'));
+  const srv = app.listen(process.env.PORT || 3000, () => console.log('http://localhost:3000'));
+  // خاموشی تمیز: docker stop یا Ctrl+C اتصال‌ها را می‌بندد و دیتابیس را قطع می‌کند (بدون این، بسته‌شدن با کد ۱ می‌شود)
+  const shutdown = sig => { console.log('خاموشی: ' + sig); srv.close(() => mongoose.disconnect().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 5000).unref(); };
+  ['SIGTERM', 'SIGINT'].forEach(x => process.on(x, () => shutdown(x)));
 }).catch(e => { console.error('خطا در راه‌اندازی:', e); process.exit(1); });

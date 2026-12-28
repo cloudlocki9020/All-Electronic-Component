@@ -71,11 +71,16 @@ function seoApply(meta) {
   seoSet('meta[property="og:description"]', { property: 'og:description', content: desc });
   seoSet('meta[property="og:url"]', { property: 'og:url', content: url });
   seoSet('meta[property="og:locale"]', { property: 'og:locale', content: 'fa_IR' });
-  seoSet('meta[property="og:image"]', { property: 'og:image', content: seoAbs('/icon-512.png') });
+  // تصویر اشتراک‌گذاری: همان تصویر اختصاصی ۱۲۰۰×۶۳۰ (نه آیکن مربعی) تا با پیش‌رندر سرور و همه‌ی شبکه‌ها یکی باشد
+  seoSet('meta[property="og:image"]', { property: 'og:image', content: seoAbs('/og.png') });
+  seoSet('meta[property="og:image:width"]', { property: 'og:image:width', content: '1200' });
+  seoSet('meta[property="og:image:height"]', { property: 'og:image:height', content: '630' });
+  seoSet('meta[property="og:image:alt"]', { property: 'og:image:alt', content: SEO.site });
   seoSet('meta[name="twitter:card"]', { name: 'twitter:card', content: 'summary_large_image' });
   seoSet('meta[name="twitter:title"]', { name: 'twitter:title', content: meta.title || SEO.defaults.title });
   seoSet('meta[name="twitter:description"]', { name: 'twitter:description', content: desc });
-  seoSet('meta[name="twitter:image"]', { name: 'twitter:image', content: seoAbs('/icon-512.png') });
+  seoSet('meta[name="twitter:image"]', { name: 'twitter:image', content: seoAbs('/og.png') });
+  seoSet('meta[name="twitter:image:alt"]', { name: 'twitter:image:alt', content: SEO.site });
   // JSON-LD: خالی کردن قبلی و گذاشتن تازه
   document.head.querySelectorAll('script[data-seo-ld]').forEach(x => x.remove());
   const lds = [].concat(meta.jsonld || []).filter(Boolean);

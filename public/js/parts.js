@@ -36,6 +36,18 @@ async function partsLoad() {
   return PARTS.loading;
 }
 
+// نقشه‌ی پایه‌ها (۱۷۳KB) فقط در صفحه‌ی قطعه لازم است؛ در بار اول صفحه دانلود نمی‌شود
+let __pinmapP = null;
+function loadPinmap() {
+  if (typeof pinMapSVG === 'function') return Promise.resolve();
+  if (!__pinmapP) __pinmapP = new Promise(res => {
+    const sc = document.createElement('script');
+    sc.src = 'js/parts-pinmap.js'; sc.onload = () => res(); sc.onerror = () => res();
+    document.head.appendChild(sc);
+  });
+  return __pinmapP;
+}
+
 function filterParts(list, F) {
   const q = (F.q || '').trim();
   let out = q ? searchParts(list, q) : list.slice();
@@ -119,6 +131,7 @@ async function partsPage() {
 
 // ---------- صفحه‌ی یک قطعه ----------
 async function partPage(en) {
+  await loadPinmap();
   app.innerHTML = skeleton(4);
   const list = await partsLoad();
   const p = list.find(x => x.en === en);
@@ -137,7 +150,7 @@ async function partPage(en) {
       <h2>⚙️ مشخصات</h2><ul class="prate">${(p.rating || []).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>
       ${(p.ds || []).length ? `<h2>📄 نکته‌های دیتاشیت</h2><ul class="prate">${p.ds.map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>` : ''}
       <h2>🧩 پکیج و نقش روی برد</h2><p>${esc(p.pack)} · نقش: <b>${esc(p.sym)}</b> · کد: <b dir="ltr">${esc(p.code)}</b></p></section>
-    <section class="pbox"><h2>🔌 پایه‌ها</h2>${pinMapSVG(p) ? `<div class="pmwrap">${pinMapSVG(p)}</div>` : ''}<ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
+    <section class="pbox"><h2>🔌 پایه‌ها</h2>${typeof pinMapSVG === 'function' && pinMapSVG(p) ? `<div class="pmwrap">${pinMapSVG(p)}</div>` : ''}<ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
       <h2>♻️ جایگزین‌ها</h2><ul class="palt">${(p.alt || []).map(a => `<li><b>${esc(a.fa || a.en)}</b><em>${esc(a.en || '')}${a.note ? ' · ' + esc(a.note) : ''}</em></li>`).join('')}</ul></section>
   </div>
   <section class="pbox pfaq"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>
