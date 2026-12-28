@@ -90,10 +90,10 @@ test('مسیرهای ناشناخته null برمی‌گردانند', () => {
 
 test('پیش‌رندر: تصویر اشتراک‌گذاری و مسیرهای مطلق', () => {
   const html = SEO.renderPage('/faults/f-short');
-  assert.match(html, /property="og:image" content="https:\/\/example\.com\/icon-512\.png"/);
-  assert.match(html, /property="og:image:width" content="512"/);
-  assert.match(html, /property="og:image:height" content="512"/);
-  assert.match(html, /name="twitter:image" content="https:\/\/example\.com\/icon-512\.png"/);
+  assert.match(html, /property="og:image" content="https:\/\/example\.com\/og\.png"/);
+  assert.match(html, /property="og:image:width" content="1200"/);
+  assert.match(html, /property="og:image:height" content="630"/);
+  assert.match(html, /name="twitter:image" content="https:\/\/example\.com\/og\.png"/);
   assert.strictEqual((html.match(/name="twitter:image"/g) || []).length, 1);
 });
 
