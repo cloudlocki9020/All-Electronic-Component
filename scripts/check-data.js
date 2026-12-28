@@ -242,7 +242,7 @@ const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
-const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]).filter(n => !['scDefs', 'scBar', 'scBack', 'scPad', 'scSVG', 'scSA', 'scDefsHas'].includes(n));
+const sceneFns = [...scSrc.matchAll(/^const (sc[A-Z][A-Za-z0-9]*) = \(\) =>/gm)].map(m => m[1]).filter(n => !['scDefs', 'scBar', 'scBack', 'scPad', 'scSVG', 'scSA', 'scDefsHas', 'scPending'].includes(n));
 ok(sceneFns.length >= 20, `تعداد صحنه‌ها کم است: ${sceneFns.length}`);
 // هر صحنه با scSVG ساخته می‌شود: SVG کامل با viewBox ۳۲۰×۲۰۰ و aria-label و scDefs
 sceneFns.forEach(n => {

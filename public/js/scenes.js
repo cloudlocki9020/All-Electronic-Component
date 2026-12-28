@@ -144,7 +144,11 @@ function scSVG(aria, frames, caps, top) {
 // ---------- صحنه‌ی ۱: اتصال‌کوتاه ----------
 // نقشه‌ی صحنه‌ها: هلپرها این‌جا هستند و صحنه‌ها در فایل‌های تنبل (scenes-core1.js، scenes-core2.js،
 // scenes4..31.js) با Object.assign(SCENES, ...) اضافه می‌شوند. short تا رسیدن آن‌ها جای خالی را پر می‌کند.
-const SCENES = { short: () => scSVG("در حال آماده‌سازی صحنه…", [""], ["در حال بارگذاری صحنه"]) };
+const SCENES = {};
+// جای‌گزینِ «در حال بارگذاری» فقط وقتی به کار می‌آید که صحنه‌ی واقعی هنوز نرسیده باشد؛
+// اگر در خود SCENES نشسته باشد، شرط «SCENES[key] موجود نیست» را همیشه نادرست می‌کند و
+// صحنه‌ی short هرگز بارگذاری نمی‌شود.
+const scPending = () => scSVG('در حال آماده‌سازی صحنه…', [''], ['در حال بارگذاری صحنه']);
 
 
 // نام صحنه از روی شناسه‌ی درس (چون meter درس‌های جدید نام صحنه‌ی خودشان را دارد)
@@ -165,26 +169,100 @@ const sceneOf = f => (f && SCENE_OF_FAULT[f.id]) || (f && f.meter) || 'short';
 // فهرست فایل‌های صحنه (همین‌جا، چون تگ‌های index.html برای سبک‌ماندن بار اول حذف شده‌اند)
 // فهرست فایل‌های صحنه. چند فایل پایه (scenes3 برای scPin/scHint) همیشه باید پیش از ساخت
 // صحنه‌ها بارگذاری شوند؛ بقیه فقط وقتی درسشان باز شود.
+const SCENE_FILE = {
+  short:'scenes-core1', fuse:'scenes-core1', diode:'scenes-core1', cap:'scenes-core1', sw:'scenes-core1',
+  reg:'scenes-core1', chip:'scenes-core1', trace:'scenes-core1', solder:'scenes-core1',
+  supply:'scenes-core1', boot:'scenes-core1', order:'scenes-core1', usb:'scenes-core1',
+  backlight:'scenes-core1', charge:'scenes-core1', overheat:'scenes-core1', osc:'scenes-core1',
+  lcd:'scenes-core1', ethernet:'scenes-core1', firmware:'scenes-core1', nopower:'scenes-core1',
+  coldjoint:'scenes-core1', corrosion:'scenes-core1', noise:'scenes-core1', switch:'scenes-core1',
+  spiflash:'scenes-core1', jtag:'scenes-core1', ledstrip:'scenes-core1', pump:'scenes-core1',
+  mosfet:'scenes-core1', decision:'scenes-core2', mminro:'scenes-core2', mmvolt:'scenes-core2',
+  mmohm:'scenes-core2', mmamp:'scenes-core2', mmprobe:'scenes-core2', scopeintro:'scenes-core2',
+  scoperipple:'scenes-core2', scopeclock:'scenes-core2', scopepwm:'scenes-core2',
+  rework:'scenes-core2', wick:'scenes-core2', prog:'scenes-core2', injection:'scenes-core2',
+  rosin:'scenes-core2', esr:'scenes-core2', half:'scenes-core2', siginj:'scenes-core2',
+  curr:'scenes-core2', water:'scenes-core2', cracked:'scenes-core2', surge:'scenes-core2',
+  padlift:'scenes-core2', tempfix:'scenes-core2', modular:'scenes-core2', lcrcap:'scenes-core2',
+  lcrind:'scenes-core2', testtran:'scenes-core2', testunknown:'scenes-core2', ecupwr:'scenes4',
+  ecusen:'scenes4', ecucan:'scenes4', ecuout:'scenes4', ecuflash:'scenes4', weldigbt:'scenes12',
+  welddrv:'scenes12', weldout:'scenes12', weldfb:'scenes4', wmpsu:'scenes5', wmrelay:'scenes5',
+  wminv:'scenes5', wmsen:'scenes5', wmpanel:'scenes5', rfpsu:'scenes5', rfdef:'scenes5', rfcomp:'scenes5',
+  rffan:'scenes5', rfdisp:'scenes5', acpsu:'scenes6', acsen:'scenes6', acfan:'scenes6', acrelay:'scenes6',
+  accomm:'scenes6', acinv:'scenes6', acipm:'scenes6', acvalve:'scenes6', acdisp:'scenes6',
+  ledpsu:'scenes7', ledrip:'scenes7', ledbar:'scenes7', ledcc:'scenes7', leddim:'scenes7', ledic:'scenes7',
+  ledbuck:'scenes7', ledpfc:'scenes7', ledsolar:'scenes7', upspsu:'scenes8', upsbat:'scenes8',
+  upsinv:'scenes8', upsic:'scenes8', upsrelay:'scenes8', invfet:'scenes8', invdrv:'scenes8',
+  invlc:'scenes8', invsoft:'scenes8', evpsu:'scenes9', evcont:'scenes9', evcp:'scenes9', evpp:'scenes9',
+  evmeter:'scenes9', obchv:'scenes9', obcigbt:'scenes9', obcdcdc:'scenes9', obccan:'scenes9',
+  amppsu:'scenes10', ampic:'scenes10', amppre:'scenes10', ampprot:'scenes10', ampspk:'scenes10',
+  ampsmps:'scenes10', ampbtl:'scenes10', ampclassd:'scenes10', pvpsu:'scenes11', pvmppt:'scenes11',
+  pvigbt:'scenes11', pvrelay:'scenes11', pvcomm:'scenes11', pvbatt:'scenes11', pvstring:'scenes11',
+  pvcool:'scenes11', weldpsu:'scenes12', weldcool:'scenes12', welddisp:'scenes12', weldhf:'scenes12',
+  weldfeed:'scenes12', cncpsu:'scenes13', cnccomm:'scenes13', cncstep:'scenes13', cncen:'scenes13',
+  cnclimit:'scenes13', cncspindle:'scenes13', cncdrv:'scenes13', medpsu:'scenes14', medecg:'scenes14',
+  medspo2:'scenes14', mednibp:'scenes14', medvent:'scenes14', meddefib:'scenes14', medinfus:'scenes14',
+  medesu:'scenes14', bmssense:'scenes15', bmsbal:'scenes15', bmsfet:'scenes15', bmsafe:'scenes15',
+  bmscomm:'scenes15', bmsprech:'scenes15', bmsinsul:'scenes15', bmsinv:'scenes15', liftpsu:'scenes16',
+  liftrelay:'scenes16', liftvfd:'scenes16', liftenc:'scenes16', liftbrake:'scenes16',
+  liftdoor:'scenes16', liftlcd:'scenes16', liftmot:'scenes16', plcpwr:'scenes17', plcdi:'scenes17',
+  plcdo:'scenes17', plcai:'scenes17', plccomm:'scenes17', plcmod:'scenes17', plcwdt:'scenes17',
+  plchmi:'scenes17', labpsu:'scenes18', labdmm:'scenes18', labdso:'scenes18', labsig:'scenes18',
+  lablcr:'scenes18', labchg:'scenes18', labcomm:'scenes18', labprobe:'scenes18', lgtpsu:'scenes19',
+  lgttriac:'scenes19', lgtssr:'scenes19', lgtdmx:'scenes19', lgtaddr:'scenes19', lgtzero:'scenes19',
+  lgtmos:'scenes19', lgtiso:'scenes19', cctvpsu:'scenes20', cctvhdd:'scenes20', cctvpoe:'scenes20',
+  cctvhdmi:'scenes20', cctvnet:'scenes20', cctvboot:'scenes20', doorrelay:'scenes20',
+  doorcard:'scenes20', essbms:'scenes21', esschg:'scenes21', essdcdc:'scenes21', essinv:'scenes21',
+  esssense:'scenes21', essrelay:'scenes21', esscomm:'scenes21', essiso:'scenes21', lasertube:'scenes22',
+  laserpsu:'scenes22', laserctrl:'scenes22', laserwater:'scenes22', laserair:'scenes22',
+  lasersw:'scenes22', laserfw:'scenes22', lasersafe:'scenes22', rtdrv:'scenes23', rtpsu:'scenes23',
+  rtusb:'scenes23', rtvfd:'scenes23', rtlimit:'scenes23', rtprobe:'scenes23', rtcool:'scenes23',
+  rtestop:'scenes23', t3psu:'scenes24', t3hot:'scenes24', t3drv:'scenes24', t3fan:'scenes24',
+  t3bed:'scenes24', t3limit:'scenes24', t3fw:'scenes24', t3safe:'scenes24', conhdmi:'scenes25',
+  conbd:'scenes25', conheat:'scenes25', lapjack:'scenes25', lapbios:'scenes25', lapbga:'scenes25',
+  conbat:'scenes25', audjack:'scenes26', audhum:'scenes26', auddist:'scenes26', audbt:'scenes26',
+  audmic:'scenes26', audsw:'scenes26', iotpwr:'scenes27', iotrelay:'scenes27', iotwifi:'scenes27',
+  iottouch:'scenes27', iotfw:'scenes27', iotled:'scenes27', srvpsu:'scenes28', srvfan:'scenes28',
+  srvraid:'scenes28', srvram:'scenes28', srvbmc:'scenes28', srvnet:'scenes28', srvdisk:'scenes28',
+  srvups:'scenes28', admprn:'scenes28', admton:'scenes28', admfus:'scenes28', admmot:'scenes28',
+  admppnl:'scenes28', admnet:'scenes28', admscn:'scenes28', admfw:'scenes28', evctrl:'scenes28',
+  evhall:'scenes28', evthr:'scenes28', evbrk:'scenes28', evdcdc:'scenes28', evchg:'scenes28',
+  evbms:'scenes28', evinst:'scenes28', esppsu:'scenes29', espboot:'scenes29', espwifi:'scenes29',
+  espgpio:'scenes29', espadc:'scenes29', espusb:'scenes29', espflash:'scenes29', pdupwr:'scenes29',
+  pdurelay:'scenes29', pdumeter:'scenes29', pdunet:'scenes29', pdusurge:'scenes29', pduats:'scenes29',
+  pdufuse:'scenes29', pdufan:'scenes29', confan:'scenes30', conpwr:'scenes30', conusb:'scenes30',
+  conwifi:'scenes30', conbt:'scenes30', connand:'scenes30', conlens:'scenes30', conjoy:'scenes30',
+  conthrm:'scenes30', conbatt:'scenes30', conchg:'scenes30', confw:'scenes30', consldr:'scenes30',
+  tvsig:'scenes31', tvpnl:'scenes31', tvtcon:'scenes31', tvsnd:'scenes31', tvvman:'scenes31',
+  tvhdmi:'scenes31', tvusb:'scenes31', tvir:'scenes31', tvstby:'scenes31', tvlamp:'scenes31'
+};
+
+// فهرست فایل‌های صحنه (برای پیش‌بارگذاری آفلاین/گروهی؛ بارگذاری واقعی تک‌فایلی است)
 const SCENE_FILES = (() => {
   const out = [];
-  // scenes3.js تعریف‌های پایه (scPin/scHint) را دارد و در index.html مستقیم آمده؛ بقیه تنبل‌اند
   out.push('js/scenes-core1.js', 'js/scenes-core2.js');
   for (let i = 4; i <= 31; i++) out.push('js/scenes' + i + '.js');
   return out;
 })();
-// تا بارگذاری فایل‌های پایه، هر صحنه‌ای که خواسته شود به short (که همیشه در دست است) می‌افتد
-// و پس از رسیدن پایه‌ها، صحنه‌ی واقعی نشانده می‌شود — پس هیچ‌وقت خطای «تعریف‌نشده» نمی‌دهد.
-let __scenesLoading = null, __scenesDone = false;
-function loadSceneFiles() {
-  if (__scenesLoading) return __scenesLoading;
-  __scenesLoading = Promise.all(SCENE_FILES.map(src => new Promise(res => {
+// بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.
+// فایل‌های گرفته‌شده در __scFiles ثبت می‌شوند تا دوباره گرفته نشوند؛ چند کلید هم‌زمان در یک فایل
+// با یک درخواست می‌آیند.
+const __scFiles = {};
+function loadSceneFile(file) {
+  if (!file) return Promise.resolve();
+  if (__scFiles[file]) return __scFiles[file];
+  __scFiles[file] = new Promise(res => {
     const s = document.createElement('script');
-    s.src = '/' + src; s.async = false; s.onload = () => res(); s.onerror = () => res();
+    s.src = '/js/' + file + '.js'; s.async = false; s.onload = () => res(); s.onerror = () => res();
     document.head.appendChild(s);
-  }))).then(() => { __scenesDone = true; });
-  return __scenesLoading;
+  });
+  return __scFiles[file];
 }
-const fltScene = kind => (SCENES[kind] || SCENES.short)();
+// سازگاری: کدهای قدیمی‌تر که همه‌ی صحنه‌ها را یکجا می‌خواستند
+function loadSceneFiles() {
+  return Promise.all(SCENE_FILES.map(f => loadSceneFile(f.replace(/^js\//, '').replace(/\.js$/, ''))));
+}
+const fltScene = kind => (SCENES[kind] || scPending)();
 
 // نوار پیشرفت رنگی داخل صحنه: مسیر خالی، بخش پرشده و برچسب درصد (۳۲۰ واحد عرض صحنه)
 function fltStepBar(el, i, total) {
@@ -241,9 +319,9 @@ function fltMount(host, f) {
     if (typeof window.__fltSceneReady === 'function') { try { window.__fltSceneReady(host, f); } catch { /* بی‌اثر */ } }
     return svg;
   };
-  if (!__scenesDone && SCENE_FILES.length) {
-    // صحنه هنوز بارگذاری نشده: اول بارگذاری، بعد نشاندن (بدون قفل‌شدن صفحه)
-    loadSceneFiles().then(() => { if (document.body.contains(host)) put(); });
+  if (!SCENES[key] && SCENE_FILE[key]) {
+    // فقط فایل همین صحنه گرفته می‌شود (نه هر ۳۰ فایل)؛ بعد نشاندن، بدون قفل‌شدن صفحه
+    loadSceneFile(SCENE_FILE[key]).then(() => { if (document.body.contains(host)) put(); });
     return host.querySelector('.fltscene');
   }
   return put();

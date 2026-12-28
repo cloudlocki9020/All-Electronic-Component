@@ -180,6 +180,7 @@ async function targets() {
 
   // ---- یک درس تعمیراتی کامل ----
   await goto('#/faults/f-short');
+  await sleep(1800); // صحنه‌ی درس تنبل است: فقط فایل صحنه‌ی همین درس گرفته می‌شود
   const fl = await ev(`(() => {
     const app = document.getElementById('app');
     return {
