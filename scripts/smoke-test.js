@@ -37,6 +37,8 @@ const call = async (method, url, body, token) => {
   console.log('\nحساب کاربری');
   const u = 'smoke_' + Math.random().toString(36).slice(2, 8), pw = 'pass-' + Math.random().toString(36).slice(2, 8);
   t('ثبت‌نام با رمز کوتاه رد می‌شود', (await call('POST', '/api/register', { username: u, password: '123' })).status === 400);
+  t('ثبت‌نام با رمز رایج رد می‌شود', (await call('POST', '/api/register', { username: u, password: '12345678' })).status === 400);
+  t('ثبت‌نام با رمز فقط عددی رد می‌شود', (await call('POST', '/api/register', { username: u, password: '87451236' })).status === 400);
   t('ثبت‌نام با رمز غیررشته رد می‌شود (نه ۵۰۰)', (await call('POST', '/api/register', { username: 'okname', password: { a: 1 } })).status === 400);
   t('ثبت‌نام با نام نامعتبر رد می‌شود', (await call('POST', '/api/register', { username: 'a b', password: pw })).status === 400);
   const reg = await call('POST', '/api/register', { username: u, password: pw }); t('ثبت‌نام', reg.status === 200 && !!reg.data.token);

@@ -108,7 +108,7 @@ function loginPage() {
 
     <label>نام کاربری<input id="u" autocomplete="username"></label>
 
-    <label>رمز عبور<input id="p" type="password" autocomplete="current-password"></label>
+    <label>رمز عبور<input id="p" type="password" autocomplete="current-password" minlength="8" placeholder="حداقل ۸ نویسه"></label>
 
     <div class="err" id="err" role="alert"></div>
 

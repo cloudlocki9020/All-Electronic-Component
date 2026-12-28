@@ -30,7 +30,10 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use((_, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'"
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'",
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=()'
   });
   next();
 });
@@ -193,8 +196,11 @@ app.get('/api/parts/:en', (req, res) => {
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 // توکن ورود ۳۰ روز اعتبار دارد (توکن‌های قدیمی بدون تاریخ تا ورود بعدی معتبر می‌مانند)
 const TOKEN_TTL = (Number(process.env.TOKEN_DAYS) > 0 ? Number(process.env.TOKEN_DAYS) : 30) * 86400e3;   // با TOKEN_DAYS قابل تنظیم (روز → میلی‌ثانیه)
+// توکن خام هرگز در دیتابیس ذخیره نمی‌شود؛ فقط sha256 آن. توکن‌های قدیمیِ خام هم پذیرفته می‌شوند تا کاربران فعلی بیرون نیفتند
+const tokenHash = tk => crypto.createHash('sha256').update(String(tk)).digest('hex');
 const userByToken = async tk => {
-  const u = tk && await User.findOne({ token: tk });
+  if (!tk) return null;
+  const u = await User.findOne({ $or: [{ token: tokenHash(tk) }, { token: tk }] });
   return !u || (u.tokenAt && Date.now() - u.tokenAt > TOKEN_TTL) ? null : u;
 };
 const auth = async (req, res, next) => {
@@ -211,13 +217,29 @@ const touch = u => {
   u.markModified('activity');
 };
 const isAdmin = u => !!process.env.ADMIN_USER && u.username === process.env.ADMIN_USER;
-const session = async u => { u.token = crypto.randomBytes(24).toString('hex'); u.tokenAt = new Date(); await u.save(); return { token: u.token, username: u.username }; };
+const session = async u => {
+  const raw = crypto.randomBytes(24).toString('hex');
+  u.token = tokenHash(raw); u.tokenAt = new Date(); await u.save();
+  return { token: raw, username: u.username };
+};
 
+// رمزهای ضعیف رایج را رد می‌کند؛ حداقل ۸ نویسه و نه فقط عدد یا حرف تکراری
+const WEAK_PW = new Set(['12345678', 'password', 'qwerty123', '11111111', '00000000', 'abcd1234', 'admin123', '123456789', 'password1']);
+const pwProblem = pw => {
+  if (typeof pw !== 'string') return 'رمز عبور نامعتبر است.';
+  if (pw.length < 8) return 'رمز عبور حداقل ۸ نویسه باشد.';
+  if (pw.length > 200) return 'رمز عبور بیش از حد بلند است.';
+  if (WEAK_PW.has(pw.toLowerCase())) return 'این رمز عبور خیلی رایج است؛ رمز دیگری انتخاب کنید.';
+  if (/^(.)\1+$/.test(pw)) return 'رمز عبور نباید فقط یک نویسه‌ی تکراری باشد.';
+  if (/^\d+$/.test(pw)) return 'رمز عبور نباید فقط عدد باشد.';
+  return null;
+};
 app.post('/api/register', async (req, res) => {
   const { username = '', password = '' } = req.body;
   if (typeof username !== 'string' || typeof password !== 'string') return res.status(400).json({ error: 'ورودی نامعتبر' });
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: 'نام کاربری ۳ تا ۲۰ حرف انگلیسی، عدد یا _ باشد.' });
-  if (password.length < 6) return res.status(400).json({ error: 'رمز عبور حداقل ۶ نویسه باشد.' });
+  const pwErr = pwProblem(password);
+  if (pwErr) return res.status(400).json({ error: pwErr });
   try {
     const salt = crypto.randomBytes(16).toString('hex');
     res.json(await session(await User.create({ username, salt, hash: hashPw(password, salt) })));
@@ -231,7 +253,7 @@ app.post('/api/login', async (req, res) => {
   const ok = !!(u && a && b && a.length === b.length && crypto.timingSafeEqual(a, b));
   ok ? res.json(await session(u)) : res.status(401).json({ error: 'نام کاربری یا رمز عبور اشتباه است.' });
 });
-app.get('/api/me', auth, (req, res) => res.json({ username: req.user.username, stars: req.user.stars, isAdmin: isAdmin(req.user), exam: req.user.exam, wrongCount: (req.user.wrong || []).length, done: req.user.done, activity: req.user.activity }));
+app.get('/api/me', auth, (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ username: req.user.username, stars: req.user.stars, isAdmin: isAdmin(req.user), exam: req.user.exam, wrongCount: (req.user.wrong || []).length, done: req.user.done, activity: req.user.activity }); });
 // ثبت امتیاز درس‌های رفع عیب بورد: فقط درس‌های واقعی، ۱ تا ۳ ستاره
 app.post('/api/score', auth, async (req, res) => {
   const { slug, stars } = req.body, n = Number(stars);
