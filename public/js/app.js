@@ -138,6 +138,13 @@ async function render() {
   announcePage();
 }
 
+// پرش به محتوا: بدون onclick درون‌خطی (CSP اجازه‌ی آن را نمی‌دهد) — فوکوس روی main
+document.querySelectorAll('[data-skip]').forEach(a => a.addEventListener('click', e => {
+  e.preventDefault();
+  const m = document.getElementById('app');
+  if (m) { m.scrollIntoView(); m.focus(); }
+}));
+
 // اعلام کوتاه عنوان صفحه برای صفحه‌خوان‌ها + همگام‌کردن aria-current روی منوی کنار
 let liveEl = null;
 function announcePage() {
@@ -183,7 +190,13 @@ window.addEventListener('pageshow', e => { if (e.persisted) { app.dataset.booted
   const btn = document.getElementById('navmore');
   if (!btn) return;
   let sheet = null;
-  const close = () => { if (sheet) { sheet.classList.remove('on'); document.body.style.overflow = ''; } };
+  // aria-expanded وضعیت باز/بسته بودن شیت را برای صفحه‌خوان‌ها می‌گوید
+  btn.setAttribute('aria-expanded', 'false');
+  btn.setAttribute('aria-haspopup', 'dialog');
+  const close = () => {
+    if (sheet) { sheet.classList.remove('on'); document.body.style.overflow = ''; }
+    btn.setAttribute('aria-expanded', 'false');
+  };
   const open = () => {
     if (!sheet) {
       sheet = document.createElement('div');
@@ -198,8 +211,12 @@ window.addEventListener('pageshow', e => { if (e.persisted) { app.dataset.booted
     }
     sheet.classList.add('on');
     document.body.style.overflow = 'hidden';
+    btn.setAttribute('aria-expanded', 'true');
+    // فوکوس روی اولین لینک شیت تا با کیبورد/صفحه‌خوان داخلش بروی
+    const first = sheet.querySelector('.mlink');
+    if (first) first.focus();
   };
-  btn.onclick = open;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  btn.onclick = () => (sheet && sheet.classList.contains('on') ? close() : open());
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); btn.focus(); } });
   window.addEventListener('hashchange', close);
 })();

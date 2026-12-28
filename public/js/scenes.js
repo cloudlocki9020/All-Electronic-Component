@@ -2426,6 +2426,30 @@ const SCENE_OF_FAULT = {
 
 // انتخاب صحنه: اول از روی درس، بعد از روی meter، آخر short
 const sceneOf = f => (f && SCENE_OF_FAULT[f.id]) || (f && f.meter) || 'short';
+// بارگذاری تنبل صحنه‌ها: فایل‌های scenes*.js (جز scenes.js و scenes-art.js) فقط وقتی لازم شوند
+// بارگذاری می‌شوند (وقتی درس باز شود)، نه در بار اول صفحه. نقشه‌ی فایل‌ها از فهرست اسکریپت‌های
+// index.html خوانده می‌شود تا نام‌ها تکراری نشود.
+// فهرست فایل‌های صحنه (همین‌جا، چون تگ‌های index.html برای سبک‌ماندن بار اول حذف شده‌اند)
+// فهرست فایل‌های صحنه. چند فایل پایه (scenes3 برای scPin/scHint) همیشه باید پیش از ساخت
+// صحنه‌ها بارگذاری شوند؛ بقیه فقط وقتی درسشان باز شود.
+const SCENE_FILES = (() => {
+  const out = [];
+  // scenes3.js تعریف‌های پایه (scPin/scHint) را دارد و در index.html مستقیم آمده؛ بقیه تنبل‌اند
+  for (let i = 4; i <= 31; i++) out.push('js/scenes' + i + '.js');
+  return out;
+})();
+// تا بارگذاری فایل‌های پایه، هر صحنه‌ای که خواسته شود به short (که همیشه در دست است) می‌افتد
+// و پس از رسیدن پایه‌ها، صحنه‌ی واقعی نشانده می‌شود — پس هیچ‌وقت خطای «تعریف‌نشده» نمی‌دهد.
+let __scenesLoading = null;
+function loadSceneFiles() {
+  if (__scenesLoading) return __scenesLoading;
+  __scenesLoading = Promise.all(SCENE_FILES.map(src => new Promise(res => {
+    const s = document.createElement('script');
+    s.src = src; s.async = false; s.onload = () => res(); s.onerror = () => res();
+    document.head.appendChild(s);
+  })));
+  return __scenesLoading;
+}
 const fltScene = kind => (SCENES[kind] || SCENES.short)();
 
 // نوار پیشرفت رنگی داخل صحنه: مسیر خالی، بخش پرشده و برچسب درصد (۳۲۰ واحد عرض صحنه)
@@ -2474,10 +2498,21 @@ function fltSceneFor(f) {
 // قبلی (که تعریف‌ها را داشته) از سند بیرون رفته باشد، تعریف‌ها به صحنه‌ی تازه منتقل می‌شوند.
 function fltMount(host, f) {
   if (!host) return null;
-  host.innerHTML = fltSceneFor(f);
-  const svg = host.querySelector('.fltscene');
-  if (svg && !scDefsHas()) scDefsAttach(svg, ++__scSeq);
-  return svg;
+  const key = sceneOf(f);
+  const put = () => {
+    host.innerHTML = fltSceneFor(f);
+    const svg = host.querySelector('.fltscene');
+    if (svg && !scDefsHas()) scDefsAttach(svg, ++__scSeq);
+    // صحنه پس از رسیدن فایل‌های تنبل: به درس خبر بده تا گام جاری را روی صحنه اعمال کند
+    if (typeof window.__fltSceneReady === 'function') { try { window.__fltSceneReady(host, f); } catch { /* بی‌اثر */ } }
+    return svg;
+  };
+  if (!SCENES[key] && SCENE_FILES.length) {
+    // صحنه هنوز بارگذاری نشده: اول بارگذاری، بعد نشاندن (بدون قفل‌شدن صفحه)
+    loadSceneFiles().then(() => { if (document.body.contains(host)) put(); });
+    return host.querySelector('.fltscene');
+  }
+  return put();
 }
 
 // تصویر موضوعی کارت‌های فهرست: به‌جای مربع گرادیانی، یک نماد درشت و رنگی که موضوع

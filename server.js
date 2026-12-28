@@ -28,6 +28,35 @@ const app = express();
 });
 process.on('unhandledRejection', e => console.error('unhandledRejection:', e));
 app.disable('x-powered-by');
+// فشرده‌سازی gzip با zlib خودِ Node (بدون وابستگی تازه): CSS/JS/JSON/HTML سبک‌تر و سریع‌تر می‌رسند
+// (style.css از ۱۲۴KB به ~۲۸KB و /api/faults از ۸۳۲KB به ~۱۷۵KB می‌رسد)
+// مسیرها: res.send (جیسون/HTML) و express.static/sendFile (فایل ثابت). فایل‌های ثابت را
+// خودمان یک‌بار می‌خوانیم و فشرده می‌کنیم (حجم کش‌شده در حافظه) — استریم خام sendFile
+// با gzip در Node قفل می‌کند، پس به‌جای دست‌کاری جریان، بدنه‌ی کامل داده می‌شود.
+const zlib = require('zlib');
+const GZ_TYPES = /^(text\/|application\/(json|javascript|xml|manifest)|image\/svg)/i;
+const gzCache = new Map();   // filePath -> { buf, gz, mtime }
+app.use((req, res, next) => {
+  const ae = String(req.headers['accept-encoding'] || '');
+  if (!/\bgzip\b/.test(ae)) return next();
+  if (!res.getHeader('Vary')) res.setHeader('Vary', 'Accept-Encoding');
+  const rawSend = res.send.bind(res);
+  res.send = body => {
+    let buf = null;
+    const ct = String(res.getHeader('Content-Type') || '');
+    if (Buffer.isBuffer(body)) buf = body;
+    else if (typeof body === 'string') buf = Buffer.from(body);
+    else if (body && typeof body === 'object') { if (!ct) res.setHeader('Content-Type', 'application/json; charset=utf-8'); buf = Buffer.from(JSON.stringify(body)); }
+    if (buf && buf.length > 1024 && GZ_TYPES.test(String(res.getHeader('Content-Type') || ct || ''))) {
+      const g = zlib.gzipSync(buf, { level: 6 });
+      res.setHeader('Content-Encoding', 'gzip');
+      res.removeHeader('Content-Length');
+      return rawSend(g);
+    }
+    return rawSend(body);
+  };
+  next();
+});
 if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use((_, res, next) => {
   res.set({
@@ -100,6 +129,37 @@ app.post('/api/login', lim(10, 15 * 60e3));
 app.post('/api/register', lim(10, 15 * 60e3));
 app.get('/healthz', (_, res) => res.send('ok'));
 // فایل‌های ثابت: index.html از اینجا سرو نمی‌شود؛ مسیر «/» و صفحه‌ها با متادیتای سئوی خودشان پایین‌تر سرو می‌شوند
+// فایل‌های ثابت: index.html از اینجا سرو نمی‌شود؛ مسیر «/» و صفحه‌ها با متادیتای سئوی خودشان پایین‌تر سرو می‌شوند
+// فایل‌های متنی (css/js/json) یک‌بار خوانده و فشرده می‌شوند و از حافظه با gzip می‌روند
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (!/\.(css|js|json)$/i.test(req.path)) return next();
+  if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return next();
+  const fs = require('fs'), path = require('path');
+  const filePath = path.join(__dirname, 'public', decodeURIComponent(req.path));
+  if (!filePath.startsWith(path.join(__dirname, 'public'))) return next();
+  let st;
+  try { st = fs.statSync(filePath); } catch { return next(); }
+  if (!st.isFile()) return next();
+  const key = filePath, hit = gzCache.get(key);
+  let rec = hit && hit.mtime === st.mtimeMs ? hit : null;
+  if (!rec) {
+    try {
+      const buf = fs.readFileSync(filePath);
+      rec = { buf, gz: zlib.gzipSync(buf, { level: 6 }), mtime: st.mtimeMs };
+      if (gzCache.size > 120) gzCache.clear();
+      gzCache.set(key, rec);
+    } catch { return next(); }
+  }
+  res.set('Cache-Control', /\.json$/i.test(req.path) ? 'public, max-age=600' : 'public, max-age=600');
+  res.set('Content-Type', /\.css$/i.test(req.path) ? 'text/css; charset=utf-8' : /\.json$/i.test(req.path) ? 'application/json; charset=utf-8' : 'application/javascript; charset=utf-8');
+  res.set('Content-Encoding', 'gzip');
+  res.set('Vary', 'Accept-Encoding');
+  res.set('ETag', 'W/"' + rec.gz.length.toString(16) + '-' + Math.round(st.mtimeMs).toString(16) + '"');
+  if (req.method === 'HEAD') return res.end();
+  // مستقیم به res.end می‌نویسیم (نه res.send) چون send روی بدنه‌ی از قبل gzip‌شده دوباره فشرده‌سازی می‌کند
+  res.end(rec.gz);
+});
 app.use(express.static('public', {
   index: false,
   setHeaders: (res, filePath) => {
@@ -112,7 +172,16 @@ app.use(express.static('public', {
 
 // ---- قطعات الکترونیکی (بخش آموزش قطعات) ----
 const PARTS = require('fs').readdirSync(require('path').join(__dirname, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require('./content/parts/' + f));
-app.get('/api/parts', (_, res) => res.json(PARTS));
+// داده‌های ثابت (قطعه‌ها و درس‌ها) با ETag: مرورگر بار دوم بدنه را نمی‌گیرد و ۳۰۴ می‌گیرد
+const etagOf = obj => '"' + crypto.createHash('sha1').update(JSON.stringify(obj)).digest('hex').slice(0, 16) + '"';
+const sendCached = (req, res, obj) => {
+  const tag = etagOf(obj);
+  res.set('ETag', tag);
+  res.set('Cache-Control', 'public, max-age=300');
+  if (String(req.headers['if-none-match'] || '') === tag) return res.status(304).end();
+  res.json(obj);
+};
+app.get('/api/parts', (req, res) => sendCached(req, res, PARTS));
 // درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
 const FAULTS = (() => {
   const a = require('./content/parts/faults').FAULTS;
@@ -267,16 +336,16 @@ app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/
   if (shell) return res.type('html').send(shell);
   res.sendFile(require('path').join(__dirname, 'public/index.html'));
 });
-app.get('/api/faults/summary', (_, res) => {
+app.get('/api/faults/summary', (req, res) => {
   const by = {};
   FAULTS.forEach(f => { const k = trackOf(f); by[k] = (by[k] || 0) + 1; });
-  res.json({ total: FAULTS.length, tracks: by });
+  sendCached(req, res, { total: FAULTS.length, tracks: by });
 });
 app.get('/api/faults', (req, res) => {
   const t = String(req.query.track || '').trim();
-  if (!t || t === 'all') return res.json(FAULTS);
+  if (!t || t === 'all') return sendCached(req, res, FAULTS);
   if (!TRACK_META.tracks.includes(t)) return res.status(400).json({ error: 'مسیر نامعتبر' });
-  res.json(FAULTS.filter(f => trackOf(f) === t));
+  sendCached(req, res, FAULTS.filter(f => trackOf(f) === t));
 });
 app.get('/api/faults/:id', (req, res) => {
   const f = FAULTS.find(x => x.id === req.params.id);

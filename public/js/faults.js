@@ -354,6 +354,8 @@ function fltTeach(f) {
   };
   box.querySelector('#flnext').onclick = () => { if (i < f.steps.length - 1) { i++; draw(); } else { i = 0; draw(); } };
   box.querySelector('#flprev').onclick = () => { if (i > 0) { i--; draw(); } };
+  // صحنه‌ها تنبل بارگذاری می‌شوند: وقتی صحنه‌ی این درس رسید، همان گام جاری را روی آن اعمال کن
+  window.__fltSceneReady = (host2) => { if (host2 && host2.id === 'flscene') draw(); };
   draw();
 }
 
