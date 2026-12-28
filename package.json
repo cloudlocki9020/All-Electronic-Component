@@ -7,7 +7,8 @@
     "test": "node --test scripts/data.test.js",
     "smoke": "node scripts/smoke-test.js",
     "live": "node scripts/live-test.js",
-    "bump": "node scripts/bump-sw.js"
+    "bump": "node scripts/bump-sw.js",
+    "test:viewport": "node scripts/perf-test.js"
   },
   "dependencies": {
     "express": "^4.19.2",
