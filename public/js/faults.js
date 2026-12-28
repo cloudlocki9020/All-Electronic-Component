@@ -48,9 +48,9 @@ async function faultsPage() {
   const grid = document.getElementById('flgrid'), cnt = document.getElementById('flcount');
   const draw = () => {
     const out = filterFaults(list, F, dn, catOfFault).filter(f => F.lv === 'all' || (f.level || 'i') === F.lv);
-    app.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === F.st));
-    app.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === F.cat));
-    app.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('on', b.dataset.lv === F.lv));
+    app.querySelectorAll('[data-st]').forEach(b => { const on = b.dataset.st === F.st; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    app.querySelectorAll('[data-cat]').forEach(b => { const on = b.dataset.cat === F.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    app.querySelectorAll('[data-lv]').forEach(b => { const on = b.dataset.lv === F.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     cnt.textContent = out.length === list.length ? '' : `${out.length} درس پیدا شد`;
     grid.innerHTML = out.length ? out.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
       <span class="flart">${fltSceneThumb(f)}</span>
@@ -248,10 +248,10 @@ async function repairPage(focus) {
       return (g.t + ' ' + (g.note || '') + ' ' + items.map(f => f.fa + ' ' + f.en + ' ' + f.tool).join(' ')).toLowerCase().includes(q);
     };
     const gs = REPAIR_GROUPS.filter(show);
-    app.querySelectorAll('[data-rg]').forEach(b => b.classList.toggle('on', b.dataset.rg === RF.g));
-    app.querySelectorAll('[data-rglv]').forEach(b => b.classList.toggle('on', b.dataset.rglv === RF.lv));
-    app.querySelectorAll('[data-rstair]').forEach(b => b.classList.toggle('on', b.dataset.rstair === RF.stair));
-    app.querySelectorAll('[data-rgskill]').forEach(b => b.classList.toggle('on', b.dataset.rgskill === RF.skill));
+    app.querySelectorAll('[data-rg]').forEach(b => { const on = b.dataset.rg === RF.g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    app.querySelectorAll('[data-rglv]').forEach(b => { const on = b.dataset.rglv === RF.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    app.querySelectorAll('[data-rstair]').forEach(b => { const on = b.dataset.rstair === RF.stair; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    app.querySelectorAll('[data-rgskill]').forEach(b => { const on = b.dataset.rgskill === RF.skill; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     const sd = document.getElementById('rgstairdesc'), kd = document.getElementById('rgskilldesc');
     const st0 = REPAIR_STAIRS.find(x => x.id === RF.stair), sk0 = REPAIR_SKILLS.find(x => x.id === RF.skill);
     if (sd) sd.textContent = st0 ? (st0.t + ' — ' + st0.desc) : 'یک پله را انتخاب کن؛ گروه‌های آن پله نشان داده می‌شوند.';

@@ -134,6 +134,27 @@ async function render() {
   window.scrollTo(0, 0);
   // سئو: عنوان، توضیح متا، canonical و JSON-LD این مسیر (بعد از render تا داده‌ی درس/قطعه بارگذاری شده باشد)
   if (window.SEO && typeof window.SEO.meta === 'function') { try { window.SEO.meta(r); } catch (e) { /* بی‌اثر */ } }
+  // دسترس‌پذیری: صفحه‌ی تازه برای صفحه‌خوان اعلام می‌شود (نه با aria-live روی کل main که هر تغییر کوچک را می‌خواند)
+  announcePage();
+}
+
+// اعلام کوتاه عنوان صفحه برای صفحه‌خوان‌ها + همگام‌کردن aria-current روی منوی کنار
+let liveEl = null;
+function announcePage() {
+  const t = (document.querySelector('#app h1') || {}).textContent || '';
+  if (!liveEl) {
+    liveEl = document.createElement('div');
+    liveEl.id = 'sr-live'; liveEl.className = 'sr-only';
+    liveEl.setAttribute('role', 'status'); liveEl.setAttribute('aria-live', 'polite'); liveEl.setAttribute('aria-atomic', 'true');
+    document.body.appendChild(liveEl);
+  }
+  liveEl.textContent = '';
+  setTimeout(() => { if (liveEl) liveEl.textContent = t ? 'صفحه: ' + t : ''; }, 60);
+  // منوی کنار: فقط لینک صفحه‌ی جاری aria-current می‌گیرد
+  document.querySelectorAll('.side nav a').forEach(a => {
+    if (a.classList.contains('cur')) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
 }
 
 // مسیر ناشناخته: صفحه‌ی ۴۰۴ با کد واقعی (برای خزنده‌ها و ابزارها) و noindex
@@ -141,6 +162,7 @@ function notFound() {
   document.title = 'صفحه پیدا نشد · آکادمی الکترونیک';
   const m = document.querySelector('meta[name="robots"]'); if (m) m.setAttribute('content', 'noindex,follow');
   app.innerHTML = '<h1>۴۰۴</h1><div class="empty">این صفحه پیدا نشد. <a href="#/">بازگشت به خانه</a></div>';
+  document.querySelectorAll('.side nav a').forEach(a => a.classList.remove('cur'));
 }
 
 window.addEventListener('hashchange', render);

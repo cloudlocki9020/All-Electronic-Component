@@ -20,9 +20,8 @@
 <meta name="twitter:title" content="آکادمی الکترونیک — آموزش قطعات و رفع عیب بورد الکترونیک">
 <meta name="twitter:description" content="آموزش تعاملی قطعه‌های الکترونیکی و رفع عیب بوردهای الکترونیک: درس‌های گام‌به‌گام با صحنه‌ی متحرک، کاتالوگ قطعه‌ها با پایه‌ها و دیتاشیت، آزمون و گواهی.">
 <meta name="twitter:image" content="/icon-512.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap">
+<link rel="preload" href="fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/vazirmatn-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4361ee">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -57,7 +56,7 @@
       <div class="foot-btns"><button id="help" class="themebtn" data-icon="help" aria-label="راهنمای سایت"></button><button id="theme" class="themebtn" data-icon="moon" aria-label="تغییر تم روشن و تاریک"></button><button id="textsize" class="themebtn" data-icon="text" aria-label="اندازه‌ی متن" title="اندازه‌ی متن"></button></div>
     </div>
   </aside>
-  <main id="app" tabindex="-1" aria-live="polite"></main>
+  <main id="app" tabindex="-1" role="main" aria-label="محتوای اصلی"></main>
 </div>
 <script src="js/icons.js"></script>
 <script src="js/esc.js"></script>

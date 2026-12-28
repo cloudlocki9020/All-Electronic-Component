@@ -27,7 +27,7 @@ function openPalette() {
   const el = document.createElement('div');
   el.className = 'pal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'جستجوی سریع');
   el.innerHTML = `<div class="pal-box"><input id="pal-q" type="text" placeholder="جستجو در قطعه‌ها، درس‌های رفع عیب و صفحه‌ها…" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="pal-list">
-    <ul id="pal-list" role="listbox"></ul><div class="pal-hint"><span id="pal-count"></span> <kbd>↑</kbd><kbd>↓</kbd> انتخاب · <kbd>Enter</kbd> رفتن · <kbd>Esc</kbd> بستن</div></div>`;
+    <ul id="pal-list" role="listbox" aria-label="نتایج جستجو"></ul><div class="pal-hint"><span id="pal-count"></span> <kbd>↑</kbd><kbd>↓</kbd> انتخاب · <kbd>Enter</kbd> رفتن · <kbd>Esc</kbd> بستن</div></div>`;
   document.body.appendChild(el);
   const q = el.querySelector('#pal-q'), list = el.querySelector('#pal-list');
   const close = () => { el.remove(); document.removeEventListener('keydown', onKey, true); if (prev && prev.focus) prev.focus(); };

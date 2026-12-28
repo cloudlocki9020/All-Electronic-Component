@@ -32,7 +32,7 @@ if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use((_, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'",
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=()'
@@ -103,7 +103,10 @@ app.get('/healthz', (_, res) => res.send('ok'));
 app.use(express.static('public', {
   index: false,
   setHeaders: (res, filePath) => {
-    if (filePath.endsWith('index.html')) res.set('Cache-Control', 'no-cache');
+    if (filePath.endsWith('index.html')) { res.set('Cache-Control', 'no-cache'); return; }
+    // فونت‌ها و آیکن‌ها سال‌ها ثابت‌اند: کش طولانی تا برگشت بازدیدکننده‌ی بعدی بدون دانلود دوباره باشد
+    if (/\.(woff2|png|ico|svg)$/i.test(filePath)) { res.set('Cache-Control', 'public, max-age=31536000, immutable'); return; }
+    if (/\.(css|js|json)$/i.test(filePath)) res.set('Cache-Control', 'public, max-age=600');
   }
 }));
 
