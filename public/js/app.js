@@ -102,6 +102,21 @@ async function homePage(track) {
   setTitle('آکادمی الکترونیک');
 }
 
+// بارگذاری تنبل اسکریپت صفحه‌ها: bench.js، about.js، project.js و admin.js فقط وقتی آن صفحه باز شود
+// دانلود می‌شوند (پیش‌تر هر چهار تا در بار اول صفحه، حتی برای بازدیدکننده‌ی خانه، گرفته می‌شدند)
+const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js' };
+const __pageLoaded = {};
+function loadPageScript(name) {
+  const src = PAGE_SCRIPTS[name];
+  if (!src || __pageLoaded[name]) return Promise.resolve();
+  __pageLoaded[name] = new Promise(res => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = () => res(); s.onerror = () => res();
+    document.head.appendChild(s);
+  });
+  return __pageLoaded[name];
+}
+
 // ---------- ناوبری ----------
 async function render() {
   const r = route();
@@ -120,12 +135,12 @@ async function render() {
     else if (r.name === 'exam') await examPage();
     else if (r.name === 'profile') await profilePage();
     else if (r.name === 'cert') await certPage();
-    else if (r.name === 'bench') await benchPage(r.arg);
+    else if (r.name === 'bench') { await loadPageScript('bench'); await benchPage(r.arg); }
     else if (r.name === 'board') await board();
-    else if (r.name === 'about') await aboutPage();
-    else if (r.name === 'project') await projectPage();
+    else if (r.name === 'about') { await loadPageScript('about'); await aboutPage(); }
+    else if (r.name === 'project') { await loadPageScript('project'); await projectPage(); }
     else if (r.name === 'login') await loginPage();
-    else if (r.name === 'admin') await adminPage();
+    else if (r.name === 'admin') { await loadPageScript('admin'); await adminPage(); }
     else notFound();
   } catch (e) {
     console.error(e);
