@@ -1,0 +1,89 @@
+// تست‌های سئو — node --test scripts/seo.test.js
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+const { createSeo } = require(path.join(root, 'lib/seo.js'));
+
+const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
+const parts = fs.readdirSync(path.join(root, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require(path.join(root, 'content/parts', f)));
+const catsSrc = fs.readFileSync(path.join(root, 'public/js/cats.js'), 'utf8');
+const { TRACKS, trackOfFault } = new Function(catsSrc + ';return { TRACKS, trackOfFault };')();
+const LEVEL_INFO = require(path.join(root, 'content/levels.js')).LEVEL_INFO;
+
+// همان داده‌ای که server.js به createSeo می‌دهد
+const TRACK_META = (() => {
+  const w = {};
+  const m = /const TRACK_OF_METER = \{([\s\S]*?)\n\};/.exec(catsSrc);
+  if (m) [...m[1].matchAll(/([a-z]+)\s*:\s*'([a-z]+)'/g)].forEach(x => { w[x[1]] = x[2]; });
+  const b = /const BOARD_IDS = \[([\s\S]*?)\];/.exec(catsSrc);
+  const board = b ? [...b[1].matchAll(/'([a-z0-9-]+)'/g)].map(x => x[1]) : [];
+  const r = /const REPAIR_IDS = \[([\s\S]*?)\];/.exec(catsSrc);
+  const repair = r ? [...r[1].matchAll(/'([a-z0-9-]+)'/g)].map(x => x[1]) : [];
+  return { w, board, repair };
+})();
+const SEO = createSeo({ faults, parts, partCats: [], levels: LEVEL_INFO, tracks: { ...TRACK_META, meta: TRACKS }, baseUrl: 'https://example.com' });
+
+test('sitemap: همه‌ی درس‌ها و قطعه‌ها یک بار می‌آیند و صفحه‌های خصوصی نمی‌آیند', () => {
+  const xml = SEO.sitemap();
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  assert.strictEqual(new Set(locs).size, locs.length, 'نشانی تکراری در sitemap');
+  assert.ok(locs.some(l => l.endsWith('/faults/f-short')));
+  assert.ok(locs.some(l => l.includes('/parts/')));
+  assert.ok(!locs.some(l => /\/(profile|login|cert|admin)$/.test(l)));
+  assert.ok(xml.startsWith('<?xml'));
+});
+
+test('robots: مسیرهای خصوصی بسته و sitemap معرفی شده', () => {
+  const r = SEO.robots();
+  assert.match(r, /Disallow: \/api\//);
+  assert.match(r, /Disallow: \/admin/);
+  assert.match(r, /Sitemap: https:\/\/example\.com\/sitemap\.xml/);
+});
+
+test('متادیتای درس: عنوان، توضیح، canonical و HowTo', () => {
+  const f = faults.find(x => x.id === 'f-short');
+  const m = SEO.metaFor('/faults/f-short');
+  assert.strictEqual(m.title, f.fa);
+  assert.strictEqual(m.canonical, '/faults/f-short');
+  assert.ok(m.desc.length > 10 && m.desc.length <= 160);
+  assert.strictEqual(m.jsonld['@type'], 'HowTo');
+  assert.ok(m.jsonld.step.length >= 3);
+  assert.match(SEO.headTags('/faults/f-short', m), /<title>.*آکادمی الکترونیک<\/title>/);
+});
+
+test('متادیتای قطعه: canonical با انکد و FAQPage', () => {
+  const p = parts.find(x => (x.faq || []).length);
+  const m = SEO.metaFor('/parts/' + encodeURIComponent(p.en));
+  assert.strictEqual(m.title, p.fa);
+  assert.ok(m.canonical.includes(encodeURIComponent(p.en)));
+  assert.ok(m.jsonld.some(x => x['@type'] === 'FAQPage'));
+});
+
+test('صفحه‌های خصوصی noindex می‌گیرند', () => {
+  ['/profile', '/login', '/cert', '/admin'].forEach(p => assert.strictEqual(SEO.metaFor(p).noindex, true, p));
+  assert.notStrictEqual(SEO.metaFor('/').noindex, true);
+});
+
+test('پیش‌رندر درس: محتوای واقعی و بدون متاتگ تکراری', () => {
+  const html = SEO.renderPage('/faults/f-short');
+  assert.ok(html.includes('<h1>'));
+  assert.ok(html.includes('class="ssr"'));
+  assert.ok(html.includes('<ol>'));
+  assert.strictEqual((html.match(/rel="canonical"/g) || []).length, 1);
+  assert.strictEqual((html.match(/<title>/g) || []).length, 1);
+  assert.ok(html.includes('href="https://example.com/style.css"'), 'مسیر دارایی‌ها مطلق شده');
+  assert.ok(!html.includes('href="style.css"'));
+});
+
+test('پوسته‌ی کاربر عادی: متاتگ مسیر درست، بدون محتوای پیش‌رندر', () => {
+  const html = SEO.renderShell('/faults/f-short');
+  assert.ok(html.includes('rel="canonical" href="https://example.com/faults/f-short"'));
+  assert.ok(!html.includes('class="ssr"'));
+});
+
+test('مسیرهای ناشناخته null برمی‌گردانند', () => {
+  assert.strictEqual(SEO.metaFor('/nope'), null);
+  assert.strictEqual(SEO.metaFor('/faults/__nope__'), null);
+  assert.strictEqual(SEO.renderPage('/nope'), null);
+});

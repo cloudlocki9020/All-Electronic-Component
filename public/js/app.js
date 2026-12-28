@@ -2,11 +2,23 @@
 const PALETTE = ['#4361ee', '#0fa89a', '#f4a259', '#9b5de5', '#e63946', '#2a9d8f', '#e9c46a', '#118ab2'];
 const app = document.getElementById('app');
 
-// مسیر جاری از روی هش: #/faults/f-short ← { name: 'faults', arg: 'f-short' }
+// مسیر جاری: اول از روی مسیر واقعی نشانی (/faults/f-short)، بعد از روی هش (#/faults/f-short)
+// هر دو یکی هستند؛ مسیر واقعی برای خزنده‌ها و اشتراک‌گذاری لینک لازم است.
 function route() {
-  const h = (location.hash || '#/').replace(/^#\/?/, '');
-  const [name, ...rest] = h.split('/');
-  return { name: name || 'home', arg: rest.map(decodeURIComponent).join('/') };
+  let h, parts;
+  if (location.hash && location.hash.length > 1) {
+    h = location.hash.replace(/^#\/?/, '');
+    parts = h.split('/');
+  } else {
+    // نشانی واقعی: خود مسیر را رمزگشایی می‌کنیم (نام قطعه‌هایی مثل «SMD Inductor 0603/0805» در آن انکدشده‌اند)
+    const p = (location.pathname || '/').replace(/^\/+/, '').replace(/^index\.html$/, '');
+    parts = p.split('/');
+    try { parts = parts.map(x => decodeURIComponent(x)); } catch { /* همان */ }
+    h = parts.join('/');
+  }
+  if (h === 'home') h = '';
+  const [name, ...rest] = parts;
+  return { name: name || 'home', arg: rest.join('/') };
 }
 
 // درس‌های تمام‌شده‌ی خطایابی (آزمون کوچک هر درس را درست زده باشد)
@@ -114,15 +126,26 @@ async function render() {
     else if (r.name === 'project') await projectPage();
     else if (r.name === 'login') await loginPage();
     else if (r.name === 'admin') await adminPage();
-    else app.innerHTML = '<h1>۴۰۴</h1><div class="empty">این صفحه پیدا نشد. <a href="#/">بازگشت به خانه</a></div>';
+    else notFound();
   } catch (e) {
     console.error(e);
     app.innerHTML = '<h1>خطا</h1><div class="empty">این صفحه بارگذاری نشد. <a href="#/">بازگشت به خانه</a></div>';
   }
   window.scrollTo(0, 0);
+  // سئو: عنوان، توضیح متا، canonical و JSON-LD این مسیر (بعد از render تا داده‌ی درس/قطعه بارگذاری شده باشد)
+  if (window.SEO && typeof window.SEO.meta === 'function') { try { window.SEO.meta(r); } catch (e) { /* بی‌اثر */ } }
+}
+
+// مسیر ناشناخته: صفحه‌ی ۴۰۴ با کد واقعی (برای خزنده‌ها و ابزارها) و noindex
+function notFound() {
+  document.title = 'صفحه پیدا نشد · آکادمی الکترونیک';
+  const m = document.querySelector('meta[name="robots"]'); if (m) m.setAttribute('content', 'noindex,follow');
+  app.innerHTML = '<h1>۴۰۴</h1><div class="empty">این صفحه پیدا نشد. <a href="#/">بازگشت به خانه</a></div>';
 }
 
 window.addEventListener('hashchange', render);
+// بازگشت/جلو با نشانی واقعی (History API): اگر برنامه با pushState رفته باشد، روتر هش را هماهنگ می‌کند
+window.addEventListener('popstate', () => { if (!location.hash) render(); });
 // صفحه‌ی خانه بدون هش هم باز می‌شود؛ اگر مرورگر از کش (back/forward) برگردد و رویدادی نیاید، همین‌جا یک بار می‌سازیم
 const boot = () => {
   if (app.dataset.booted) return;

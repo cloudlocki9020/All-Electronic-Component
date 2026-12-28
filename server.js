@@ -17,6 +17,7 @@ const EXAM_TRACKS = (() => {
 // مسیرهای قطعه‌ها هم بخشی از آزمون‌اند (مسیر «قطعه‌شناسی» در TRACKS نیست ولی قطعه‌ها مسیر خودشان را دارند)
 const EXAM_ALL = [...new Set([...EXAM_TRACKS, 'part'])];
 const digestLib = require('./lib/digest');
+const seoLib = require('./lib/seo');
 const mail = require('./lib/mail');
 const crypto = require('crypto');
 const app = express();
@@ -98,7 +99,13 @@ const lim = (max, ms) => async (req, res, next) => {
 app.post('/api/login', lim(10, 15 * 60e3));
 app.post('/api/register', lim(10, 15 * 60e3));
 app.get('/healthz', (_, res) => res.send('ok'));
-app.use(express.static('public'));
+// فایل‌های ثابت: index.html از اینجا سرو نمی‌شود؛ مسیر «/» و صفحه‌ها با متادیتای سئوی خودشان پایین‌تر سرو می‌شوند
+app.use(express.static('public', {
+  index: false,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('index.html')) res.set('Cache-Control', 'no-cache');
+  }
+}));
 
 // ---- قطعات الکترونیکی (بخش آموزش قطعات) ----
 const PARTS = require('fs').readdirSync(require('path').join(__dirname, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require('./content/parts/' + f));
@@ -210,6 +217,53 @@ const TRACK_META = (() => {
   } catch { return { w: {}, board: [], repair: [], tracks: [] }; }
 })();
 const trackOf = f => (TRACK_META.repair.includes(f.id) ? 'repair' : TRACK_META.board.includes(f.id) ? 'board' : (TRACK_META.w[f.meter] || 'core'));
+
+// ---- سئو: متادیتا، sitemap، robots و پیش‌رندر برای خزنده‌ها ----
+// نام و توضیح مسیرها از همان TRACKS در cats.js خوانده می‌شود تا با صفحه‌ی کاربر یکی باشد
+const TRACK_INFO = (() => {
+  try {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'public/js/cats.js'), 'utf8');
+    const m = /const TRACKS = \[([\s\S]*?)\n\];/.exec(src);
+    const list = [...m[1].matchAll(/\{\s*id:\s*'([a-z0-9-]+)',\s*t:\s*'([^']*)',\s*icon:\s*'([^']*)',\s*desc:\s*'([^']*)'/g)]
+      .map(x => ({ id: x[1], t: x[2], icon: x[3], desc: x[4] }));
+    return list.length ? list : TRACK_META.tracks.map(id => ({ id, t: id, icon: '', desc: '' }));
+  } catch { return TRACK_META.tracks.map(id => ({ id, t: id, icon: '', desc: '' })); }
+})();
+const PART_CATS = [
+  { id: 'r', t: 'مقاومت' }, { id: 'k', t: 'خازن' }, { id: 'l', t: 'سلف / فریت' }, { id: 'd', t: 'دیود / LED' },
+  { id: 't', t: 'ترانزیستور / ماسفت' }, { id: 'u', t: 'آی‌سی / میکرو' }, { id: 'm', t: 'ماژول / کانکتور' },
+  { id: 'q', t: 'کریستال' }, { id: 'b', t: 'ترانس / مگجک' }, { id: 'f', t: 'فیوز' }, { id: 'y', t: 'رله / کویل' }
+];
+const LEVEL_INFO = (() => { try { return require('./content/levels').LEVEL_INFO || {}; } catch { return {}; } })();
+const SEO = seoLib.createSeo({
+  faults: FAULTS, parts: PARTS, partCats: PART_CATS, levels: LEVEL_INFO,
+  tracks: { w: TRACK_META.w, board: TRACK_META.board, repair: TRACK_META.repair, meta: TRACK_INFO }
+});
+// فقط خزنده‌های موتور جستجو محتوای پیش‌رندر را می‌گیرند؛ کاربر مرورگر همان اپ را می‌بیند
+const CRAWLER_RE = /(googlebot|bingbot|yandexbot|duckduckbot|baiduspider|applebot|slurp|yeti|sogou|exabot|seznambot|petalbot|gptbot|oai-searchbot|claudebot|perplexitybot|twitterbot|facebookexternalhit|linkedinbot|slackbot|telegrambot|discordbot|whatsapp|embedly|pinterestbot|redditbot|skypeuripreview|vkshare|w3c_validator|lighthouse|pagespeed)/i;
+const isCrawler = req => CRAWLER_RE.test(String(req.get('user-agent') || '')) || (req.query && req.query._escaped_fragment_ !== undefined);
+// صفحه‌ی یک قطعه: نام قطعه می‌تواند «/» داشته باشد (مثل «AC/DC»)، پس مسیر را از روی خود نشانی رمزگشایی می‌کنیم
+// (چهارمسیر /parts/:en با «/» تکه‌تکه می‌شود و قطعه را پیدا نمی‌کند)
+const partPathOf = req => { const m = /^\/parts\/(.+)$/.exec(req.path); if (!m) return null; try { return '/parts/' + encodeURIComponent(decodeURIComponent(m[1])); } catch { return '/parts/' + encodeURIComponent(m[1]); } };
+app.get('/robots.txt', (_, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots()); });
+app.get('/sitemap.xml', (_, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap()); });
+app.get(['/favicon.ico', '/apple-touch-icon.png'], (_, res) => res.sendFile(require('path').join(__dirname, 'public/icon-192.png')));
+// هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
+app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
+  if (req.path.startsWith('/api/')) return next();
+  const p = partPathOf(req) || SEO.normalize(req.path);
+  const m = SEO.metaFor(p);
+  if (!m) return next();   // مسیر ناشناخته: ادامه به فایل‌های ثابت/۴۰۴
+  if (isCrawler(req)) {
+    const html = SEO.renderPage(p);
+    if (html) { res.set('Cache-Control', 'public, max-age=300'); res.type('html').send(html); return; }
+  }
+  // کاربر عادی: همان index.html (با متاتگ‌های درست همین مسیر تا قبل از اجرای اسکریپت هم درست باشد)
+  res.set('Cache-Control', 'no-cache');
+  const shell = SEO.renderShell(p);
+  if (shell) return res.type('html').send(shell);
+  res.sendFile(require('path').join(__dirname, 'public/index.html'));
+});
 app.get('/api/faults/summary', (_, res) => {
   const by = {};
   FAULTS.forEach(f => { const k = trackOf(f); by[k] = (by[k] || 0) + 1; });
@@ -503,7 +557,17 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   res.json({ mode: req.body.review ? 'review' : 'exam', track: EXAM_ALL.includes(req.body.track) ? req.body.track : 'core', pct, correct, total: qs.length, pass: pct >= 70, topics: Object.values(topics), review, saved: !!u });
 });
 
-// خطاهای پیش‌بینی‌نشده: پاسخ JSON تمیز، بدون افشای stack
+// مسیرهای ناشناخته‌ی صفحه (نه API و نه فایل): ۴۰۴ واقعی با صفحه‌ی خود اپ و noindex
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(req.path)) return next();
+  res.status(404).set('Cache-Control', 'no-cache');
+  const m404 = { title: 'صفحه پیدا نشد', desc: 'این صفحه در آکادمی الکترونیک وجود ندارد.', canonical: '/', noindex: true };
+  let html = SEO.renderShellMeta ? SEO.renderShellMeta(m404) : null;
+  if (!html) html = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>۴۰۴ · آکادمی الکترونیک</title><meta name="robots" content="noindex,follow"></head><body><main id="app"><h1>۴۰۴</h1><p>این صفحه پیدا نشد. <a href="/">بازگشت به خانه</a></p></main></body></html>';
+  res.type('html').send(html);
+});
+
+// خطاهای پیش‌بینی‌شده و پیش‌بینی‌نشده: پاسخ JSON تمیز، بدون افشای stack
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const bad = err.type === 'entity.parse.failed' || err.type === 'entity.too.large';

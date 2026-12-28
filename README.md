@@ -9,6 +9,28 @@
 
 ---
 
+## 🔎 سئو (SEO)
+
+سایت برای دیده‌شدن در موتورهای جستجو آماده است؛ همه‌چیز سمت سرور و بدون وابستگی تازه است:
+
+| چه چیزی | کجا | توضیح |
+|---|---|---|
+| `robots.txt` | `GET /robots.txt` | مسیرهای خصوصی (`/api/`، `/admin`، `/profile`، `/login`، `/cert`) بسته‌اند و `Sitemap` معرفی شده |
+| `sitemap.xml` | `GET /sitemap.xml` | همه‌ی صفحه‌های عمومی: خانه، مسیرها، درس‌ها، قطعه‌ها، آزمون و … (صفحه‌های خصوصی حذف می‌شوند) |
+| متادیتای هر صفحه | `lib/seo.js` + `public/js/seo.js` | `<title>`، `description`، `canonical`، `robots`، Open Graph و Twitter Card برای هر درس، قطعه و مسیر |
+| داده‌ی ساخت‌یافته (JSON-LD) | `lib/seo.js` + `public/js/seo.js` | `HowTo` برای درس‌های رفع عیب (گام‌ها و ابزار)، `TechArticle` + `FAQPage` برای قطعه‌ها، `BreadcrumbList` و `WebSite` |
+| نشانی واقعی هر صفحه | `public/js/app.js` + `public/js/seo.js` | هر درس و قطعه نشانی قابل اشتراک دارد: `/faults/f-short`، `/parts/SMD%20Resistor%200603`، `/track/repair` (هش قدیمی `#/...` هم کار می‌کند) |
+| پیش‌رندر برای خزنده‌ها | `GET /faults/f-short` با User-Agent خزنده | HTML کامل با محتوای واقعی صفحه (عنوان، گام‌ها، پرسش‌ها، لینک‌های داخلی) برگردانده می‌شود؛ کاربر عادی همان اپ را می‌بیند |
+| صفحه‌های خصوصی | `/profile`، `/login`، `/cert`، `/admin` | `noindex,follow` می‌گیرند |
+
+### راه‌اندازی سئو
+
+- **نشانی عمومی سایت:** متغیر محیطی `SITE_URL` را بگذارید (مثلاً `SITE_URL=https://electronics.example.com`) تا `sitemap.xml`، `canonical` و `og:url` با دامنه‌ی واقعی ساخته شوند. بدون آن، مسیرها نسبی‌اند و در `sitemap.xml` فقط مسیر می‌آید.
+- **بعد از دیپلوی:** یک بار `https://<دامنه>/sitemap.xml` را در Google Search Console ثبت کنید و `robots.txt` را بررسی کنید.
+- **تست:** `npm test` (شامل `scripts/seo.test.js`) و `npm run check` باید بدون خطا باشند.
+
+---
+
 ## 📊 آمار (به‌روز و بی‌تعارف)
 
 | چه چیزی | چقدر |
