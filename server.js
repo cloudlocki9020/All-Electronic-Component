@@ -567,6 +567,14 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   res.json({ mode: req.body.review ? 'review' : 'exam', track: EXAM_ALL.includes(req.body.track) ? req.body.track : 'core', pct, correct, total: qs.length, pass: pct >= 70, topics: Object.values(topics), review, saved: !!u });
 });
 
+// متد نادرست روی مسیر API: ۴۰۵ با فهرست متدهای مجاز (به‌جای ۴۰۴ گمراه‌کننده)
+// app.use('/api') فقط پیشوند را می‌بیند و Express برای مسیر نام‌شناخته ۴۰۴ می‌دهد؛ پس app.all روی هر مسیر ثبت‌شده کار می‌کند.
+app.all('/api/*', (req, res) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'POST') return res.status(404).json({ error: 'مسیر API پیدا نشد' });
+  res.set('Allow', 'GET, POST');
+  res.status(405).json({ error: 'متد پشتیبانی نمی‌شود' });
+});
+
 // مسیرهای ناشناخته‌ی صفحه (نه API و نه فایل): ۴۰۴ واقعی با صفحه‌ی خود اپ و noindex
 app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(req.path)) return next();
