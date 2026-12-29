@@ -80,7 +80,32 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   'confan', 'conpwr', 'conusb', 'conwifi', 'conbt', 'connand', 'conlens', 'conjoy',
   'conthrm', 'conbatt', 'conchg', 'confw', 'consldr',
   // صحنه‌های بخش «تلویزیون و بردهای آن — تکمیلی» (public/js/scenes31.js)
-  'tvsig', 'tvpnl', 'tvtcon', 'tvsnd', 'tvvman', 'tvhdmi', 'tvusb', 'tvir', 'tvstby', 'tvlamp'];
+  'tvsig', 'tvpnl', 'tvtcon', 'tvsnd', 'tvvman', 'tvhdmi', 'tvusb', 'tvir', 'tvstby', 'tvlamp',
+  // صحنه‌های بخش «پاوربانک، مودم/روتر، تبلت و کارت گرافیک» (public/js/scenes32.js)
+  'pbpsu', 'pbchg', 'pbboost', 'pbusb', 'pbled', 'pbbat', 'rtmainpsu', 'rtwifi', 'rtwan', 'rtlan', 'rtfw', 'rtusbport', 'tabpwr', 'tabchg', 'tabtouch', 'tablcd', 'tabwifi', 'gpunp', 'gpuart', 'gpufan', 'gpuhdmi', 'gpuvrm', 'gpusld', 'gpubios', 'gpupwr',
+  // صحنه‌های بخش «آشپزخانه و لوازم خانگی» (public/js/scenes33.js)
+  'kitmwnp', 'kitmwheat', 'kitmwdoor', 'kitmwturn', 'kitmwkey', 'kitmwhv', 'kitdwnp', 'kitdwpump', 'kitdwfill', 'kitdwheat', 'kitdwdrain', 'kitdwsens', 'kithoodfan', 'kithoodlight', 'kithoodspeed', 'kithoodkey', 'kithoodmotor', 'kitmixnp', 'kitmixmotor', 'kitmixswitch', 'kitmixblade', 'kitmixspeed', 'kitkettlenp', 'kitkettleheat', 'kitkettlethermo', 'kitkettleswitch', 'kitkettlescale', 'kitironheat', 'kitironthermo', 'kitironsteam', 'kitirontemp', 'kitvacnp', 'kitvacmotor', 'kitvacbrush', 'kitvacbatt', 'kitcoffeenp', 'kitcoffeepump', 'kitcoffeeheat', 'kitcoffeegrind', 'kittoastnp', 'kittoastheat', 'kittoasttimer', 'kitfanmotor', 'kitfanspeed', 'kitfankey', 'kitfancap', 'kitovenheat', 'kitoventhermo', 'kitovendoor', 'kitriceheat', 'kitricesens', 'kitricelid', 'kitfryerheat', 'kitfryerfan', 'kitfryernp', 'kitbreadheat', 'kitbreadmotor', 'kitpurifpump', 'kitpurifvalve', 'kitpurifsens', 'kitblendermotor', 'kitblenderspeed', 'kitblendercoupler', 'kitjuicermotor', 'kitjuicernp', 'kitgrillheat', 'kitgrillthermo', 'kitsteampsu', 'kitsteamheat', 'kitsteampump', 'kitinductcoil', 'kitinductfan', 'kitinductigbt', 'kitinductthermo', 'kitceramicring', 'kitceramicrelay', 'kitceramicsens', 'kitgaragepsu', 'kitgaragemotor', 'kitgaragelimit', 'kitgarageremote', 'kitcurtainmotor', 'kitcurtainlimit', 'kitcurtainpsu', 'kitlockpsu', 'kitlockmotor', 'kitlockkeypad', 'kitlocksens', 'kitrobotpsu', 'kitrobotmotor', 'kitrobotsens', 'kitrobotcharge', 'kitheaterpsu', 'kitheaterelem', 'kitheaterthermo', 'kitheaterfan',
+  // صحنه‌های بخش «دوربین مداربسته و ضبط‌کننده» (public/js/scenes34.js)
+  'camnp', 'campoe', 'camir', 'camdn', 'camlens', 'camfocus', 'camip', 'camrtsp', 'camwater', 'camlan', 'camaudio', 'camptz', 'nvrpsu', 'nvrhdd', 'nvrsig', 'nvrlan', 'nvrfc', 'nvrusb', 'nvrfan', 'nvrtm',
+  // صحنه‌های بخش «لپ‌تاپ و موبایل» (public/js/scenes35.js)
+  'lapnopwr', 'lapbsod', 'lapfan', 'laphdd', 'lapscreen', 'lapthermal', 'lapusb', 'lapwifi', 'lapaudio', 'phnopwr', 'phchg', 'phlcd',
+  // صحنه‌های بخش «مادربرد، منبع تغذیه، جوش قدیمی، یو‌پی‌اس، ESP و صوت» (public/js/scenes36.js)
+  'psu5vsb', 'psuripple', 'psucap', 'mbcap', 'mbvbat', 'mbfan', 'mbusb', 'mbnvme', 'mbfp', 'woldfuse', 'wolddiode', 'upsrly', 'upsfuse', 'espbrown', 'espuart', 'audiopre', 'audiopot', 'plcdig',
+  // صحنه‌های بخش «تبلت و نمایشگر لمسی» (public/js/scenes37.js)
+  'tabbl', 'tabtic', 'tabghost', 'tabdig', 'tabtcon', 'tabbic', 'tabotg', 'tabaudio', 'tabcam', 'tabant',
+  // صحنه‌های بخش «برد خودرو (ECU)» (public/js/scenes38.js)
+  'ecuimm', 'ecuinj', 'ecuign', 'ecucanw', 'ecu5v', 'ecucrk', 'ecutps', 'ecumaf', 'eculam', 'ecutmp',
+  // صحنه‌های بخش «مادربرد کامپیوتر» (public/js/scenes39.js)
+  'mb24pin', 'mb8pin', 'mbrtc', 'mbaud', 'mblan', 'mbio', 'mbbios', 'mbfuse', 'mbcable', 'mbstand',
+  // صحنه‌های بخش «PLC صنعتی» (public/js/scenes40.js)
+  'plcsafe', 'plcsens', 'plcma', 'plcrtd', 'plcrun', 'plcexp', 'plcenc', 'plc485', 'plcrelay', 'plceth',
+  // صحنه‌های بخش «PLC صنعتی» (public/js/scenes41.js)
+  'plcvfd', 'plcstep', 'plcpid', 'plcdiag', 'plccj', 'plcsoft', 'plcservo', 'plcmbtcp', 'plcload', 'plcshield',
+  // صحنه‌های بخش «کامپیوتر، موبایل، سوئیچ و میکروتیک» (public/js/scenes42.js)
+  'pcnoboot', 'pcheat', 'pcnoimg', 'pcusb3', 'pccmos', 'pcpsu', 'pchdd', 'pcramslot', 'pcgpufan', 'pcaudio', 'phchgic', 'phlcdfl', 'phpwrkey', 'phspk', 'phcam', 'phemmc', 'phsim', 'phwifi', 'phbl', 'phport', 'swpoe', 'swloop', 'swuplink', 'swseg', 'swconsole', 'swpsu', 'swopt', 'swmac', 'swmgmt', 'swfw', 'mkboot', 'mklic', 'mkmgmt', 'mkbband', 'mkbrdg', 'mkfwl', 'mkdhcp', 'mkwireless', 'mkportal', 'mkbkup',
+  // صحنه‌های بخش «منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق» (public/js/scenes43.js)
+  'indnp', 'indtrim', 'indfuse', 'inddok', 'indpar', 'indred', 'indrail', 'indrcd', 'indmcb', 'indct'];
+
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -238,7 +263,7 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js', 'scenes32.js', 'scenes33.js', 'scenes34.js', 'scenes35.js', 'scenes36.js', 'scenes37.js', 'scenes38.js', 'scenes39.js', 'scenes40.js', 'scenes41.js', 'scenes42.js', 'scenes43.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');

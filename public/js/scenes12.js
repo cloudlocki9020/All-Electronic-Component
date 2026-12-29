@@ -121,6 +121,7 @@ const scWeldNoOut = () => scSVG('دستگاه جوش بی‌خروجی: ولتا
 // ---------- ۵) فن و خطای حرارتی ----------
 const scWeldCool = () => scSVG('خنک‌کاری دستگاه جوش: تست فن، فیلتر و مسیر هوا، ترموستات و ترمیستور، خمیر سیلیکون و نقاط داغ', [
   `${scaBack()}
+   ${flow('M60 120 H150', 'sca-flow', '#7cf5c0')}
    <circle cx="90" cy="80" r="34" fill="none" stroke="#34c97a" stroke-width="2.4"/>
    <line x1="90" y1="80" x2="90" y2="50" stroke="#34c97a" stroke-width="2.4"/>
    <line x1="90" y1="80" x2="112" y2="94" stroke="#34c97a" stroke-width="2.4"/>
@@ -212,6 +213,7 @@ const scWeldHf = () => scSVG('جوش TIG: مدار جرقه‌زن HF، فرما
 // ---------- ۸) موتور تغذیه سیم MIG ----------
 const scWeldFeed = () => scSVG('جوش MIG: ولتاژ موتور تغذیه، درایور موتور، تست موتور با منبع، رولر و لاینر، تنظیم سرعت سیم', [
   `${scaBack()}
+   ${flow('M60 120 H150', 'sca-flow', '#7cf5c0')}
    <circle cx="80" cy="80" r="30" fill="#1b2a44" stroke="#ffd23f" stroke-width="2"/>
    <line x1="80" y1="80" x2="104" y2="62" stroke="#ffd23f" stroke-width="3"/>
    ${mm({ x: 150, y: 30, w: 150, h: 100, reading: '18.4 V', mode: 'DC V' })}

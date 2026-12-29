@@ -8,7 +8,8 @@ const TRACKS = [
   { id: 'signal', t: 'سیگنال و دیجیتال', icon: '📈', desc: 'آی‌سی، کریستال، حافظه و فریمور' },
   { id: 'board', t: 'رفع عیب بورد', icon: '🧰', desc: 'برد روشن نمی‌شود، بوت‌لوپ، USB، شارژ، داغ‌شدن، نمایشگر، اترنت' },
   { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏', desc: 'مولتی‌متر از صفر (ولتاژ، مقاومت، جریان، نوک‌گذاری) و اسیلوسکوپ (ریپل، کلاک، PWM)' },
-  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، برد صنعتی و CNC، کولر گازی، لوازم خانگی، درایور LED، یو‌پی‌اس، شارژر EV، آمپلی‌فایر، اینورتر خورشیدی و جوش، ECU خودرو' }
+  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، برد صنعتی و CNC، کولر گازی، لوازم خانگی، درایور LED، یو‌پی‌اس، شارژر EV، آمپلی‌فایر، اینورتر خورشیدی و جوش، ECU خودرو' },
+
 ];
 
 // شناسه‌ی درس‌های بخش «تعمیرات انواع بورد» (مسیر repair): مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، صنعتی
@@ -61,7 +62,29 @@ const REPAIR_IDS = [
   // ماژول ESP32 / ESP8266
   'f-esp-psu', 'f-esp-boot', 'f-esp-wifi', 'f-esp-gpio', 'f-esp-adc', 'f-esp-usb', 'f-esp-flash',
   // PDU و توزیع برق رک
-  'f-dc-pdu', 'f-dc-pdu-relay', 'f-dc-pdu-meter', 'f-dc-pdu-net', 'f-dc-pdu-surge', 'f-dc-pdu-ats', 'f-dc-pdu-fuse', 'f-dc-pdu-fan'
+  'f-dc-pdu', 'f-dc-pdu-relay', 'f-dc-pdu-meter', 'f-dc-pdu-net', 'f-dc-pdu-surge', 'f-dc-pdu-ats', 'f-dc-pdu-fuse', 'f-dc-pdu-fan',
+  // پاوربانک، مودم/روتر، تبلت و کارت گرافیک
+  'f-pb-nopower', 'f-pb-charge', 'f-pb-boost', 'f-pb-usb', 'f-pb-led', 'f-pb-cell', 'f-rt-psu', 'f-rt-wifi', 'f-rt-wan', 'f-rt-lan', 'f-rt-fw', 'f-rt-usb', 'f-tab-nopower', 'f-tab-charge', 'f-tab-touch', 'f-tab-lcd', 'f-tab-wifi', 'f-gpu-nopower', 'f-gpu-artifact', 'f-gpu-fan', 'f-gpu-hdmi', 'f-gpu-vrm', 'f-gpu-solder', 'f-gpu-bios', 'f-gpu-bios', 'f-gpu-power',
+  // آشپزخانه و لوازم خانگی (بخش ۴۰)
+  'f-kit-mw-nopower', 'f-kit-mw-heat', 'f-kit-mw-door', 'f-kit-mw-turntable', 'f-kit-mw-keypad', 'f-kit-mw-hv', 'f-kit-dw-nopower', 'f-kit-dw-pump', 'f-kit-dw-fill', 'f-kit-dw-heat', 'f-kit-dw-drain', 'f-kit-dw-sensor', 'f-kit-hood-fan', 'f-kit-hood-light', 'f-kit-hood-speed', 'f-kit-hood-key', 'f-kit-hood-motor', 'f-kit-oven-heat', 'f-kit-oven-thermo', 'f-kit-oven-door', 'f-kit-kettle-nopower', 'f-kit-kettle-heat', 'f-kit-kettle-thermo', 'f-kit-kettle-switch', 'f-kit-kettle-scale', 'f-kit-iron-heat', 'f-kit-iron-thermo', 'f-kit-iron-steam', 'f-kit-iron-temp', 'f-kit-toast-nopower', 'f-kit-toast-heat', 'f-kit-toast-timer', 'f-kit-blender-motor', 'f-kit-blender-speed', 'f-kit-blender-coupler', 'f-kit-mix-nopower', 'f-kit-mix-motor', 'f-kit-mix-switch', 'f-kit-mix-blade', 'f-kit-mix-speed', 'f-kit-juicer-motor', 'f-kit-juicer-nopower', 'f-kit-grill-heat', 'f-kit-grill-thermo', 'f-kit-steam-psu', 'f-kit-steam-heat', 'f-kit-steam-pump', 'f-kit-coffee-nopower', 'f-kit-coffee-pump', 'f-kit-coffee-heat', 'f-kit-coffee-grind', 'f-kit-rice-heat', 'f-kit-rice-sensor', 'f-kit-rice-lid', 'f-kit-bread-heat', 'f-kit-bread-motor', 'f-kit-fryer-heat', 'f-kit-fryer-fan', 'f-kit-fryer-nopower', 'f-kit-vac-nopower', 'f-kit-vac-motor', 'f-kit-vac-brush', 'f-kit-vac-batt', 'f-kit-robot-psu', 'f-kit-robot-motor', 'f-kit-robot-sensor', 'f-kit-robot-charge', 'f-kit-purif-pump', 'f-kit-purif-valve', 'f-kit-purif-sensor', 'f-kit-fan-motor', 'f-kit-fan-speed', 'f-kit-fan-key', 'f-kit-fan-cap', 'f-kit-heater-psu', 'f-kit-heater-elem', 'f-kit-heater-thermo', 'f-kit-heater-fan', 'f-kit-induct-coil', 'f-kit-induct-fan', 'f-kit-induct-igbt', 'f-kit-induct-thermo', 'f-kit-ceramic-ring', 'f-kit-ceramic-relay', 'f-kit-ceramic-sensor', 'f-kit-garage-psu', 'f-kit-garage-motor', 'f-kit-garage-limit', 'f-kit-garage-remote', 'f-kit-curtain-motor', 'f-kit-curtain-limit', 'f-kit-curtain-psu', 'f-kit-lock-psu', 'f-kit-lock-motor', 'f-kit-lock-keypad', 'f-kit-lock-sensor',
+  // دوربین مداربسته و ضبط‌کننده (بخش ۴۱)
+  'f-cam-nopower', 'f-cam-poew', 'f-cam-ir', 'f-cam-daynight', 'f-cam-lens', 'f-cam-focus', 'f-cam-ip', 'f-cam-rtsp', 'f-cam-water', 'f-cam-lan', 'f-cam-audio', 'f-cam-ptz', 'f-nvr-psu', 'f-nvr-hdd', 'f-nvr-nosignal', 'f-nvr-lan', 'f-nvr-fw', 'f-nvr-usb', 'f-nvr-fan', 'f-nvr-time',
+  // لپ‌تاپ و موبایل (بخش ۴۲)
+  'f-lap-nopower', 'f-lap-bsod', 'f-lap-fan', 'f-lap-hdd', 'f-lap-screen', 'f-lap-thermal', 'f-lap-usb', 'f-lap-wifi', 'f-lap-audio', 'f-ph-nopower', 'f-ph-charge', 'f-ph-lcd',
+  // مادربرد، منبع تغذیه، جوش قدیمی، یو‌پی‌اس، ESP و صوت (بخش ۴۳)
+  'f-psu-5vsb', 'f-psu-ripple', 'f-psu-cap-bulge', 'f-mb-cap', 'f-mb-vbat', 'f-mb-fan', 'f-mb-usb', 'f-mb-nvme', 'f-mb-frontpanel', 'f-weldold-fuse', 'f-weldold-diode', 'f-ups-rly-drive', 'f-ups-fuse', 'f-esp-brownout', 'f-esp-uart', 'f-audio-preamp', 'f-audio-pot', 'f-plc-diode',
+  // تبلت و نمایشگر لمسی (بخش ۴۴)
+  'f-tab-backlight', 'f-tab-touch-ic', 'f-tab-ghost', 'f-tab-digitizer', 'f-tab-tcon', 'f-tab-batt-ic', 'f-tab-otg', 'f-tab-audio', 'f-tab-cam', 'f-tab-antenna',
+  // برد خودرو (ECU) — بخش ۴۵
+  'f-ecu-immob', 'f-ecu-injector', 'f-ecu-ignition', 'f-ecu-can-wire', 'f-ecu-5vref', 'f-ecu-crank', 'f-ecu-throttle', 'f-ecu-maf', 'f-ecu-lambda', 'f-ecu-water',
+  // مادربرد کامپیوتر — بخش ۴۶
+  'f-mb-24pin', 'f-mb-8pin', 'f-mb-rtc', 'f-mb-audio', 'f-mb-lan', 'f-mb-io', 'f-mb-bios', 'f-mb-fuse', 'f-mb-psu-cable', 'f-mb-standoff',
+  // PLC صنعتی — بخش ۴۷
+  'f-plc-safety', 'f-plc-sensor-npn', 'f-plc-4-20ma', 'f-plc-rtd', 'f-plc-cpu-run', 'f-plc-expansion-24v', 'f-plc-encoder', 'f-plc-rs485', 'f-plc-relay-coil', 'f-plc-hmi-comm',
+  // کامپیوتر، موبایل، سوئیچ و میکروتیک — بخش ۴۹
+  'f-pc-noboot', 'f-pc-overheat', 'f-pc-nosignal', 'f-pc-usb3', 'f-pc-cmos', 'f-pc-psu-12v', 'f-pc-hdd-click', 'f-pc-ram-slot', 'f-pc-gpu-fan', 'f-pc-audio-jack', 'f-ph-chg-ic', 'f-ph-lcd-flex', 'f-ph-power-btn', 'f-ph-spk', 'f-ph-cam', 'f-ph-emmc', 'f-ph-sim', 'f-ph-wifi-bt', 'f-ph-backlight', 'f-ph-chg-port', 'f-sw-poe', 'f-sw-loop', 'f-sw-uplink', 'f-sw-seg', 'f-sw-console', 'f-sw-psu-fan', 'f-sw-opt', 'f-sw-aging', 'f-sw-mgmt', 'f-sw-firmware', 'f-mk-boot', 'f-mk-lic', 'f-mk-mgmt', 'f-mk-bband', 'f-mk-brdg', 'f-mk-fw', 'f-mk-dhcp', 'f-mk-wireless', 'f-mk-portal', 'f-mk-bk',
+  // منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق — بخش ۵۰
+  'f-ind-psu24-np', 'f-ind-psu24-trim', 'f-ind-psu24-fuse', 'f-ind-psu24-red', 'f-ind-psu24-parallel', 'f-ind-psu24-redund', 'f-ind-psu24-rail', 'f-ind-rcd', 'f-ind-breaker', 'f-ind-ct'
 ];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {

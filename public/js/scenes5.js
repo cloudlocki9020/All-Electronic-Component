@@ -95,6 +95,7 @@ const scWmInv = () => scSVG('درایور اینورتر لباسشویی: شش 
 // ---------- ۴) لباسشویی: سنسورها و خطای F ----------
 const scWmSen = () => scSVG('سنسورهای برد لباسشویی: پرشر سطح آب، NTC دما، تاکوژنراتور و خطای F', [
   `${scaBoard()}
+   ${flow('M60 120 H150', 'sca-flow', '#7cf5c0')}
    <rect x="100" y="60" width="120" height="52" rx="10" fill="#2b3242" stroke="#0a0e17" stroke-width="1.6"/>
    <circle cx="130" cy="86" r="9" fill="#34c97a"/><circle cx="190" cy="86" r="9" fill="#f2635a"/>
    ${scPin(130, 128, 'COM', '#34c97a', 7.2)}${scPin(190, 128, 'NO', '#f2635a', 7.2)}

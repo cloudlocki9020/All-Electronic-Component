@@ -426,6 +426,7 @@ const scRework = () => scSVG('هوای گرم: دمای نازل، فاصله، 
 const scWick = () => scSVG('قلع‌کشی: نوار قلع‌کش، هویه و پاک کردن بریج', [
   // ۱) بریج روی دو پایه
   `${scaBoard()}
+   ${flow('M70 124 H190', 'sca-flow', '#7cf5c0')}
    ${pad(140, 100, 14, 12)}${pad(166, 100, 14, 12)}
    ${solderBlob(153, 100, 9)}
    ${cross(238, 62, 10)}
@@ -545,6 +546,7 @@ const scInjection = () => scSVG('تزریق ولتاژ: منبع محدود، پ
 const scRosin = () => scSVG('شگرد رزین: پوشاندن با رزین، حرارت ملایم و دیدن قطعه‌ی داغ', [
   // ۱) پوشاندن ناحیه با رزین
   `${scaBoard()}
+   ${flow('M70 124 H190', 'sca-flow', '#7cf5c0')}
    ${icChip(160, 100, 80, 38, 'U1', 5)}
    <rect x="70" y="70" width="180" height="60" rx="6" fill="#e8c97a" opacity=".18" stroke="#e8c97a" stroke-width="1" stroke-dasharray="4 3"/>
    ${ptag(160, 56, 'ناحیه‌ی مشکوک را با رزین بپوشان', SC2.gold, { fs: 9 })}${scPin(40, 148, 'VCC', '#f2635a', 7.4)}${scPin(150, 148, 'GND', '#9fb2d4', 7.4)}${scPin(260, 148, 'IC', '#ffe27a', 7.4)}`,

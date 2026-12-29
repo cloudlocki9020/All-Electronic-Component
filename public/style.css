@@ -1008,8 +1008,6 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
    حساب می‌کند و در چیدمان grid/flex بزرگ‌نمایی نمی‌کند */
 .fltscene { max-width: 100%; height: auto; }/* برچسب‌های داخل تصویر، بخشی از فریم‌هاست و با گام جاری روشن/خاموش می‌شود؛
    فریم‌های خاموش به‌جای شفافیتِ جزئی کاملاً محو می‌شوند تا تصویر تمیز بماند */
-.fltscene .sc-fr.sc-off { opacity: 0; }
-.fltscene .sc-fr.sc-on { opacity: 1; }
 /* متن برچسب گام: راست‌چین و ایزوله تا در RTL بریده یا جابه‌جا نشود */
 .fltscene .sc-captxt { direction: rtl; unicode-bidi: plaintext; text-anchor: start; }
 
@@ -1067,6 +1065,16 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 /* موج کلاک / نویز */
 .fltscene .sca-wave { animation: scaWarn 2.4s ease-in-out infinite; }
 .fltscene .sca-wave-bad { animation: scaWarn 1.2s ease-in-out infinite; }
+/* کلاس‌های تصویری که قاعده‌ی انیمیشن نداشتند (هوای گرم، دماسنج، قفل، کنسول لاگ) */
+.fltscene .sca-hotgun { animation: scaNozzle 2.6s ease-in-out infinite; }
+@keyframes scaNozzle { 0%,100% { transform: translate(0,0); } 50% { transform: translate(5px,2px); } }
+.fltscene .sca-thermo { animation: scaThermo 1.8s ease-in-out infinite; }
+@keyframes scaThermo { 0%,100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
+.fltscene .sca-lock { animation: scaGate 2.2s ease-in-out infinite; }
+.fltscene .sca-console text { animation: scaLog 3.4s ease-in-out infinite; }
+.fltscene .sca-console text:nth-of-type(2) { animation-delay: .35s; }
+.fltscene .sca-console text:nth-of-type(3) { animation-delay: .7s; }
+@keyframes scaLog { 0%,100% { opacity: .45; } 35%,70% { opacity: 1; } }
 /* نوار بوت و پالس باتری */
 .fltscene .sca-bootbar { animation: scaBootbar 2.8s cubic-bezier(.4,0,.2,1) infinite; }
 @keyframes scaBootbar { 0% { width: 16px; opacity: .7; } 55% { width: 216px; opacity: 1; } 72% { width: 216px; opacity: .35; } 100% { width: 16px; opacity: .35; } }
