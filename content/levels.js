@@ -420,7 +420,18 @@ const LEVELS = {
   'f-ind-psu24-rail': 'i',
   'f-ind-rcd': 'a',
   'f-ind-breaker': 'a',
-  'f-ind-ct': 'a'
+  'f-ind-ct': 'a',
+  // میکروتیک ۲: فایروال، NAT، تونل و پایش
+  'f-mk-fw-nat': 'a',
+  'f-mk-fw-portfwd': 'a',
+  'f-mk-fw-rules': 'i',
+  'f-mk-fw-conn': 'a',
+  'f-mk-fw-log': 'a',
+  'f-mk-tunnel-vpn': 'a',
+  'f-mk-route': 'a',
+  'f-mk-qos': 'a',
+  'f-mk-upgrade': 'i',
+  'f-mk-monitor': 'a'
 };
 
 // سطح یک درس: اگر تعریف نشده بود «متوسط»

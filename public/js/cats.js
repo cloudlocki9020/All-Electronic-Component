@@ -84,7 +84,9 @@ const REPAIR_IDS = [
   // کامپیوتر، موبایل، سوئیچ و میکروتیک — بخش ۴۹
   'f-pc-noboot', 'f-pc-overheat', 'f-pc-nosignal', 'f-pc-usb3', 'f-pc-cmos', 'f-pc-psu-12v', 'f-pc-hdd-click', 'f-pc-ram-slot', 'f-pc-gpu-fan', 'f-pc-audio-jack', 'f-ph-chg-ic', 'f-ph-lcd-flex', 'f-ph-power-btn', 'f-ph-spk', 'f-ph-cam', 'f-ph-emmc', 'f-ph-sim', 'f-ph-wifi-bt', 'f-ph-backlight', 'f-ph-chg-port', 'f-sw-poe', 'f-sw-loop', 'f-sw-uplink', 'f-sw-seg', 'f-sw-console', 'f-sw-psu-fan', 'f-sw-opt', 'f-sw-aging', 'f-sw-mgmt', 'f-sw-firmware', 'f-mk-boot', 'f-mk-lic', 'f-mk-mgmt', 'f-mk-bband', 'f-mk-brdg', 'f-mk-fw', 'f-mk-dhcp', 'f-mk-wireless', 'f-mk-portal', 'f-mk-bk',
   // منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق — بخش ۵۰
-  'f-ind-psu24-np', 'f-ind-psu24-trim', 'f-ind-psu24-fuse', 'f-ind-psu24-red', 'f-ind-psu24-parallel', 'f-ind-psu24-redund', 'f-ind-psu24-rail', 'f-ind-rcd', 'f-ind-breaker', 'f-ind-ct'
+  'f-ind-psu24-np', 'f-ind-psu24-trim', 'f-ind-psu24-fuse', 'f-ind-psu24-red', 'f-ind-psu24-parallel', 'f-ind-psu24-redund', 'f-ind-psu24-rail', 'f-ind-rcd', 'f-ind-breaker', 'f-ind-ct',
+  // میکروتیک ۲: فایروال، NAT، تونل و پایش — بخش ۵۱
+  'f-mk-fw-nat', 'f-mk-fw-portfwd', 'f-mk-fw-rules', 'f-mk-fw-conn', 'f-mk-fw-log', 'f-mk-tunnel-vpn', 'f-mk-route', 'f-mk-qos', 'f-mk-upgrade', 'f-mk-monitor'
 ];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {

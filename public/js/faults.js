@@ -129,7 +129,8 @@ const REPAIR_GROUPS = [
   { id: 'phoneboard', t: 'موبایل: شارژ، نمایشگر، دکمه و صدا', icon: '📱', ids: ['f-ph-chg-ic', 'f-ph-lcd-flex', 'f-ph-power-btn', 'f-ph-spk', 'f-ph-cam', 'f-ph-emmc', 'f-ph-sim', 'f-ph-wifi-bt', 'f-ph-backlight', 'f-ph-chg-port'], note: 'آی‌سی شارژ و VBUS، فلت LCD و بک‌لایت، PWR_KEY، بلندگو و میکروفون، دوربین و MIPI، حافظه eMMC، سوکت SIM، وای‌فای و بلوتوث، نور پس‌زمینه، پورت USB-C' },
   { id: 'netswitch', t: 'سوئیچ شبکه: PoE، حلقه، بخش‌بندی و فیبر', icon: '🔀', ids: ['f-sw-poe', 'f-sw-loop', 'f-sw-uplink', 'f-sw-seg', 'f-sw-console', 'f-sw-psu-fan', 'f-sw-opt', 'f-sw-aging', 'f-sw-mgmt', 'f-sw-firmware'], note: 'PoE و بودجه‌ی توان، حلقه و طوفان پخش، آپ‌لینک و ترانک، بخش‌بندی شبکه و PVID، کنسول و بازیابی رمز، منبع و فن، ماژول SFP و فیبر، جدول MAC، آی‌پی مدیریت، فریمور و بازیابی' },
   { id: 'mikrotik', t: 'میکروتیک: سیستم‌عامل روتر، مدیریت، باندپهن و فایروال', icon: '📶', ids: ['f-mk-boot', 'f-mk-lic', 'f-mk-mgmt', 'f-mk-bband', 'f-mk-brdg', 'f-mk-fw', 'f-mk-dhcp', 'f-mk-wireless', 'f-mk-portal', 'f-mk-bk'], note: 'بازیابی و بوت، لایسنس، برنامه‌ی مدیریت و پورت ۸۲۹۱، اتصال باندپهن و MTU، Bridge و بخش‌بندی، فایروال و NAT، DHCP Server، رادیو بی‌سیم، صفحه‌ی ورود کاربران، پشتیبان‌گیری و بازگردانی' },
-  { id: 'indpsu24', t: 'منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق', icon: '🔌', ids: ['f-ind-psu24-np', 'f-ind-psu24-trim', 'f-ind-psu24-fuse', 'f-ind-psu24-red', 'f-ind-psu24-parallel', 'f-ind-psu24-redund', 'f-ind-psu24-rail', 'f-ind-rcd', 'f-ind-breaker', 'f-ind-ct'], note: 'خروجی ندارد، تنظیم V.ADJ، فیوز و محافظ ورودی، چراغ DC OK و اضافه‌بار، موازی‌کردن دو منبع، منبع افزونه و دیود OR-ing، شینه و فیوز شاخه، کلید محافظ جان و نشتی، کلید مینیاتوری و آمپر، ترانس جریان CT' }
+  { id: 'indpsu24', t: 'منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق', icon: '🔌', ids: ['f-ind-psu24-np', 'f-ind-psu24-trim', 'f-ind-psu24-fuse', 'f-ind-psu24-red', 'f-ind-psu24-parallel', 'f-ind-psu24-redund', 'f-ind-psu24-rail', 'f-ind-rcd', 'f-ind-breaker', 'f-ind-ct'], note: 'خروجی ندارد، تنظیم V.ADJ، فیوز و محافظ ورودی، چراغ DC OK و اضافه‌بار، موازی‌کردن دو منبع، منبع افزونه و دیود OR-ing، شینه و فیوز شاخه، کلید محافظ جان و نشتی، کلید مینیاتوری و آمپر، ترانس جریان CT' },
+  { id: 'mikrotik2', t: 'میکروتیک ۲: فایروال، NAT، تونل و پایش', icon: '🛡️', ids: ['f-mk-fw-nat', 'f-mk-fw-portfwd', 'f-mk-fw-rules', 'f-mk-fw-conn', 'f-mk-fw-log', 'f-mk-tunnel-vpn', 'f-mk-route', 'f-mk-qos', 'f-mk-upgrade', 'f-mk-monitor'], note: 'قاعده‌ی masquerade و NAT، هدایت پورت از بیرون، ترتیب زنجیره‌های فایروال، جدول اتصال‌ها و پر شدن آن، لاگ و پایش رویدادها، تونل VPN، مسیر پیش‌فرض، صف‌ها و پهنای باند، ارتقای سیستم‌عامل، پایش دما و منابع' }
 ];
 const repairGroupOf = f => REPAIR_GROUPS.find(g => g.ids.includes(f.id)) || null;
 
@@ -160,7 +161,7 @@ const REPAIR_SKILL_OF = {
   cctv: 'it', dc: 'it', office: 'it', pdu: 'it', esp: 'iot',
   powerbank: 'power', routerwifi: 'it', tablet: 'digital', gpu: 'digital',
   kitchen: 'appliance', smallapp: 'appliance', coffee: 'appliance', clean: 'appliance', hvac: 'appliance', smarthome: 'appliance',
-  cctvcam: 'it', lapmobile: 'it', bench: 'it', tabtouch: 'it', ecudrv: 'it', mbboard: 'it', plcsafety: 'it', plcauto: 'it', pchardware: 'it', phoneboard: 'it', netswitch: 'it', mikrotik: 'it', indpsu24: 'it'
+  cctvcam: 'it', lapmobile: 'it', bench: 'it', tabtouch: 'it', ecudrv: 'it', mbboard: 'it', plcsafety: 'it', plcauto: 'it', pchardware: 'it', phoneboard: 'it', netswitch: 'it', mikrotik: 'it', indpsu24: 'it', mikrotik2: 'it'
 };
 
 // پله‌های یادگیری: ترتیب پیشنهادی برای یاد گرفتن تعمیرات (هر پله چند گروه)
@@ -170,7 +171,7 @@ const REPAIR_STAIRS = [
   { id: 's3', t: 'پله‌ی ۳ — قدرت و روشنایی', icon: '🪜', desc: 'منبع تغذیه، درایور LED، یو‌پی‌اس و اینورتر؛ اینجا ولتاژ بالا و احتیاط جدی.', groups: ['led', 'ups', 'light', 'pv', 'weld', 'weldold'] },
   { id: 's4', t: 'پله‌ی ۴ — حرکت و کنترل', icon: '🪜', desc: 'درایور موتور، CNC، روتر، چاپگر سه‌بعدی، آسانسور و PLC.', groups: ['cnc', 'router', 'printer3d', 'lift', 'plc', 'ind'] },
   { id: 's5', t: 'پله‌ی ۵ — خودرو و انرژی', icon: '🪜', desc: 'ECU، BMS، شارژر EV و وسایل نقلیه برقی.', groups: ['ecu', 'bms', 'ev', 'ess', 'ev2'] },
-  { id: 's6', t: 'پله‌ی ۶ — تخصصی', icon: '🪜', desc: 'کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، دستگاه اداری، پزشکی و آزمایشگاهی.', groups: ['amp', 'console', 'audio', 'iot', 'esp', 'dc', 'pdu', 'office', 'med', 'lab', 'cctv', 'laser', 'powerbank', 'routerwifi', 'smarthome', 'cctvcam', 'lapmobile', 'bench', 'tabtouch', 'ecudrv', 'mbboard', 'plcsafety', 'plcauto', 'pchardware', 'phoneboard', 'netswitch', 'mikrotik', 'indpsu24'] }
+  { id: 's6', t: 'پله‌ی ۶ — تخصصی', icon: '🪜', desc: 'کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، دستگاه اداری، پزشکی و آزمایشگاهی.', groups: ['amp', 'console', 'audio', 'iot', 'esp', 'dc', 'pdu', 'office', 'med', 'lab', 'cctv', 'laser', 'powerbank', 'routerwifi', 'smarthome', 'cctvcam', 'lapmobile', 'bench', 'tabtouch', 'ecudrv', 'mbboard', 'plcsafety', 'plcauto', 'pchardware', 'phoneboard', 'netswitch', 'mikrotik', 'indpsu24', 'mikrotik2'] }
 ];
 
 // پیش‌نیاز هر گروه: شناسه‌ی گروه‌هایی که بهتر است قبلاً دیده باشی
@@ -182,7 +183,7 @@ const REPAIR_PREREQ = {
   ac: ['appl'], appl: ['psu'], light: ['led'], ecu: ['psu'], bms: ['psu'], ev2: ['bms', 'ecu'],
   plc: ['ind'], laser: ['psu'], cctv: ['psu', 'ind'], dc: ['psu'], office: ['psu'], iot: ['psu'], esp: ['iot'], pdu: ['dc'],
   powerbank: ['psu'], routerwifi: ['psu', 'dc'], tablet: ['phone', 'mb'], gpu: ['mb', 'psu'],
-  kitchen: ['appl', 'psu'], smallapp: ['appl', 'psu'], coffee: ['appl', 'psu'], clean: ['appl', 'psu'], hvac: ['appl', 'psu'], smarthome: ['appl', 'iot'], cctvcam: ['cctv', 'psu'], lapmobile: ['lap', 'phone'], bench: ['mb', 'psu'], tabtouch: ['tablet', 'phone'], ecudrv: ['ecu', 'mb'], mbboard: ['mb', 'psu'], plcsafety: ['plc', 'psu'], plcauto: ['plc', 'psu'], pchardware: ['mb', 'psu'], phoneboard: ['phone'], netswitch: ['routerwifi'], mikrotik: ['routerwifi'], indpsu24: ['psu', 'plc']
+  kitchen: ['appl', 'psu'], smallapp: ['appl', 'psu'], coffee: ['appl', 'psu'], clean: ['appl', 'psu'], hvac: ['appl', 'psu'], smarthome: ['appl', 'iot'], cctvcam: ['cctv', 'psu'], lapmobile: ['lap', 'phone'], bench: ['mb', 'psu'], tabtouch: ['tablet', 'phone'], ecudrv: ['ecu', 'mb'], mbboard: ['mb', 'psu'], plcsafety: ['plc', 'psu'], plcauto: ['plc', 'psu'], pchardware: ['mb', 'psu'], phoneboard: ['phone'], netswitch: ['routerwifi'], mikrotik: ['routerwifi'], indpsu24: ['psu', 'plc'], mikrotik2: ['routerwifi']
 };
 
 const repairSkillOf = gid => REPAIR_SKILLS.find(s => s.id === (REPAIR_SKILL_OF[gid] || 'digital')) || REPAIR_SKILLS[0];

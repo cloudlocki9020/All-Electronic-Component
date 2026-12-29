@@ -243,14 +243,15 @@ const SCENE_FILE = {
   plcsafe:'scenes40', plcsens:'scenes40', plcma:'scenes40', plcrtd:'scenes40', plcrun:'scenes40', plcexp:'scenes40', plcenc:'scenes40', plc485:'scenes40', plcrelay:'scenes40', plceth:'scenes40',
   plcvfd:'scenes41', plcstep:'scenes41', plcpid:'scenes41', plcdiag:'scenes41', plccj:'scenes41', plcsoft:'scenes41', plcservo:'scenes41', plcmbtcp:'scenes41', plcload:'scenes41', plcshield:'scenes41',
   pcnoboot:'scenes42', pcheat:'scenes42', pcnoimg:'scenes42', pcusb3:'scenes42', pccmos:'scenes42', pcpsu:'scenes42', pchdd:'scenes42', pcramslot:'scenes42', pcgpufan:'scenes42', pcaudio:'scenes42', phchgic:'scenes42', phlcdfl:'scenes42', phpwrkey:'scenes42', phspk:'scenes42', phcam:'scenes42', phemmc:'scenes42', phsim:'scenes42', phwifi:'scenes42', phbl:'scenes42', phport:'scenes42', swpoe:'scenes42', swloop:'scenes42', swuplink:'scenes42', swseg:'scenes42', swconsole:'scenes42', swpsu:'scenes42', swopt:'scenes42', swmac:'scenes42', swmgmt:'scenes42', swfw:'scenes42', mkboot:'scenes42', mklic:'scenes42', mkmgmt:'scenes42', mkbband:'scenes42', mkbrdg:'scenes42', mkfwl:'scenes42', mkdhcp:'scenes42', mkwireless:'scenes42', mkportal:'scenes42', mkbkup:'scenes42',
-  indnp:'scenes43', indtrim:'scenes43', indfuse:'scenes43', inddok:'scenes43', indpar:'scenes43', indred:'scenes43', indrail:'scenes43', indrcd:'scenes43', indmcb:'scenes43', indct:'scenes43'
+  indnp:'scenes43', indtrim:'scenes43', indfuse:'scenes43', inddok:'scenes43', indpar:'scenes43', indred:'scenes43', indrail:'scenes43', indrcd:'scenes43', indmcb:'scenes43', indct:'scenes43',
+  mknat:'scenes44', mkpfwd:'scenes44', mkchain:'scenes44', mkconn:'scenes44', mklog:'scenes44', mkvpn:'scenes44', mkroute:'scenes44', mkqos:'scenes44', mkupg:'scenes44', mkmon:'scenes44'
 };
 
 // فهرست فایل‌های صحنه (برای پیش‌بارگذاری آفلاین/گروهی؛ بارگذاری واقعی تک‌فایلی است)
 const SCENE_FILES = (() => {
   const out = [];
   out.push('js/scenes-core1.js', 'js/scenes-core2.js');
-  for (let i = 4; i <= 43; i++) out.push('js/scenes' + i + '.js');
+  for (let i = 4; i <= 44; i++) out.push('js/scenes' + i + '.js');
   return out;
 })();
 // بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.
