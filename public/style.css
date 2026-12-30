@@ -1753,3 +1753,57 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
   svg.fltscene { width: 100%; height: auto; }
   .sc-cap { font-size: .8rem; }
 }
+
+/* ---- صفحه‌ی قطعات و آزمون در موبایل/تبلت ---- */
+@media (max-width: 860px) {
+  /* نوارهای فیلتر: هر چیپ یک خط کامل تا برچسب‌های بلند بریده نشوند و کاربر افقی اسکرول نکند */
+  #app .chipbar {
+    flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none;
+    mask-image: none; padding-inline: 0; padding-bottom: 2px; row-gap: 6px;
+  }
+  #app .chipbar .cchip { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  /* فضای بیضی «…» تا متن چیپ با آیکون و شمارنده قاطی نشود */
+  #app .chipbar .cchip { padding-inline-end: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; }
+  #app .chipbar .cchip small { flex: 0 0 auto; }
+  /* چیپ‌های صفحه‌ی تعمیرات: هر کدام یک خط کامل، متن کامل و شمارنده کنار آن (بیضی لازم نیست) */
+  #app .chipbar .cchip { flex: 1 1 100%; justify-content: flex-start; text-align: right; padding-inline-end: 14px; overflow: visible; text-overflow: clip; white-space: normal; line-height: 1.7; }
+
+  /* نوار جستجو: دکمه‌ی «تصادفی» هم‌ارتفاع جستجو */
+  .pbar #prnd { min-height: 48px; }
+  /* کارت قطعه در موبایل: تصویر و متن کنار هم، چیپ بردها یک خط */
+  .pcard { align-items: center; }
+  .pbody { min-width: 0; }
+  .pbody b, .pbody small, .pbody em { overflow-wrap: anywhere; }
+  .pchips { flex-wrap: wrap; }
+}
+
+@media (max-width: 620px) {
+  /* کارت قطعه: تصویر بالا-راست کوچک‌تر تا نام قطعه فضای بیشتری بگیرد */
+  .pcard { gap: 9px; padding: 12px 12px 13px; }
+  .part-art { width: 62px; height: 48px; }
+  .pbody b { font-size: .98rem; }
+  /* صفحه‌ی قطعه: نقشه‌ی پایه و جعبه‌ها تمام‌عرض و بدون سرریز */
+  .pmwrap .pinmap { max-height: 320px; }
+  .pbox { padding: 13px 12px; }
+  .pbox h2 { font-size: 1rem; }
+  .prate li, .ppins li { gap: 6px; }
+  .prate li b, .ppins li b { min-width: 76px; font-size: .9rem; }
+  /* آزمون: کارت هر مسیر یادگیری، تمام‌عرض و دکمه‌ی «شروع» قابل لمس */
+  .mgrid > * { width: 100%; }
+  .mgrid .btn, .examcard .btn { min-height: 48px; }
+}
+
+@media (min-width: 620px) and (max-width: 900px) {
+  /* تبلت: چیپ‌ها کنار هم (نه هر کدام یک خط کامل) تا فهرست ۶۲۷ قطعه زیر آن‌ها دیده شود */
+  #app .chipbar .cchip { flex: 0 1 auto; padding-inline-end: 14px; }
+  /* چیپ‌های تبلت جمع‌وجورتر تا دو نوار فیلتر در دو خط جا شوند */
+  #app .chipbar { gap: 6px; }
+  #app .chipbar .cchip { min-height: 40px; font-size: .86rem; padding: 0 12px 0 14px; }
+  /* تبلت: کارت قطعه یک ردیف تمیز با تصویر ۸۰px و چیپ‌های یک‌خطی */
+  .pgrid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .pcard { padding: 13px; gap: 11px; }
+  .part-art { width: 80px; height: 60px; }
+  .pbody b { font-size: 1rem; }
+  .pchips i { font-size: .7rem; }
+  .pbar #prnd { min-height: 44px; }
+}
