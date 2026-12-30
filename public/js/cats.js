@@ -92,7 +92,8 @@ const REPAIR_IDS = [
   'f-ups-safe-open', 'f-ups-hv-cap', 'f-ups-battery-safe', 'f-ups-earth-leak', 'f-ups-short-protect', 'f-ups-hot-touch', 'f-ups-sine-test', 'f-ups-charger-relay', 'f-ups-bench-log',
   // تعمیرگاه پیشرفته — بخش ۵۳
   'f-pd-negotiate', 'f-pd-vbus-fuse', 'f-pd-cc-short', 'f-buck-short', 'f-buck-feedback', 'f-water-ultrasonic', 'f-water-corrosion', 'f-solar-mppt', 'f-thermal-cam'
-];
+,
+  'f-pb-protect', 'f-pb-boost-sw', 'f-pb-charge-ic', 'f-pb-usbc', 'f-pb-cell-balance', 'f-motor-hbridge', 'f-motor-snubber', 'f-motor-current', 'f-motor-encoder'];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {
   // مبانی و تست قطعه

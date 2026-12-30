@@ -634,3 +634,12 @@ f-water-ultrasonic
 f-water-corrosion
 f-solar-mppt
 f-thermal-cam
+f-pb-protect
+f-pb-boost-sw
+f-pb-charge-ic
+f-pb-usbc
+f-pb-cell-balance
+f-motor-hbridge
+f-motor-snubber
+f-motor-current
+f-motor-encoder

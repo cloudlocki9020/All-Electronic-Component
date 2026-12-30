@@ -447,6 +447,14 @@ const LEVELS = {
 // سطح یک درس: اگر تعریف نشده بود «متوسط»
 const levelOf = id => LEVELS[id] || 'i';
 
+
+// ---------- بخش ۵۴: تعمیر پاوربانک و درایور موتور ----------
+Object.assign(LEVELS, {
+  'f-pb-protect': 'i', 'f-pb-boost-sw': 'i', 'f-pb-charge-ic': 'i',
+  'f-pb-usbc': 'i', 'f-pb-cell-balance': 'i',
+  'f-motor-hbridge': 'i', 'f-motor-snubber': 'i', 'f-motor-current': 'i', 'f-motor-encoder': 'i'
+});
+
 module.exports = { LEVELS, LEVEL_INFO, levelOf };
 // ---------- بخش ۵۳: تعمیرگاه پیشرفته (USB-C PD، مبدل‌ها، آب‌خوردگی، خورشیدی، ترمال) ----------
 Object.assign(LEVELS, {

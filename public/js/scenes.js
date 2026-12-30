@@ -247,7 +247,7 @@ const SCENE_FILE = {
   mknat:'scenes44', mkpfwd:'scenes44', mkchain:'scenes44', mkconn:'scenes44', mklog:'scenes44', mkvpn:'scenes44', mkroute:'scenes44', mkqos:'scenes44', mkupg:'scenes44', mkmon:'scenes44',
   upsafe:'scenes45', upshvc:'scenes45', upsbsafe:'scenes45', upsearth:'scenes45', upsshort:'scenes45', upshot:'scenes45', upssine:'scenes45', upschgrel:'scenes45', upslog:'scenes45',
   // صحنه‌های بخش ۵۳ (تعمیرگاه پیشرفته) در scenes46.js
-  pdneg:'scenes46', pdbus:'scenes46', pdbus2:'scenes46', bucksw:'scenes46', bucksw2:'scenes46',
+  pdneg:'scenes46', pbprot:'scenes47', pbbst:'scenes47', pbchgic:'scenes47', pbcell:'scenes47', mtrhbr:'scenes47', mtrfly:'scenes47', mtrsen:'scenes47', mtrenc:'scenes47', pdbus:'scenes46', pdbus2:'scenes46', bucksw:'scenes46', bucksw2:'scenes46',
   watclean:'scenes46', watclean2:'scenes46', solarchg:'scenes46', thermcam:'scenes46'
 };
 
@@ -255,7 +255,7 @@ const SCENE_FILE = {
 const SCENE_FILES = (() => {
   const out = [];
   out.push('js/scenes-core1.js', 'js/scenes-core2.js');
-  for (let i = 4; i <= 46; i++) out.push('js/scenes' + i + '.js');
+  for (let i = 4; i <= 47; i++) out.push('js/scenes' + i + '.js');
   return out;
 })();
 // بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.
