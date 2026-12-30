@@ -455,6 +455,14 @@ Object.assign(LEVELS, {
   'f-motor-hbridge': 'i', 'f-motor-snubber': 'i', 'f-motor-current': 'i', 'f-motor-encoder': 'i'
 });
 
+
+// ---------- بخش ۵۵: تعمیر شارژر لپ‌تاپ و آداپتور ----------
+Object.assign(LEVELS, {
+  'f-adp-nopower': 'a', 'f-adp-cap': 'a', 'f-adp-mosfet': 'a',
+  'f-adp-diode': 'a', 'f-adp-feedback': 'a',
+  'f-adp-cable': 'i', 'f-adp-usbc': 'i', 'f-adp-protect': 'a', 'f-adp-thermal': 'i'
+});
+
 module.exports = { LEVELS, LEVEL_INFO, levelOf };
 // ---------- بخش ۵۳: تعمیرگاه پیشرفته (USB-C PD، مبدل‌ها، آب‌خوردگی، خورشیدی، ترمال) ----------
 Object.assign(LEVELS, {

@@ -10,6 +10,7 @@ const SYLLABUS = [
     { n: 'تست قطعه با LCR و تستر: خازن، سلف، ترانزیستور و قطعه‌ی ناشناس', s: 'full', l: ['f-lcrcap', 'f-lcrind', 'f-testtran', 'f-testunknown'] }] },
   { t: 'تغذیه و رگولاتور', icon: '⚡', items: [
     { n: 'ورودی برق و آداپتور', s: 'full', l: ['f-supply'] },
+    { n: 'شارژر لپ‌تاپ و آداپتور: سمت اولیه، خازن ۴۰۰ ولت، فیدبک، USB-C و راندمان', s: 'full', l: ['f-adp-nopower', 'f-adp-cap', 'f-adp-mosfet', 'f-adp-diode', 'f-adp-feedback', 'f-adp-cable', 'f-adp-usbc', 'f-adp-protect', 'f-adp-thermal'] },
     { n: 'فیوز و پولی‌فیوز', s: 'full', l: ['f-fuse'] },
     { n: 'رگولاتور خطی (LDO) و سوئیچینگ', s: 'full', l: ['f-reg'] },
     { n: 'شارژ باتری و مدار شارژ', s: 'full', l: ['f-charge'] },

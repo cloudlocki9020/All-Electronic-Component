@@ -93,7 +93,8 @@ const REPAIR_IDS = [
   // تعمیرگاه پیشرفته — بخش ۵۳
   'f-pd-negotiate', 'f-pd-vbus-fuse', 'f-pd-cc-short', 'f-buck-short', 'f-buck-feedback', 'f-water-ultrasonic', 'f-water-corrosion', 'f-solar-mppt', 'f-thermal-cam'
 ,
-  'f-pb-protect', 'f-pb-boost-sw', 'f-pb-charge-ic', 'f-pb-usbc', 'f-pb-cell-balance', 'f-motor-hbridge', 'f-motor-snubber', 'f-motor-current', 'f-motor-encoder'];
+  'f-pb-protect', 'f-pb-boost-sw', 'f-pb-charge-ic', 'f-pb-usbc', 'f-pb-cell-balance', 'f-motor-hbridge', 'f-motor-snubber', 'f-motor-current', 'f-motor-encoder',
+  'f-adp-nopower', 'f-adp-cap', 'f-adp-mosfet', 'f-adp-diode', 'f-adp-feedback', 'f-adp-cable', 'f-adp-usbc', 'f-adp-protect', 'f-adp-thermal'];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {
   // مبانی و تست قطعه

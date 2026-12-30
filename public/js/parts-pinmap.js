@@ -5,6 +5,20 @@
 // ---- جدول پین‌ها: [شماره/نام, برچسب, سمت] ----
 // side: 'L' چپ، 'R' راست، 'T' بالا، 'B' پایین
 const SPEC = [
+  // ---------- بخش ۵۵: قطعات شارژر لپ‌تاپ و آداپتور ----------
+  ['Laptop Adapter Input Fuse 2A 250V', 'fuse', [['1', 'ورودی', 'L'], ['2', 'خروجی', 'R']]],
+  ['Primary Bulk Capacitor 400V 100uF', 'cap', [['+', 'مثبت', 'T'], ['-', 'منفی', 'B']]],
+  ['Primary PWM Controller IC 8-pin', 'dip8', [['1', 'VCC', 'L'], ['2', 'DRIVE', 'L'], ['3', 'SENSE', 'L'], ['4', 'GND', 'L'], ['5', 'FB', 'R'], ['6', 'RT/CT', 'R'], ['7', 'NC', 'R'], ['8', 'HV', 'R']]],
+  ['Primary Power MOSFET 600V 5A', 'to220', [['G', 'گیت', 'L'], ['D', 'درین', 'L'], ['S', 'سورس', 'L']]],
+  ['Secondary Schottky Diode 10A 60V', 'to220', [['A', 'آند', 'L'], ['K', 'کاتد', 'L']]],
+  ['Output Electrolytic Capacitor 25V 1000uF', 'cap', [['+', 'مثبت', 'T'], ['-', 'منفی', 'B']]],
+  ['TL431 Shunt Voltage Reference', 'sot23', [['1', 'REF', 'L'], ['2', 'K', 'R'], ['3', 'A', 'B']]],
+  ['Optocoupler PC817 Feedback', 'dip4', [['1', 'LED+', 'L'], ['2', 'LED-', 'L'], ['3', 'E', 'R'], ['4', 'C', 'R']]],
+  ['USB-C PD Controller IC', 'qfn16', [['CC1', 'CC1', 'L'], ['CC2', 'CC2', 'L'], ['VBUS', 'VBUS', 'T'], ['GND', 'GND', 'B']]],
+  ['DC Barrel Connector 7.4x5.0mm', 'jack', [['1', 'پین وسط +', 'T'], ['2', 'دیواره -', 'B'], ['3', 'شناسایی', 'R']]],
+  ['USB-C Receptacle 16-pin SMD', 'usbc', [['VBUS', 'توان', 'T'], ['GND', 'زمین', 'B'], ['CC1', 'CC1', 'L'], ['CC2', 'CC2', 'L']]],
+  ['ESD Protection Diode Array SOT-23', 'sot23', [['1', 'خط', 'L'], ['2', 'GND', 'B'], ['3', 'خط ۲', 'R']]],
+  ['Input Bridge Rectifier 2A 1000V', 'dip4', [['~', 'AC ۱', 'L'], ['~', 'AC ۲', 'L'], ['+', 'DC +', 'R'], ['-', 'DC -', 'R']]],
   ['Linear Regulator AMS1117', 'sot223', [['1', 'GND', 'L'], ['2', 'OUT', 'L'], ['3', 'IN', 'L'], ['Tab', 'OUT (پد)', 'B']]],
   ['Linear Regulator LM1117', 'sot223', [['1', 'GND/ADJ', 'L'], ['2', 'OUT', 'L'], ['3', 'IN', 'L'], ['Tab', 'OUT (پد)', 'B']]],
   ['Voltage Regulator LM7805', 'to220', [['1', 'IN', 'B'], ['2', 'GND', 'B'], ['3', 'OUT', 'B']]],

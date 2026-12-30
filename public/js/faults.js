@@ -134,6 +134,7 @@ const REPAIR_GROUPS = [
   { id: 'ups', t: 'یو‌پی‌اس و اینورتر باتری', icon: '🔋', ids: ['f-ups-no-power', 'f-ups-battery', 'f-ups-inverter', 'f-ups-charger-ic', 'f-ups-relay', 'f-inv-mosfet', 'f-inv-driver', 'f-inv-lc-filter', 'f-inv-softstart'], note: 'یو‌پی‌اس بی‌برق، شارژ باتری، خروجی روی باتری، آی‌سی شارژ، رله؛ پل ماسفت، درایور نیم‌پل، فیلتر LC و حفاظت اینورتر' },
   { id: 'upssafe', t: 'ایمنی تعمیر یو‌پی‌اس و کارگاه', icon: '🦺', ids: ['f-ups-safe-open', 'f-ups-hv-cap', 'f-ups-battery-safe', 'f-ups-earth-leak', 'f-ups-short-protect', 'f-ups-hot-touch', 'f-ups-sine-test', 'f-ups-charger-relay', 'f-ups-bench-log'], note: 'آماده‌سازی پیش از باز کردن قاب، خازن ۴۰۰ ولتی و باس DC، باتری سرب-اسید و گاز و اتصال‌کوتاه، ارت و نشتی و کلید محافظ جان، اتصال‌کوتاه و حفاظت OVP/OCP، قطعه‌ی داغ و هیت‌سینک زنده، تست خروجی با لامپ و بار ساختگی، نظم بنچ و گزارش تعمیر؛ تعمیر شارژر و رله: مسیر شارژ ۱۳.۵ ولت، سنس جریان، آی‌سی شارژ و فیدبک، بوبین و کنتاکت، درایور و دیود هرزگرد' },
   { id: 'pro53', t: 'تعمیرگاه پیشرفته: USB-C PD، مبدل، آب‌خوردگی، خورشیدی و ترمال', icon: '🔬', ids: ['f-pd-negotiate', 'f-pd-vbus-fuse', 'f-pd-cc-short', 'f-buck-short', 'f-buck-feedback', 'f-water-ultrasonic', 'f-water-corrosion', 'f-solar-mppt', 'f-thermal-cam'], note: 'مذاکره‌ی USB-C PD و خطوط CC، فیوز و ماسفت VBUS، اتصال‌کوتاه CC و دیود ESD، ماسفت سمت بالای باک و موج SW، فیدبک و سلف، شست‌وشوی برد آب‌خورده با IPA و اولتراسونیک، خوردگی مس و پل مسیر، کنترلر شارژ خورشیدی، پیدا کردن اتصال‌کوتاه با دوربین حرارتی' },
+  { id: 'pro55', t: 'شارژر لپ‌تاپ و آداپتور: سمت اولیه، خازن ۴۰۰ ولت، فیدبک و USB-C', icon: '🔌', ids: ['f-adp-nopower', 'f-adp-cap', 'f-adp-mosfet', 'f-adp-diode', 'f-adp-feedback', 'f-adp-cable', 'f-adp-usbc', 'f-adp-protect', 'f-adp-thermal'], note: 'آی‌سی اولیه و VCC، خازن ۴۰۰ ولت و ESR و ریپل، ماسفت اصلی و شنت سورس، دیود شاتکی و خازن خروجی، فیدبک و TL431 و اپتوکوپلر، کابل و کانکتور DC، مذاکره‌ی USB-C PD و خط CC، دیود حفاظت خروجی، نقطه‌ی داغ و راندمان' },
   { id: 'pro54', t: 'پاوربانک و درایور موتور: حفاظت سلول، مبدل بوست و پل H', icon: '🔋', ids: ['f-pb-protect', 'f-pb-boost-sw', 'f-pb-charge-ic', 'f-pb-usbc', 'f-pb-cell-balance', 'f-motor-hbridge', 'f-motor-snubber', 'f-motor-current', 'f-motor-encoder'], note: 'آی‌سی محافظ و ماسفت BMS، ماسفت و دیود مبدل بوست، آی‌سی شارژ و مقاومت PROG، پورت USB-C و پایه‌های VBUS و CC، تعادل و ظرفیت سلول، ماسفت‌های پل H و گیت‌درایور، دیود هرزگرد و خازن اسنابر، شنت جریان و حفاظت اضافه‌جریان، انکودر و سنسور هال' },
   { id: 'led', t: 'درایور LED و برد روشنایی', icon: '💡', ids: ['f-led-no-light', 'f-led-flicker', 'f-led-strip', 'f-led-constant', 'f-led-dimmer', 'f-led-ic', 'f-led-buck', 'f-led-pfc', 'f-led-solar'], note: 'درایور بی‌نور، ریپل و سوسو، نوار LED، جریان ثابت و شنت، دیمر و تریاک، آی‌سی درایور، باک، PFC و چراغ خورشیدی' },
   { id: 'ac', t: 'کولر گازی (اسپلیت)', icon: '❄️', ids: ['f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display'], note: 'تغذیه‌ی برد داخلی، سنسور و خطای E، فن، رله و فرمان، خط ارتباطی، IPM و درایور سوپاپ' },
@@ -186,7 +187,7 @@ const REPAIR_SKILLS = [
 // دسته‌ی مهارتی هر گروه (کلید گروه → شناسه‌ی مهارت)
 const REPAIR_SKILL_OF = {
   mb: 'digital', lap: 'digital', phone: 'digital', tv: 'digital', console: 'digital', iot: 'iot',
-  psu: 'power', ups: 'power', upssafe: 'safety', pro53: 'power', pro54: 'power', led: 'power', pv: 'power', ev: 'power', ess: 'power', weld: 'power', weldold: 'power',
+  psu: 'power', ups: 'power', upssafe: 'safety', pro53: 'power', pro54: 'power', pro55: 'power', led: 'power', pv: 'power', ev: 'power', ess: 'power', weld: 'power', weldold: 'power',
   cnc: 'motor', router: 'motor', printer3d: 'motor', lift: 'motor', ind: 'motor',
   amp: 'analog', audio: 'analog', lab: 'analog', med: 'safety',
   ac: 'appliance', appl: 'appliance', light: 'appliance',
@@ -206,13 +207,13 @@ const REPAIR_STAIRS = [
   { id: 's4', t: 'پله‌ی ۴ — حرکت و کنترل', icon: '🪜', desc: 'درایور موتور، CNC، روتر، چاپگر سه‌بعدی، آسانسور و PLC.', groups: ['cnc', 'router', 'printer3d', 'lift', 'plc', 'ind'] },
   { id: 's5', t: 'پله‌ی ۵ — خودرو و انرژی', icon: '🪜', desc: 'ECU، BMS، شارژر EV و وسایل نقلیه برقی.', groups: ['ecu', 'bms', 'ev', 'ess', 'ev2'] },
   { id: 's6', t: 'پله‌ی ۶ — تخصصی', icon: '🪜', desc: 'کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، دستگاه اداری، پزشکی و آزمایشگاهی.', groups: ['amp', 'console', 'audio', 'iot', 'esp', 'dc', 'pdu', 'office', 'med', 'lab', 'cctv', 'laser', 'powerbank', 'routerwifi', 'smarthome', 'cctvcam', 'lapmobile', 'bench', 'tabtouch', 'ecudrv', 'mbboard', 'plcsafety', 'plcauto', 'pchardware', 'phoneboard', 'netswitch', 'mikrotik', 'indpsu24', 'mikrotik2'] },
-  { id: 's7', t: 'پله‌ی ۷ — تعمیرگاه پیشرفته و پاوربانک', icon: '🔬', desc: 'USB-C PD، مبدل باک، آب‌خوردگی و خوردگی، شارژ خورشیدی، دوربین حرارتی؛ پاوربانک و درایور موتور.', groups: ['pro53', 'pro54'] },
+  { id: 's7', t: 'پله‌ی ۷ — تعمیرگاه پیشرفته، پاوربانک و آداپتور', icon: '🔬', desc: 'USB-C PD، مبدل باک، آب‌خوردگی و خوردگی، شارژ خورشیدی، دوربین حرارتی؛ پاوربانک، درایور موتور و آداپتور لپ‌تاپ.', groups: ['pro53', 'pro54', 'pro55'] },
 ];
 
 // پیش‌نیاز هر گروه: شناسه‌ی گروه‌هایی که بهتر است قبلاً دیده باشی
 const REPAIR_PREREQ = {
   mb: [], lap: ['mb'], phone: ['mb'], tv: ['psu'], console: ['psu', 'mb'],
-  psu: [], ups: ['psu'], upssafe: ['ups'], pro53: ['ups', 'psu'], pro54: ['psu', 'powerbank'], led: ['psu'], pv: ['psu'], ev: ['psu', 'ecu'], ess: ['psu', 'bms'],
+  psu: [], ups: ['psu'], upssafe: ['ups'], pro53: ['ups', 'psu'], pro54: ['psu', 'powerbank'], pro55: ['psu', 'lap'], led: ['psu'], pv: ['psu'], ev: ['psu', 'ecu'], ess: ['psu', 'bms'],
   weld: ['psu'], weldold: ['weld'], cnc: ['psu', 'ind'], router: ['cnc'], printer3d: ['cnc'],
   lift: ['ind', 'psu'], ind: ['psu'], amp: ['psu'], audio: ['amp'], lab: ['psu'], med: ['psu', 'lab'],
   ac: ['appl'], appl: ['psu'], light: ['led'], ecu: ['psu'], bms: ['psu'], ev2: ['bms', 'ecu'],
