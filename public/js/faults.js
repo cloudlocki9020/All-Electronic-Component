@@ -44,14 +44,44 @@ async function faultsPage() {
   <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(f => catOfFault(f).id === c.id).length}</small></button>`).join('')}</div>
   <p class="muted" id="flcount" role="status"></p>
   <div class="chipbar" role="group" aria-label="سطح">${[['all', 'همه‌ی سطح‌ها', '🎯'], ...Object.values(FLT_LEVELS).map(l => [l.id, l.t, l.icon])].map(([v, t, ic]) => `<button class="cchip lvchip ${F.lv === v ? 'on' : ''}" data-lv="${v}">${ic} ${t} <small>${v === 'all' ? list.length : list.filter(f => (f.level || 'i') === v).length}</small></button>`).join('')}</div>
-  <div class="flgrid" id="flgrid"></div>`;
+  <div class="flchips" id="flchips" role="group" aria-label="فیلترهای فعال"></div>
+  <div class="flgrid" id="flgrid"></div>
+  <p class="flmore" id="flmore"></p>`;
   const grid = document.getElementById('flgrid'), cnt = document.getElementById('flcount');
+  const chips = document.getElementById('flchips'), more = document.getElementById('flmore');
+  // نوار «فیلترهای فعال»: هر فیلتر روشن یک قرص با ✕ دارد تا کاربر بفهمد چرا فهرست کوتاه شده.
+  const activeChips = () => {
+    const out = [];
+    if (F.q.trim()) out.push(['q', `🔎 «${esc(F.q.trim())}»`]);
+    if (F.st !== 'all') out.push(['st', F.st === 'done' ? '✅ تمام‌شده' : '⬜ انجام‌نشده']);
+    if (F.cat !== 'all') { const c = CATS.find(x => x.id === F.cat); if (c) out.push(['cat', `${c.icon} ${esc(c.t)}`]); }
+    if (F.lv !== 'all') { const l = FLT_LEVELS[F.lv]; if (l) out.push(['lv', `${l.icon} ${l.t}`]); }
+    return out;
+  };
   const draw = () => {
     const out = filterFaults(list, F, dn, catOfFault).filter(f => F.lv === 'all' || (f.level || 'i') === F.lv);
     app.querySelectorAll('[data-st]').forEach(b => { const on = b.dataset.st === F.st; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     app.querySelectorAll('[data-cat]').forEach(b => { const on = b.dataset.cat === F.cat; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     app.querySelectorAll('[data-lv]').forEach(b => { const on = b.dataset.lv === F.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     cnt.textContent = out.length === list.length ? '' : `${out.length} درس پیدا شد`;
+    if (chips) {
+      const ac = activeChips();
+      chips.innerHTML = ac.length ? ac.map(([k, t]) => `<button class="cchip" data-clear="${k}" title="برداشتن این فیلتر">${t} ✕</button>`).join('')
+        + `<button class="cchip flreset" data-clear="all">پاک کردن همه</button>` : '';
+      chips.querySelectorAll('[data-clear]').forEach(b => b.onclick = () => {
+        const k = b.dataset.clear;
+        if (k === 'all' || k === 'q') { F.q = ''; const q = document.getElementById('fq'); if (q) q.value = ''; }
+        if (k === 'all' || k === 'st') F.st = 'all';
+        if (k === 'all' || k === 'cat') F.cat = 'all';
+        if (k === 'all' || k === 'lv') F.lv = 'all';
+        draw();
+      });
+    }
+    if (more) {
+      const rest = list.length - out.length;
+      more.innerHTML = rest > 0 ? `از <b>${list.length}</b> درس، <b>${out.length}</b> درس با این فیلترها نمایش داده می‌شود و <b>${rest}</b> درس پنهان است.` : '';
+      more.hidden = rest <= 0;
+    }
     grid.innerHTML = out.length ? out.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
       <span class="flart">${fltSceneThumb(f)}</span>
       <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
@@ -102,11 +132,14 @@ const REPAIR_GROUPS = [
   { id: 'amp', t: 'آمپلی‌فایر و اسپیکر اکتیو', icon: '🔊', ids: ['f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd'], note: 'بی‌برق و ریل دوگانه، آی‌سی توان، پری‌آمپ و وزوز، رله‌ی حفاظت، بلندگو و کراس‌اور، منبع سوئیچینگ، BTL و طبقه‌ی D' },
   { id: 'ev', t: 'شارژر EV و ایستگاه شارژ', icon: '🚗', ids: ['f-evse-no-power', 'f-evse-contactor', 'f-evse-pilot', 'f-evse-prox', 'f-evse-meter', 'f-obc-hv', 'f-obc-igbt', 'f-obc-dcdc', 'f-obc-comm'], note: 'ایستگاه بی‌برق، کنتاکتور، خط CP و PP، اندازه‌گیری انرژی؛ باس HV، IGBT و PFC، مبدل DC-DC و CAN' },
   { id: 'ups', t: 'یو‌پی‌اس و اینورتر باتری', icon: '🔋', ids: ['f-ups-no-power', 'f-ups-battery', 'f-ups-inverter', 'f-ups-charger-ic', 'f-ups-relay', 'f-inv-mosfet', 'f-inv-driver', 'f-inv-lc-filter', 'f-inv-softstart'], note: 'یو‌پی‌اس بی‌برق، شارژ باتری، خروجی روی باتری، آی‌سی شارژ، رله؛ پل ماسفت، درایور نیم‌پل، فیلتر LC و حفاظت اینورتر' },
+  { id: 'upssafe', t: 'ایمنی تعمیر یو‌پی‌اس و کارگاه', icon: '🦺', ids: ['f-ups-safe-open', 'f-ups-hv-cap', 'f-ups-battery-safe', 'f-ups-earth-leak', 'f-ups-short-protect', 'f-ups-hot-touch', 'f-ups-sine-test', 'f-ups-charger-relay', 'f-ups-bench-log'], note: 'آماده‌سازی پیش از باز کردن قاب، خازن ۴۰۰ ولتی و باس DC، باتری سرب-اسید و گاز و اتصال‌کوتاه، ارت و نشتی و کلید محافظ جان، اتصال‌کوتاه و حفاظت OVP/OCP، قطعه‌ی داغ و هیت‌سینک زنده، تست خروجی با لامپ و بار ساختگی، نظم بنچ و گزارش تعمیر؛ تعمیر شارژر و رله: مسیر شارژ ۱۳.۵ ولت، سنس جریان، آی‌سی شارژ و فیدبک، بوبین و کنتاکت، درایور و دیود هرزگرد' },
+  { id: 'pro53', t: 'تعمیرگاه پیشرفته: USB-C PD، مبدل، آب‌خوردگی، خورشیدی و ترمال', icon: '🔬', ids: ['f-pd-negotiate', 'f-pd-vbus-fuse', 'f-pd-cc-short', 'f-buck-short', 'f-buck-feedback', 'f-water-ultrasonic', 'f-water-corrosion', 'f-solar-mppt', 'f-thermal-cam'], note: 'مذاکره‌ی USB-C PD و خطوط CC، فیوز و ماسفت VBUS، اتصال‌کوتاه CC و دیود ESD، ماسفت سمت بالای باک و موج SW، فیدبک و سلف، شست‌وشوی برد آب‌خورده با IPA و اولتراسونیک، خوردگی مس و پل مسیر، کنترلر شارژ خورشیدی، پیدا کردن اتصال‌کوتاه با دوربین حرارتی' },
   { id: 'led', t: 'درایور LED و برد روشنایی', icon: '💡', ids: ['f-led-no-light', 'f-led-flicker', 'f-led-strip', 'f-led-constant', 'f-led-dimmer', 'f-led-ic', 'f-led-buck', 'f-led-pfc', 'f-led-solar'], note: 'درایور بی‌نور، ریپل و سوسو، نوار LED، جریان ثابت و شنت، دیمر و تریاک، آی‌سی درایور، باک، PFC و چراغ خورشیدی' },
   { id: 'ac', t: 'کولر گازی (اسپلیت)', icon: '❄️', ids: ['f-ac-no-power', 'f-ac-sensor', 'f-ac-fan', 'f-ac-relay', 'f-ac-comm', 'f-ac-inverter', 'f-ac-ipm', 'f-ac-thyristor', 'f-ac-display'], note: 'تغذیه‌ی برد داخلی، سنسور و خطای E، فن، رله و فرمان، خط ارتباطی، IPM و درایور سوپاپ' },
   { id: 'appl', t: 'لوازم خانگی (لباسشویی و یخچال)', icon: '🌀', ids: ['f-wm-no-power', 'f-wm-relay', 'f-wm-inverter', 'f-wm-sensor', 'f-wm-display', 'f-rf-power', 'f-rf-defrost', 'f-rf-compressor', 'f-rf-fan', 'f-rf-display'], note: 'منبع تغذیه و رله‌های لباسشویی، درایور BLDC، سنسور و پنل، برد یخچال، دفروست، کمپرسور، فن و نمایشگر' },
   { id: 'ecu', t: 'برد خودرو (ECU)', icon: '🚗', ids: ['f-ecu-power', 'f-ecu-sensor', 'f-ecu-can', 'f-ecu-output', 'f-ecu-flash'], note: 'برق KL30/KL15، سنسور و مرجع ۵ ولت، خط CAN، درایور عملگر، فلش و ایموبیلایزر' },
-  { id: 'weldold', t: 'اینورتر جوشکاری — خروجی و فیدبک', icon: '⚡', ids: ['f-weld-output', 'f-weld-feedback'], note: 'ترانس و دیود خروجی، فیدبک جریان' },
+  { id: 'weldold', t: 'اینورتر جوشکاری — خروجی و فیدبک', icon: '⚡', ids: ['f-weld-output', 'f-weld-feedback'], note: 'ترانس و دیود خروجی، فیدبک جریان' }
+,
   { id: 'powerbank', t: 'پاوربانک و شارژر همراه', icon: '🔋', ids: ['f-pb-nopower', 'f-pb-charge', 'f-pb-boost', 'f-pb-usb', 'f-pb-led', 'f-pb-cell'], note: 'سلول خالی و BMS، شارژ نشدن، مبدل بوست ۵ ولت، پورت USB شل، نمایشگر LED، سلول بادکرده' },
   { id: 'routerwifi', t: 'مودم و روتر وای‌فای', icon: '📶', ids: ['f-rt-psu', 'f-rt-wifi', 'f-rt-wan', 'f-rt-lan', 'f-rt-fw', 'f-rt-usb'], note: 'آداپتور و ری‌استارت، وای‌فای و آنتن، پورت WAN و اینترنت، پورت‌های LAN، فریمور خراب، پورت USB' },
   { id: 'tablet', t: 'تبلت و نمایشگر لمسی', icon: '📱', ids: ['f-tab-nopower', 'f-tab-charge', 'f-tab-touch', 'f-tab-lcd', 'f-tab-wifi'], note: 'بی‌برق، شارژ کند، لمس و دیجیتایزر، تصویر و بک‌لایت، وای‌فای ناپایدار' },
@@ -152,7 +185,7 @@ const REPAIR_SKILLS = [
 // دسته‌ی مهارتی هر گروه (کلید گروه → شناسه‌ی مهارت)
 const REPAIR_SKILL_OF = {
   mb: 'digital', lap: 'digital', phone: 'digital', tv: 'digital', console: 'digital', iot: 'iot',
-  psu: 'power', ups: 'power', led: 'power', pv: 'power', ev: 'power', ess: 'power', weld: 'power', weldold: 'power',
+  psu: 'power', ups: 'power', upssafe: 'safety', pro53: 'power', led: 'power', pv: 'power', ev: 'power', ess: 'power', weld: 'power', weldold: 'power',
   cnc: 'motor', router: 'motor', printer3d: 'motor', lift: 'motor', ind: 'motor',
   amp: 'analog', audio: 'analog', lab: 'analog', med: 'safety',
   ac: 'appliance', appl: 'appliance', light: 'appliance',
@@ -168,16 +201,17 @@ const REPAIR_SKILL_OF = {
 const REPAIR_STAIRS = [
   { id: 's1', t: 'پله‌ی ۱ — پایه‌ها', icon: '🪜', desc: 'اول ابزار و ترتیب خطایابی را یاد بگیر، بعد وارد اولین گروه‌ها شو.', groups: ['psu', 'mb'] },
   { id: 's2', t: 'پله‌ی ۲ — دستگاه‌های رایج', icon: '🪜', desc: 'لپ‌تاپ، موبایل، تلویزیون و لوازم خانگی؛ بیشترین کاری که در کارگاه می‌آید.', groups: ['lap', 'phone', 'tv', 'appl', 'ac', 'tablet', 'gpu', 'kitchen', 'smallapp', 'coffee', 'clean', 'hvac'] },
-  { id: 's3', t: 'پله‌ی ۳ — قدرت و روشنایی', icon: '🪜', desc: 'منبع تغذیه، درایور LED، یو‌پی‌اس و اینورتر؛ اینجا ولتاژ بالا و احتیاط جدی.', groups: ['led', 'ups', 'light', 'pv', 'weld', 'weldold'] },
+  { id: 's3', t: 'پله‌ی ۳ — قدرت و روشنایی', icon: '🪜', desc: 'منبع تغذیه، درایور LED، یو‌پی‌اس و اینورتر؛ اینجا ولتاژ بالا و احتیاط جدی.', groups: ['led', 'ups', 'upssafe', 'light', 'pv', 'weld', 'weldold'] },
   { id: 's4', t: 'پله‌ی ۴ — حرکت و کنترل', icon: '🪜', desc: 'درایور موتور، CNC، روتر، چاپگر سه‌بعدی، آسانسور و PLC.', groups: ['cnc', 'router', 'printer3d', 'lift', 'plc', 'ind'] },
   { id: 's5', t: 'پله‌ی ۵ — خودرو و انرژی', icon: '🪜', desc: 'ECU، BMS، شارژر EV و وسایل نقلیه برقی.', groups: ['ecu', 'bms', 'ev', 'ess', 'ev2'] },
-  { id: 's6', t: 'پله‌ی ۶ — تخصصی', icon: '🪜', desc: 'کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، دستگاه اداری، پزشکی و آزمایشگاهی.', groups: ['amp', 'console', 'audio', 'iot', 'esp', 'dc', 'pdu', 'office', 'med', 'lab', 'cctv', 'laser', 'powerbank', 'routerwifi', 'smarthome', 'cctvcam', 'lapmobile', 'bench', 'tabtouch', 'ecudrv', 'mbboard', 'plcsafety', 'plcauto', 'pchardware', 'phoneboard', 'netswitch', 'mikrotik', 'indpsu24', 'mikrotik2'] }
+  { id: 's6', t: 'پله‌ی ۶ — تخصصی', icon: '🪜', desc: 'کنسول بازی، صدا و هدفون، IoT، دیتاسنتر، دستگاه اداری، پزشکی و آزمایشگاهی.', groups: ['amp', 'console', 'audio', 'iot', 'esp', 'dc', 'pdu', 'office', 'med', 'lab', 'cctv', 'laser', 'powerbank', 'routerwifi', 'smarthome', 'cctvcam', 'lapmobile', 'bench', 'tabtouch', 'ecudrv', 'mbboard', 'plcsafety', 'plcauto', 'pchardware', 'phoneboard', 'netswitch', 'mikrotik', 'indpsu24', 'mikrotik2'] },
+  { id: 's7', t: 'پله‌ی ۷ — تعمیرگاه پیشرفته', icon: '🔬', desc: 'USB-C PD، مبدل باک، آب‌خوردگی و خوردگی، شارژ خورشیدی و پیدا کردن اتصال‌کوتاه با دوربین حرارتی.', groups: ['pro53'] },
 ];
 
 // پیش‌نیاز هر گروه: شناسه‌ی گروه‌هایی که بهتر است قبلاً دیده باشی
 const REPAIR_PREREQ = {
   mb: [], lap: ['mb'], phone: ['mb'], tv: ['psu'], console: ['psu', 'mb'],
-  psu: [], ups: ['psu'], led: ['psu'], pv: ['psu'], ev: ['psu', 'ecu'], ess: ['psu', 'bms'],
+  psu: [], ups: ['psu'], upssafe: ['ups'], pro53: ['ups', 'psu'], led: ['psu'], pv: ['psu'], ev: ['psu', 'ecu'], ess: ['psu', 'bms'],
   weld: ['psu'], weldold: ['weld'], cnc: ['psu', 'ind'], router: ['cnc'], printer3d: ['cnc'],
   lift: ['ind', 'psu'], ind: ['psu'], amp: ['psu'], audio: ['amp'], lab: ['psu'], med: ['psu', 'lab'],
   ac: ['appl'], appl: ['psu'], light: ['led'], ecu: ['psu'], bms: ['psu'], ev2: ['bms', 'ecu'],

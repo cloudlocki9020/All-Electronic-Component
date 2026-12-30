@@ -117,7 +117,7 @@ async function homePage(track) {
 
 // بارگذاری تنبل اسکریپت صفحه‌ها: bench.js، about.js، project.js و admin.js فقط وقتی آن صفحه باز شود
 // دانلود می‌شوند (پیش‌تر هر چهار تا در بار اول صفحه، حتی برای بازدیدکننده‌ی خانه، گرفته می‌شدند)
-const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js' };
+const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js', upsmap: 'js/upsmap.js' };
 function loadPageScript(name) {
   const src = PAGE_SCRIPTS[name];
   if (!src) return Promise.resolve();
@@ -145,6 +145,7 @@ async function render() {
     else if (r.name === 'bench') { await loadPageScript('bench'); await benchPage(r.arg); }
     else if (r.name === 'board') await board();
     else if (r.name === 'about') { await loadPageScript('about'); await aboutPage(); }
+    else if (r.name === 'upsmap') { await loadPageScript('upsmap'); await upsMapPage(); }
     else if (r.name === 'project') { await loadPageScript('project'); await projectPage(); }
     else if (r.name === 'login') await loginPage();
     else if (r.name === 'admin') { await loadPageScript('admin'); await adminPage(); }

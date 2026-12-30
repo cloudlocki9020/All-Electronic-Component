@@ -611,10 +611,29 @@ const SPEC = [
   ['Power Button Flex 2P', 'chip2', [['1', 'سیگنال پاور', 'L'], ['2', 'زمین', 'R']]],
   ['Volume Button Flex 3P', 'sot23', [['1', 'صدای کم', 'L'], ['2', 'صدای زیاد', 'L'], ['3', 'زمین', 'R']]],
   ['LED Backlight Strip 32 inch', 'sot23', [['LED+', 'آند رشته', 'L'], ['LED-', 'کاتد رشته', 'L'], ['GND', 'زمین', 'R']]],
+  // ── قطعات بخش ۲۱: تعمیرگاه پیشرفته ──
+  ['ESD Protection Diode USBLC6-2', 'sot23_6', [['1', 'I/O1', 'L'], ['2', 'GND', 'L'], ['3', 'I/O2', 'L'], ['4', 'I/O2', 'R'], ['5', 'VBUS', 'R'], ['6', 'I/O1', 'R']]],
+  ['VBUS Load Switch MOSFET', 'sot23', [['1', 'G', 'L'], ['2', 'S', 'L'], ['3', 'D', 'R']]],
+  ['Synchronous Buck MOSFET', 'sot23', [['1', 'G', 'L'], ['2', 'S', 'L'], ['3', 'D', 'R']]],
+  ['Buck Inductor SMD 4.7uH', 'chip2', [['1', 'پایه ۱', 'L'], ['2', 'پایه ۲', 'R']]],
+  ['MPPT Solar Charge Controller IC', 'qfn24', [['1', 'PV+', 'L'], ['2', 'BAT+', 'L'], ['3', 'CS', 'L'], ['4', 'FB', 'L'], ['5', 'DRV', 'L'], ['6', 'GND', 'L'], ['24', 'VCC', 'R']]],
+  ['Current Sense Shunt Resistor', 'chip2', [['1', 'ورودی جریان', 'L'], ['2', 'خروجی جریان', 'R']]],
+  ['USB-C Power Tester', 'dip4', [['1', 'IN', 'L'], ['2', 'OUT', 'L'], ['3', 'CC', 'L'], ['4', 'GND', 'L']]],
+  ['Thermal Camera Module', 'dip4', [['1', 'VCC', 'L'], ['2', 'GND', 'L'], ['3', 'SDA', 'L'], ['4', 'SCL', 'L']]],
+  ['Ultrasonic Cleaner Solution', 'sip4', [['1', 'محلول', 'B']]],
 ];
 
 // ---- راهنمای خواندن هر نقشه ----
 const NOTES = {
+  'ESD Protection Diode USBLC6-2': 'آرایه‌ی دیود محافظ خطوط USB-C و CC؛ کنار پورت. پایه‌ی GND وسط به زمین و VBUS به ریل پورت می‌رود.',
+  'VBUS Load Switch MOSFET': 'SOT-23 از بالا: گیت، سورس، درین. گیت با فرمان آی‌سی بالا می‌رود و VBUS را به باس داخلی وصل می‌کند.',
+  'Synchronous Buck MOSFET': 'SOT-23: گیت از آی‌سی سوئیچر، سورس به SW یا زمین، درین به ورودی یا SW. مقاومت D-S نزدیک صفر یعنی سوخته.',
+  'Buck Inductor SMD 4.7uH': 'دو سر بدون قطبیت؛ یک سر به SW و سر دیگر به خروجی و خازن. مقدار با LCR متر سنجیده می‌شود.',
+  'MPPT Solar Charge Controller IC': 'QFN-24: PV+ و BAT+ ورودی و خروجی، CS سنس جریان (شنت) و FB فیدبک ولتاژ باتری. DRV فرمان ماسفت شارژ است.',
+  'Current Sense Shunt Resistor': 'دو سر بدون قطبیت؛ در مسیر جریان سری می‌شود و افت ولتاژ کوچک آن جریان را نشان می‌دهد.',
+  'USB-C Power Tester': 'بین شارژر و کابل می‌نشیند: IN از شارژر، OUT به دستگاه، CC خط مذاکره و GND زمین.',
+  'Thermal Camera Module': 'VCC و GND تغذیه، SDA/SCL خروجی داده. رو به برد بگیر تا نقطه‌ی داغ را نشان دهد.',
+  'Ultrasonic Cleaner Solution': 'مایع حمام اولتراسونیک؛ با IPA ۹۹٪ برای برد آب‌خورده استفاده می‌شود. کریستال و سنسور فشار را جدا کن.',
   'Linear Regulator AMS1117': 'دید از بالا. پین ۱ GND، پین ۲ OUT، پین ۳ IN و پد بزرگ (Tab) هم به OUT وصل است.',
   'Linear Regulator LM1117': 'هم‌پایه با AMS1117؛ در نسخه‌ی قابل‌تنظیم پین ۱ به ADJ می‌رود (با مقاومت به OUT و GND).',
   'Voltage Regulator LM7805': 'TO-220 از نمای روی نوشته، پایه‌ها رو به پایین: چپ IN، وسط GND، راست OUT.',

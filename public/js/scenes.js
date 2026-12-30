@@ -244,14 +244,18 @@ const SCENE_FILE = {
   plcvfd:'scenes41', plcstep:'scenes41', plcpid:'scenes41', plcdiag:'scenes41', plccj:'scenes41', plcsoft:'scenes41', plcservo:'scenes41', plcmbtcp:'scenes41', plcload:'scenes41', plcshield:'scenes41',
   pcnoboot:'scenes42', pcheat:'scenes42', pcnoimg:'scenes42', pcusb3:'scenes42', pccmos:'scenes42', pcpsu:'scenes42', pchdd:'scenes42', pcramslot:'scenes42', pcgpufan:'scenes42', pcaudio:'scenes42', phchgic:'scenes42', phlcdfl:'scenes42', phpwrkey:'scenes42', phspk:'scenes42', phcam:'scenes42', phemmc:'scenes42', phsim:'scenes42', phwifi:'scenes42', phbl:'scenes42', phport:'scenes42', swpoe:'scenes42', swloop:'scenes42', swuplink:'scenes42', swseg:'scenes42', swconsole:'scenes42', swpsu:'scenes42', swopt:'scenes42', swmac:'scenes42', swmgmt:'scenes42', swfw:'scenes42', mkboot:'scenes42', mklic:'scenes42', mkmgmt:'scenes42', mkbband:'scenes42', mkbrdg:'scenes42', mkfwl:'scenes42', mkdhcp:'scenes42', mkwireless:'scenes42', mkportal:'scenes42', mkbkup:'scenes42',
   indnp:'scenes43', indtrim:'scenes43', indfuse:'scenes43', inddok:'scenes43', indpar:'scenes43', indred:'scenes43', indrail:'scenes43', indrcd:'scenes43', indmcb:'scenes43', indct:'scenes43',
-  mknat:'scenes44', mkpfwd:'scenes44', mkchain:'scenes44', mkconn:'scenes44', mklog:'scenes44', mkvpn:'scenes44', mkroute:'scenes44', mkqos:'scenes44', mkupg:'scenes44', mkmon:'scenes44'
+  mknat:'scenes44', mkpfwd:'scenes44', mkchain:'scenes44', mkconn:'scenes44', mklog:'scenes44', mkvpn:'scenes44', mkroute:'scenes44', mkqos:'scenes44', mkupg:'scenes44', mkmon:'scenes44',
+  upsafe:'scenes45', upshvc:'scenes45', upsbsafe:'scenes45', upsearth:'scenes45', upsshort:'scenes45', upshot:'scenes45', upssine:'scenes45', upschgrel:'scenes45', upslog:'scenes45',
+  // صحنه‌های بخش ۵۳ (تعمیرگاه پیشرفته) در scenes46.js
+  pdneg:'scenes46', pdbus:'scenes46', pdbus2:'scenes46', bucksw:'scenes46', bucksw2:'scenes46',
+  watclean:'scenes46', watclean2:'scenes46', solarchg:'scenes46', thermcam:'scenes46'
 };
 
 // فهرست فایل‌های صحنه (برای پیش‌بارگذاری آفلاین/گروهی؛ بارگذاری واقعی تک‌فایلی است)
 const SCENE_FILES = (() => {
   const out = [];
   out.push('js/scenes-core1.js', 'js/scenes-core2.js');
-  for (let i = 4; i <= 44; i++) out.push('js/scenes' + i + '.js');
+  for (let i = 4; i <= 46; i++) out.push('js/scenes' + i + '.js');
   return out;
 })();
 // بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.
@@ -334,6 +338,7 @@ function fltMount(host, f) {
 // درس را نشان می‌دهد (بر اساس دسته‌ی درس: مبانی، تغذیه، سیگنال، بورد، ابزار، تعمیرات).
 // هر کارت ۲ نماد ندارد؛ فقط ۵-۶ تگ و ≈۷۰۰ بایت است، پس فهرست ۳۳۷ درسی سبک می‌ماند.
 const THUMB_HUE = { core: 210, power: 30, signal: 268, board: 148, tools: 195, repair: 12, other: 232 };
+// آیکون موضوعی هر دسته. هر کدام فقط ۱ تا ۳ path است تا کارت‌ها سبک بمانند.
 const THUMB_ICON = {
   core: '<path d="M96 148 h46 v20 h-46 z M128 60 h84 v44 h-84 z" fill="#f4c15d"/><path d="M150 100 v-22 M160 100 v-22 M170 100 v-22 M196 82 h22" stroke="#7fd7ff" stroke-width="7" stroke-linecap="round"/>',
   power: '<rect x="120" y="58" width="80" height="46" rx="8" fill="#2b6cb0"/><path d="M90 81 h30 M200 81 h30 M96 132 h128 M118 132 v28 M146 132 v28 M174 132 v28 M202 132 v28" stroke="#7fd7ff" stroke-width="7" stroke-linecap="round"/>',
@@ -342,12 +347,28 @@ const THUMB_ICON = {
   tools: '<rect x="96" y="52" width="128" height="112" rx="14" fill="#1b2436"/><path d="M112 72 h96 v36 h-96 z M126 96 h20 l10 -14 10 20 10 -12 12 12" stroke="#7fd7ff" stroke-width="6" stroke-linecap="round"/>',
   repair: '<path d="M120 62 l24 24 -14 14 -24 -24 z M196 66 l26 26 12 -12 -26 -26 z" fill="#f4c15d"/><path d="M130 100 l54 54 14 -14 -54 -54 z" stroke="#9fb2d4" stroke-width="8" stroke-linecap="round"/>',
   other: '<path d="M96 70 a34 34 0 0 1 68 0 v70 a22 22 0 0 1 -44 0 z" fill="#2b6cb0"/><path d="M130 108 h34 M198 84 h34 v56 h-34 z" stroke="#7fd7ff" stroke-width="6" stroke-linecap="round"/>',
+  // ایمنی کار (درس‌های بخش ۵۲ و درس‌های مشابه): سپر با علامت هشدار
+  safety: '<path d="M160 42 l74 28 v52 c0 42 -32 68 -74 84 -42 -16 -74 -42 -74 -84 V70 z" fill="#1b2436" stroke="#ffd23f" stroke-width="7"/><path d="M160 92 v34" stroke="#ffd23f" stroke-width="12" stroke-linecap="round"/><circle cx="160" cy="152" r="8" fill="#ffd23f"/>',
+  // باتری و اینورتر (یو‌پی‌اس، اینورتر باتری، شارژر)
+  battery: '<rect x="104" y="64" width="104" height="84" rx="12" fill="#1b2436" stroke="#34c97a" stroke-width="7"/><rect x="140" y="50" width="32" height="14" rx="5" fill="#34c97a"/><path d="M172 84 l-26 34 h20 l-10 30 34 -44 h-20 z" fill="#ffd23f"/>'
+};
+// نشان موضوعی روی کارت درس: درس‌های ایمنی سپر و درس‌های باتری/اینورتر آیکون باتری می‌گیرند.
+// روی خودِ `meter` تصمیم می‌گیریم (نه روی عنوان فارسی) تا با تغییر متن، تصویر هم عوض نشود.
+const THUMB_METER_ART = [
+  [/^(upsafe|upshvc|upsbsafe|upsearth|upsshort|upshot|upssine|upslog|safe)/, 'safety'],
+  [/^(ups|inv|batt|obc|ev|pv|ess|bms)/, 'battery']
+];
+const thumbKind = f => {
+  const m = String((f && f.meter) || '');
+  for (const [re, kind] of THUMB_METER_ART) if (re.test(m)) return kind;
+  return null;
 };
 function fltSceneThumb(f) {
   const n = ++__scSeq;
   const cat = (typeof catOfFault === 'function' ? catOfFault(f) : null) || { id: 'other', icon: '', t: '' };
-  const hue = THUMB_HUE[cat.id] || 232;
-  const art = THUMB_ICON[cat.id] || THUMB_ICON.other;
+  const kind = thumbKind(f);
+  const hue = kind === 'safety' ? 44 : (kind === 'battery' ? 165 : (THUMB_HUE[cat.id] || 232));
+  const art = THUMB_ICON[kind] || THUMB_ICON[cat.id] || THUMB_ICON.other;
   return `<svg viewBox="0 0 320 200" width="320" height="200" preserveAspectRatio="xMidYMid slice" class="fltscene fltthumb" direction="ltr" aria-hidden="true">
     <defs><linearGradient id="scThumb-${n}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue} 62% 44%)"/><stop offset="1" stop-color="hsl(${(hue + 40) % 360} 66% 24%)"/></linearGradient></defs>
     <rect width="320" height="200" rx="14" fill="url(#scThumb-${n})"/>

@@ -8,7 +8,8 @@ const TRACKS = [
   { id: 'signal', t: 'سیگنال و دیجیتال', icon: '📈', desc: 'آی‌سی، کریستال، حافظه و فریمور' },
   { id: 'board', t: 'رفع عیب بورد', icon: '🧰', desc: 'برد روشن نمی‌شود، بوت‌لوپ، USB، شارژ، داغ‌شدن، نمایشگر، اترنت' },
   { id: 'tools', t: 'کار با ابزار اندازه‌گیری', icon: '📏', desc: 'مولتی‌متر از صفر (ولتاژ، مقاومت، جریان، نوک‌گذاری) و اسیلوسکوپ (ریپل، کلاک، PWM)' },
-  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، برد صنعتی و CNC، کولر گازی، لوازم خانگی، درایور LED، یو‌پی‌اس، شارژر EV، آمپلی‌فایر، اینورتر خورشیدی و جوش، ECU خودرو' },
+  { id: 'repair', t: 'تعمیرات انواع بورد', icon: '🛠️', desc: 'مادربرد، لپ‌تاپ، موبایل، تلویزیون، منبع تغذیه، برد صنعتی و CNC، کولر گازی، لوازم خانگی، درایور LED، یو‌پی‌اس، شارژر EV، آمپلی‌فایر، اینورتر خورشیدی و جوش، ECU خودرو' },
+
 
 ];
 
@@ -86,7 +87,11 @@ const REPAIR_IDS = [
   // منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق — بخش ۵۰
   'f-ind-psu24-np', 'f-ind-psu24-trim', 'f-ind-psu24-fuse', 'f-ind-psu24-red', 'f-ind-psu24-parallel', 'f-ind-psu24-redund', 'f-ind-psu24-rail', 'f-ind-rcd', 'f-ind-breaker', 'f-ind-ct',
   // میکروتیک ۲: فایروال، NAT، تونل و پایش — بخش ۵۱
-  'f-mk-fw-nat', 'f-mk-fw-portfwd', 'f-mk-fw-rules', 'f-mk-fw-conn', 'f-mk-fw-log', 'f-mk-tunnel-vpn', 'f-mk-route', 'f-mk-qos', 'f-mk-upgrade', 'f-mk-monitor'
+  'f-mk-fw-nat', 'f-mk-fw-portfwd', 'f-mk-fw-rules', 'f-mk-fw-conn', 'f-mk-fw-log', 'f-mk-tunnel-vpn', 'f-mk-route', 'f-mk-qos', 'f-mk-upgrade', 'f-mk-monitor',
+  // ایمنی تعمیر یو‌پی‌اس و کارگاه — بخش ۵۲
+  'f-ups-safe-open', 'f-ups-hv-cap', 'f-ups-battery-safe', 'f-ups-earth-leak', 'f-ups-short-protect', 'f-ups-hot-touch', 'f-ups-sine-test', 'f-ups-charger-relay', 'f-ups-bench-log',
+  // تعمیرگاه پیشرفته — بخش ۵۳
+  'f-pd-negotiate', 'f-pd-vbus-fuse', 'f-pd-cc-short', 'f-buck-short', 'f-buck-feedback', 'f-water-ultrasonic', 'f-water-corrosion', 'f-solar-mppt', 'f-thermal-cam'
 ];
 // دسته‌بندی درس‌های خطایابی (کلید meter هر درس) به مسیر
 const TRACK_OF_METER = {

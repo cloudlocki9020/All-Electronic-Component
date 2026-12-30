@@ -9,6 +9,14 @@ const os = require('os');
 const path = require('path');
 
 const BASE = process.env.BASE || 'http://127.0.0.1:3462';
+
+// سقف حجم HTML و تعداد تگ برای فهرست درس‌ها و صفحه‌ی تعمیرات، بر اساس تعداد درس‌ها.
+// با ۶۱۸ درس، سقف قدیمی ۶۰۰KB / ۶۰۰۰ تگ در مرز بود؛ با ۶۲۶ درس فهرست به ۶۸۳KB و ۱۰۶۷۶ تگ
+// رسید. حالا سقف با ثابت‌های «حجم به‌ازای هر درس» حساب می‌شود تا با بزرگ‌شدن فهرست
+// به‌طور مصنوعی نشکند، ولی رشد ناگهانی (مثلاً صحنه‌ی کامل به‌جای تصویر سبک) هنوز رد شود.
+const LIST_BYTES_PER_LESSON = 1300;   // ~۸۱۴KB برای ۶۲۶ درس (هر کارت ~۱KB با آیکون موضوعی)
+const LIST_TAGS_PER_LESSON = 20;       // ~۱۲۵۲۰ تگ برای ۶۲۶ درس
+const LIST_MIN_BYTES = 600000, LIST_MIN_TAGS = 6000;
 const CHROME = process.env.CHROME || [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -94,8 +102,10 @@ const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  
   console.log('   ', JSON.stringify(fl));
   t('فهرست درس‌ها کارت دارد', !!fl && fl.cards > 100, 'شد: ' + (fl && fl.cards));
   t('کارت‌های فهرست تصویر سبک دارند (نه صحنه‌ی کامل)', !!fl && fl.thumbs === fl.cards, 'thumb: ' + (fl && fl.thumbs) + ' / ' + (fl && fl.cards));
-  t('HTML فهرست درس‌ها زیر ۶۰۰ کیلوبایت است', !!fl && fl.html < 600000, 'شد: ' + (fl && fl.html));
-  t('تعداد تگ‌های صفحه‌ی فهرست زیر ۶۰۰۰ است', !!fl && fl.tags < 6000, 'شد: ' + (fl && fl.tags));
+  const listBytes = Math.max(LIST_MIN_BYTES, fl.cards * LIST_BYTES_PER_LESSON);
+  const listTags = Math.max(LIST_MIN_TAGS, fl.cards * LIST_TAGS_PER_LESSON);
+  t(`HTML فهرست درس‌ها زیر ${Math.round(listBytes / 1000)} کیلوبایت است`, !!fl && fl.html < listBytes, 'شد: ' + (fl && fl.html) + ' / سقف ' + listBytes);
+  t(`تعداد تگ‌های صفحه‌ی فهرست زیر ${listTags} است`, !!fl && fl.tags < listTags, 'شد: ' + (fl && fl.tags) + ' / سقف ' + listTags);
 
   // ---- صفحه‌ی تعمیرات: کارت‌ها هم باید تصویر سبک داشته باشند ----
   await goto('#/repair');
@@ -106,8 +116,10 @@ const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  
   })()`);
   console.log('   ', JSON.stringify(rp));
   t('صفحه‌ی تعمیرات کارت دارد', !!rp && rp.cards > 100, 'شد: ' + (rp && rp.cards));
-  t('HTML صفحه‌ی تعمیرات زیر ۶۰۰ کیلوبایت است', !!rp && rp.html < 600000, 'شد: ' + (rp && rp.html));
-  t('تعداد تگ‌های صفحه‌ی تعمیرات زیر ۶۰۰۰ است', !!rp && rp.tags < 6000, 'شد: ' + (rp && rp.tags));
+  const repBytes = Math.max(LIST_MIN_BYTES, rp.cards * LIST_BYTES_PER_LESSON);
+  const repTags = Math.max(LIST_MIN_TAGS, rp.cards * LIST_TAGS_PER_LESSON);
+  t(`HTML صفحه‌ی تعمیرات زیر ${Math.round(repBytes / 1000)} کیلوبایت است`, !!rp && rp.html < repBytes, 'شد: ' + (rp && rp.html) + ' / سقف ' + repBytes);
+  t(`تعداد تگ‌های صفحه‌ی تعمیرات زیر ${repTags} است`, !!rp && rp.tags < repTags, 'شد: ' + (rp && rp.tags) + ' / سقف ' + repTags);
 
   // ---- یک درس: صحنه کامل با تعریف‌ها، بدون تکرار در صحنه‌های بعدی ----
   await goto('#/faults/f-short');

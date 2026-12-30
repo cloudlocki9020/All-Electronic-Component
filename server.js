@@ -213,7 +213,7 @@ const FAULTS = (() => {
   try { lv = require('./content/levels').LEVELS || {}; } catch { lv = {}; }
   // «به زبان ساده» از content/simple*.js
   let sp = {};
-  for (const n of ['simple1', 'simple2', 'simple3', 'simple4', 'simple5']) {
+  for (const n of ['simple1', 'simple2', 'simple3', 'simple4', 'simple5', 'simple6', 'simple7', 'simple8', 'simple9']) {
     try { Object.assign(sp, require('./content/' + n)['SIMPLE' + n.slice(-1)] || {}); } catch {}
   }
   return all.map(f => ({ ...f, level: lv[f.id] || 'i', simple: sp[f.id] || '' }));
@@ -309,7 +309,7 @@ app.get(/^\/[A-Za-z][A-Za-z0-9/ %-]*$/, (req, res, next) => {
   res.redirect(301, low + q);
 });
 // هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
-app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
+app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/upsmap', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
   const p = partPathOf(req) || SEO.normalize(req.path);
   const m = SEO.metaFor(p);

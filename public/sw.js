@@ -1,6 +1,6 @@
 // سرویس‌ورکر: درس‌ها و صفحه‌ها بعد از اولین بازدید بدون اینترنت هم باز می‌شوند
-const V = 'mk-v326';
-const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/seo.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes-core1.js', '/js/scenes-core2.js', '/js/scenes3.js', '/js/faults.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png', '/og.png', '/fonts/vazirmatn-arabic.woff2', '/fonts/vazirmatn-latin.woff2'];
+const V = 'mk-v336';
+const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/seo.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes-core1.js', '/js/scenes-core2.js', '/js/scenes3.js', '/js/faults.js', '/js/upsmap.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png', '/og.png', '/fonts/vazirmatn-arabic.woff2', '/fonts/vazirmatn-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(STATIC)).then(() => self.skipWaiting()));
@@ -21,7 +21,7 @@ self.addEventListener('fetch', e => {
   // اول شبکه، بعد کش: تا نسخه‌ی تازه‌ی کد همیشه برسد و کاربر روی فایل کهنه‌ی کش نماند
   // برای ناوبری صفحه‌ها (مسیرهای بدون پسوند مثل /faults/f-short) در حالت آفلاین، کش همان مسیر
   // یا کش فهرست اصلی می‌آید؛ وگرنه /index.html تا اپ خودش مسیر را از location بسازد
-  const isNav = req.mode === 'navigate' || /^\/(faults|parts|track|repair|exam|about|board|bench|project|profile|login|cert|admin)(\/|$)/.test(url.pathname);
+  const isNav = req.mode === 'navigate' || /^\/(faults|parts|track|repair|exam|about|upsmap|board|bench|project|profile|login|cert|admin)(\/|$)/.test(url.pathname);
   e.respondWith(fetch(req).then(r => {
     if (r.ok) { const c = r.clone(); caches.open(V).then(x => x.put(req, c)); }
     return r;

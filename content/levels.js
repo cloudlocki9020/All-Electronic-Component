@@ -431,10 +431,28 @@ const LEVELS = {
   'f-mk-route': 'a',
   'f-mk-qos': 'a',
   'f-mk-upgrade': 'i',
-  'f-mk-monitor': 'a'
+  'f-mk-monitor': 'a',
+  // ایمنی تعمیر یو‌پی‌اس و کارگاه
+  'f-ups-safe-open': 'b',
+  'f-ups-hv-cap': 'a',
+  'f-ups-battery-safe': 'b',
+  'f-ups-earth-leak': 'a',
+  'f-ups-short-protect': 'i',
+  'f-ups-hot-touch': 'i',
+  'f-ups-sine-test': 'i',
+  'f-ups-charger-relay': 'i',
+  'f-ups-bench-log': 'b'
 };
 
 // سطح یک درس: اگر تعریف نشده بود «متوسط»
 const levelOf = id => LEVELS[id] || 'i';
 
 module.exports = { LEVELS, LEVEL_INFO, levelOf };
+// ---------- بخش ۵۳: تعمیرگاه پیشرفته (USB-C PD، مبدل‌ها، آب‌خوردگی، خورشیدی، ترمال) ----------
+Object.assign(LEVELS, {
+  'f-pd-negotiate': 'i', 'f-pd-vbus-fuse': 'i', 'f-pd-cc-short': 'i',
+  'f-buck-short': 'i', 'f-buck-feedback': 'i',
+  'f-water-ultrasonic': 'i', 'f-water-corrosion': 'a',
+  'f-solar-mppt': 'i', 'f-thermal-cam': 'i'
+});
+

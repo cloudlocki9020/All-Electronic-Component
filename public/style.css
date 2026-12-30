@@ -1203,6 +1203,17 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .lvchip small { color: var(--soft); margin-right: 4px; }
 .lvchip.on small { color: rgba(255,255,255,.8); }
 
+/* ---------- نوار بالای فهرست: جستجو + فیلترها در یک ردیف ---------- */
+.labbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0 6px; }
+.labbar .search { flex: 1 1 260px; min-width: 180px; }
+.labbar .seg { flex: 0 0 auto; }
+.flchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+.flchips .cchip small { margin-inline-start: 4px; }
+.flmore { margin: 10px 0 0; padding: 8px 12px; border-radius: 12px; border: 1px dashed var(--line);
+  font-size: var(--fs-sm); color: var(--soft); line-height: 1.8; }
+.flmore b { color: var(--text); }
+.flreset { margin: 10px 0 0; }
+
 /* ============ صفحه‌ی «تعمیرات انواع بورد» (#/repair) ============ */
 .rbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 18px; }
 .rbar-bg { flex: 1 1 220px; min-width: 180px; height: 12px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
@@ -1659,3 +1670,30 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 @media (min-width: 1100px) {
   .flgrid { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 }
+
+/* ============ نقشه‌ی تعمیر یو‌پی‌اس (public/js/upsmap.js) ============ */
+/* هر گام مسیر یک بخش است که درس‌هایش را با صحنه‌ی متحرک و کنترل گام نشان می‌دهد */
+.rgroup.upstep { border-inline-start: 4px solid var(--sc, #5b8cff); }
+.upcard { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 12px; align-items: start;
+  padding: 10px; margin-top: 10px; border-radius: 14px; border: 1px solid var(--line); background: rgba(255,255,255,.03); }
+.upscene { width: 100%; max-width: 320px; aspect-ratio: 16 / 10; background: #0f1728; border: 1px solid #24365a; border-radius: 12px; overflow: hidden; }
+.upscene .fltscene { width: 100%; height: 100%; display: block; border-radius: 0; }
+.upbody { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.upbody > b.uptitle { font-size: var(--fs-md); line-height: var(--lh-tight); display: inline-block; }
+.upbody small { color: var(--soft); font-size: var(--fs-xs); font-weight: 600; }
+.upbody p { margin: 0; font-size: var(--fs-sm); line-height: 1.8; }
+.upsteps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.upst { font-size: var(--fs-xs); padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line);
+  color: var(--soft); background: transparent; transition: all .2s ease; }
+.upst.on { color: #0b111c; background: var(--sc, #5b8cff); border-color: transparent; font-weight: 800; }
+.upnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.upnav .copy:disabled { opacity: .45; cursor: default; }
+@media (max-width: 760px) {
+  .upcard { grid-template-columns: 1fr; }
+  .upscene { max-width: none; }
+}
+.updots { direction: ltr; unicode-bidi: isolate; letter-spacing: 1px; }
+.upnav { direction: rtl; }
+.upint { color: var(--ink, inherit); font-size: var(--fs-sm); line-height: 1.9; opacity: .92; }
+.uphead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.uphead .flvl { flex: 0 0 auto; }
