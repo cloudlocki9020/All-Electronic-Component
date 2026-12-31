@@ -227,6 +227,26 @@ section('دسته‌ی مهارتی، پله‌های یادگیری و پیش�
   }
 }
 
+section('چک‌لیست‌های سناریوی میز کار (bench.js)');
+{
+  const bjs = fs.readFileSync(path.join(root, 'public/js/bench.js'), 'utf8');
+  const m = /const BENCH_LISTS = \[([\s\S]*?)\r?\n\];/.exec(bjs);
+  if (!m) fail('BENCH_LISTS در bench.js پیدا نشد');
+  else {
+    const lists = eval('[' + m[1] + ']');
+    ok(lists.length >= 20, `چک‌لیست‌های سناریو کم است: ${lists.length} (حداقل ۲۰ لازم است)`);
+    ok(new Set(lists.map(x => x.id)).size === lists.length, 'شناسه‌ی چک‌لیست تکراری است');
+    lists.forEach(x => {
+      ok(x.id && /^[a-z0-9-]+$/.test(x.id), 'شناسه‌ی چک‌لیست نامعتبر: ' + x.id);
+      ok(x.t && x.icon, 'چک‌لیست ' + x.id + ' عنوان یا آیکون ندارد');
+      ok(Array.isArray(x.items) && x.items.length >= 6, 'چک‌لیست ' + x.id + ' کمتر از ۶ گام دارد');
+      ok(new Set(x.items).size === x.items.length, 'چک‌لیست ' + x.id + ' گام تکراری دارد');
+      x.items.forEach((it, k) => ok(typeof it === 'string' && it.length > 8, `چک‌لیست ${x.id} گام ${k + 1} کوتاه است`));
+    });
+    console.log(`  ${lists.length} چک‌لیست، ${lists.reduce((n, x) => n + x.items.length, 0)} گام`);
+  }
+}
+
 section('دسترس‌پذیری لمسی (CSS)');
 {
   const css = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
