@@ -3,6 +3,10 @@
 //   2) در ترمینال دیگر: npm run smoke        (یا BASE=http://host:3000 npm run smoke)
 // کاربر آزمایشی با پیشوند smoke_ و بازخورد با پیشوند [smoke] ساخته می‌شود؛ بعداً در mongosh پاک کنید:
 //   db.users.deleteMany({username:/^smoke_/}); db.feedbacks.deleteMany({text:/^\[smoke\]/})
+// محدودیت نرخ سرور روی IP است (۱۰ تلاش ناموفق ورود/ثبت‌نام، ۴۰ تصحیح آزمون و ۸ بازخورد در ۱۵ دقیقه).
+// چون این آزمون هر بار یک ۴۰۱ واقعی می‌سازد، پنجره‌ی ۱۵ دقیقه‌ای با چند اجرای پیاپی پر می‌شود و
+// نتیجه ۴۲۹ می‌گیرد؛ اگر اجرا به ۴۲۹ خورد، ۱۵ دقیقه صبر کنید یا سطل‌های lim:/api: را در mongosh پاک کنید:
+//   db.ratelimits.deleteMany({key:/^(lim|api):/})
 const BASE = process.env.BASE || 'http://localhost:3000';
 let pass = 0, fail = 0;
 const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  ✓' : '  ✗'} ${name}${c || !extra ? '' : ' — ' + extra}`); };
@@ -50,6 +54,9 @@ const call = async (method, url, body, token) => {
   if (p1) { const d = await call('GET', '/api/parts/' + encodeURIComponent(p1.en)); t('جزئیات قطعه', d.status === 200 && d.data.pins.length > 0); }
   t('قطعه‌ی ناموجود ۴۰۴', (await call('GET', '/api/parts/__nope__')).status === 404);
 
+  // اگر سطل محدودیت نرخ پر باشد، تست‌های ورود و آزمون ۴۲۹ می‌گیرند نه ۴۰۱/۴۰۰؛ یک‌بار به کاربر بگو
+  let warned429 = false;
+  var note429 = (r) => { if (r.status === 429 && !warned429) { warned429 = true; console.log('  ⚠ محدودیت نرخ سرور فعال است (۴۲۹). ۱۵ دقیقه صبر کنید یا سطل‌های lim:/api: را پاک کنید.'); } };
   console.log('\nحساب کاربری');
   const u = 'smoke_' + Math.random().toString(36).slice(2, 8), pw = 'pass-' + Math.random().toString(36).slice(2, 8);
   t('ثبت‌نام با رمز کوتاه رد می‌شود', (await call('POST', '/api/register', { username: u, password: '123' })).status === 400);
@@ -59,8 +66,8 @@ const call = async (method, url, body, token) => {
   t('ثبت‌نام با نام نامعتبر رد می‌شود', (await call('POST', '/api/register', { username: 'a b', password: pw })).status === 400);
   const reg = await call('POST', '/api/register', { username: u, password: pw }); t('ثبت‌نام', reg.status === 200 && !!reg.data.token);
   t('ثبت‌نام تکراری ۴۰۹', (await call('POST', '/api/register', { username: u, password: pw })).status === 409);
-  t('ورود با رمز غلط ۴۰۱', (await call('POST', '/api/login', { username: u, password: 'wrong-pass' })).status === 401);
-  const login = await call('POST', '/api/login', { username: u, password: pw }); t('ورود', login.status === 200 && !!login.data.token);
+  const wl = await call('POST', '/api/login', { username: u, password: 'wrong-pass' }); note429(wl); t('ورود با رمز غلط ۴۰۱', wl.status === 401);
+  const login = await call('POST', '/api/login', { username: u, password: pw }); note429(login); t('ورود', login.status === 200 && !!login.data.token);
   const tok = login.data.token;
   t('me بدون توکن ۴۰۱', (await call('GET', '/api/me')).status === 401);
 
@@ -127,13 +134,13 @@ const call = async (method, url, body, token) => {
   const gNope = await call('POST', '/api/exam/grade', { ids: ['f:__nope__:1'], answers: {} });
   t('۴۰۰ آزمون: پیام شناسه‌ی ناموجود روشن است', gNope.status === 400 && /شناسه/.test(String(gNope.data && gNope.data.error)));
   t('نام کاربری شی‌گونه در ورود رد می‌شود', (await call('POST', '/api/login', { username: { $ne: null }, password: pw })).status === 401);
-  t('ورود با نام کاربری ناموجود ۴۰۱ (نه ۵۰۰)', (await call('POST', '/api/login', { username: 'smoke_nobody_here', password: 'whatever' })).status === 401);
-  t('ورود با رمز خیلی بلند ۴۰۱ (نه ۵۰۰)', (await call('POST', '/api/login', { username: u, password: 'x'.repeat(200) })).status === 401);
+  const nl1 = await call('POST', '/api/login', { username: 'smoke_nobody_here', password: 'whatever' }); note429(nl1); t('ورود با نام کاربری ناموجود ۴۰۱ (نه ۵۰۰)', nl1.status === 401);
+  const nl2 = await call('POST', '/api/login', { username: u, password: 'x'.repeat(200) }); note429(nl2); t('ورود با رمز خیلی بلند ۴۰۱ (نه ۵۰۰)', nl2.status === 401);
 
   console.log('\nبازخورد و مدیریت');
   t('بازخورد کوتاه رد می‌شود', (await call('POST', '/api/feedback', { kind: 'fault', ref: 'x', text: 'a' })).status === 400);
   t('بازخورد با نوع نامعتبر رد می‌شود', (await call('POST', '/api/feedback', { kind: 'hack', ref: 'x', text: '[smoke] متن' })).status === 400);
-  t('بازخورد معتبر', (await call('POST', '/api/feedback', { kind: 'fault', ref: fids[0], text: '[smoke] آزمایش خودکار' }, tok)).status === 200);
+  const fb = await call('POST', '/api/feedback', { kind: 'fault', ref: fids[0], text: '[smoke] آزمایش خودکار' }, tok); note429(fb); t('بازخورد معتبر', fb.status === 200);
   const sy = await call('GET', '/api/syllabus'); t('سرفصل‌ها (عمومی)', sy.status === 200 && 'value' in sy.data);
   t('ویرایش سرفصل با کاربر عادی ۴۰۳', (await call('PUT', '/api/admin/syllabus', { value: [] }, tok)).status === 403);
   t('خلاصه‌ی هفتگی با کاربر عادی ۴۰۳', (await call('POST', '/api/admin/digest', { send: false }, tok)).status === 403);
