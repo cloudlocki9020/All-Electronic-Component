@@ -346,7 +346,7 @@ Object.entries(sceneFileMap).forEach(([k, file]) => {
 });
 // نبود صحنه‌ی هم‌نام در فایل‌های بارگذاری‌شده: اگر دو فایل صحنه یک کلید را ثبت کنند،
 // ترتیب بارگذاری تعیین می‌کند کدام برنده شود و صحنه‌ی یک درس بی‌صدا عوض می‌شود.
-// فایل‌های بی‌استفاده (scenes2.js و scenes2-meters.js) بارگذاری نمی‌شوند و از این بررسی جدا هستند.
+// این فهرست همان فایل‌هایی است که index.html بار می‌کند (به‌علاوه‌ی فایل‌های صحنه‌ی نگاشت‌شده در SCENE_FILE).
 const loadedSceneFiles = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js',
   ...Array.from({ length: 45 }, (_, i) => 'scenes' + (i + 4) + '.js'),
   'scenes46.js', 'scenes47.js', 'scenes48.js'].filter(f => fs.existsSync(path.join(root, 'public/js/' + f)));
