@@ -176,3 +176,36 @@ test('bench: E12 نزدیک‌ترین مقدار استاندارد را می�
   assert.strictEqual(benchE12(430), 390);   // ۳۹۰ نزدیک‌تر است تا ۴۷۰ (نسبت ۰.۹۱ در برابر ۱.۰۹)
   assert.strictEqual(benchE12(0), null);
 });
+// ---------- صحنه‌ها: نبود کلید/تابع هم‌نام در فایل‌هایی که واقعاً بارگذاری می‌شوند ----------
+const sceneDir = path.join(root, 'public/js');
+const loadedScenes = fs.readdirSync(sceneDir).filter(f => /^scenes.*\.js$/.test(f) && !/^scenes2(-meters)?\.js$/.test(f));
+test('صحنه‌ها: هیچ کلید صحنه‌ای دو بار ثبت نمی‌شود', () => {
+  const owner = {};
+  loadedScenes.forEach(f => {
+    const t = fs.readFileSync(path.join(sceneDir, f), 'utf8');
+    [...t.matchAll(/([a-z0-9]+)\s*:\s*sc[A-Z][A-Za-z0-9]*/g)].forEach(m => { (owner[m[1]] ||= new Set()).add(f); });
+  });
+  const dup = Object.entries(owner).filter(([, v]) => v.size > 1).map(([k, v]) => k + ' (' + [...v].join(', ') + ')');
+  assert.deepStrictEqual(dup, []);
+});
+test('صحنه‌ها: هیچ تابع صحنه‌ای در دو فایل تعریف نمی‌شود', () => {
+  const owner = {};
+  loadedScenes.forEach(f => {
+    const t = fs.readFileSync(path.join(sceneDir, f), 'utf8');
+    [...t.matchAll(/^const (sc[A-Z][A-Za-z0-9]*)\s*=/gm)].forEach(m => { (owner[m[1]] ||= new Set()).add(f); });
+  });
+  const dup = Object.entries(owner).filter(([, v]) => v.size > 1).map(([k, v]) => k + ' (' + [...v].join(', ') + ')');
+  assert.deepStrictEqual(dup, []);
+});
+test('صحنه‌ها: هر درس به صحنه‌ای ثبت‌شده می‌رسد', () => {
+  const keys = new Set();
+  loadedScenes.forEach(f => {
+    const t = fs.readFileSync(path.join(sceneDir, f), 'utf8');
+    [...t.matchAll(/([a-z0-9]+)\s*:\s*sc[A-Z][A-Za-z0-9]*/g)].forEach(m => keys.add(m[1]));
+  });
+  const map = {};
+  const sc = fs.readFileSync(path.join(sceneDir, 'scenes.js'), 'utf8');
+  [...sc.match(/SCENE_OF_FAULT = \{([\s\S]*?)\};/)[1].matchAll(/'([a-z-]+)': '([a-z]+)'/g)].forEach(m => { map[m[1]] = m[2]; });
+  const missing = faults.map(f => map[f.id] || f.meter).filter(k => !keys.has(k));
+  assert.deepStrictEqual([...new Set(missing)], []);
+});

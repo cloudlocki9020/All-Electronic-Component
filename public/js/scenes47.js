@@ -117,7 +117,7 @@ const scPbchgic = () => scSVG('پاوربانک: آی‌سی شارژ TP4056، �
 ], ['ورودی و خروجی شارژر', 'پایه‌ی PROG', 'دمای آی‌سی', 'جریان شارژ', 'سلول را جدا تست کن']);
 
 // ---------- 4) پاوربانک: پورت USB-C شل شده ----------
-const scPbusb = () => scSVG('پاوربانک: پورت USB-C شل، پایه‌های VBUS و CC ترک‌خورده، تعویض پورت با هوای گرم و تست شارژ و خروجی', [
+const scPbusbPort = () => scSVG('پاوربانک: پورت USB-C شل، پایه‌های VBUS و CC ترک‌خورده، تعویض پورت با هوای گرم و تست شارژ و خروجی', [
   `${scaBack()}
    ${scaBoard(24, 44, 268, 96)}
    ${usbc(110, 84, 64, 30)}
@@ -336,6 +336,6 @@ const scMtrenc = () => scSVG('درایور موتور: پالس‌های انک�
 ], ['سیگنال انکودر را ببین', 'آهن‌ربای انکودر', 'سنسور هال را تست کن', 'تغذیه و پول‌آپ', 'قطعه را عوض و تست کن']);
 
 Object.assign(SCENES, {
-  pbprot: scPbprot, pbbst: scPbbst, pbchgic: scPbchgic, pbusb: scPbusb, pbcell: scPbcell,
+  pbprot: scPbprot, pbbst: scPbbst, pbchgic: scPbchgic, pbusb47: scPbusbPort, pbcell: scPbcell,
   mtrhbr: scMtrhbr, mtrfly: scMtrfly, mtrsen: scMtrsen, mtrenc: scMtrenc
 });

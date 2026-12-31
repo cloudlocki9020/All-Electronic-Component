@@ -161,7 +161,7 @@ const scEcuFlash = () => scSVG('فلش و ایموبیلایزر ECU: تغذیه
 ], ['تغذیه‌ی فلش', 'خطوط SPI فلش', 'کد ایموبیلایزر', 'خواندن و مقایسه‌ی برنامه', 'برنامه‌ریزی مجدد']);
 
 // ---------- ۶) اینورتر جوشکاری: IGBT ----------
-const scWeldIgbt = () => scSVG('اینورتر جوشکاری: دشارژ خازن باس، تست IGBT، مقاومت گیت و تست با لامپ سری', [
+const scWeldIgbt4 = () => scSVG('اینورتر جوشکاری: دشارژ خازن باس، تست IGBT، مقاومت گیت و تست با لامپ سری', [
   `${scaBoard()}
    ${elecCap(90, 84, 24)}${elecCap(170, 84, 24)}
    ${scPin(90, 118, '400V', '#ffd23f', 7.4)}
@@ -194,7 +194,7 @@ const scWeldIgbt = () => scSVG('اینورتر جوشکاری: دشارژ خاز
 ], ['دشارژ خازن باس', 'تست IGBT', 'مقاومت گیت', 'تعویض IGBT', 'تست با لامپ سری']);
 
 // ---------- ۷) اینورتر جوشکاری: درایور و پالس گیت ----------
-const scWeldDrv = () => scSVG('درایور گیت اینورتر جوشکاری: تغذیه، پالس ورودی، پالس گیت، دیود بوت‌استرپ و تعویض درایور', [
+const scWeldDrv4 = () => scSVG('درایور گیت اینورتر جوشکاری: تغذیه، پالس ورودی، پالس گیت، دیود بوت‌استرپ و تعویض درایور', [
   `${scaBack()}
    ${icChip(140, 86, 120, 52, 'IR2110', 5)}
    ${trace('M100 88 H78 V60 H92', 3)}${flow('M100 88 H78 V60 H92')}
@@ -229,7 +229,7 @@ const scWeldDrv = () => scSVG('درایور گیت اینورتر جوشکاری
 ], ['تغذیه‌ی درایور', 'پالس ورودی', 'پالس گیت', 'دیود بوت‌استرپ', 'تعویض درایور']);
 
 // ---------- ۸) اینورتر جوشکاری: خروجی و ترانس اصلی ----------
-const scWeldOut = () => scSVG('خروجی اینورتر جوشکاری: ولتاژ بی‌بار، دیودهای خروجی، ترانس اصلی و تست با بار', [
+const scWeldOut4 = () => scSVG('خروجی اینورتر جوشکاری: ولتاژ بی‌بار، دیودهای خروجی، ترانس اصلی و تست با بار', [
   `${scaBack()}
    ${mm({ x: 24, y: 30, w: 130, h: 96, reading: '62 V', mode: 'DC V' })}
    ${probe(154, 76, 220, 86, '#e04a4a')}${flow('M154 76 L220 86', 'sca-flow', '#7cf5c0')}
@@ -290,5 +290,5 @@ const scWeldFb = () => scSVG('فیدبک جریان اینورتر جوشکار�
 // ثبت صحنه‌های بخش ۱۰ در SCENES
 Object.assign(SCENES, {
   ecupwr: scEcuPwr, ecusen: scEcuSen, ecucan: scEcuCan, ecuout: scEcuOut, ecuflash: scEcuFlash,
-  weldigbt: scWeldIgbt, welddrv: scWeldDrv, weldout: scWeldOut, weldfb: scWeldFb
+  weldigbt4: scWeldIgbt4, welddrv4: scWeldDrv4, weldout4: scWeldOut4, weldfb: scWeldFb
 });

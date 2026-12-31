@@ -1354,7 +1354,7 @@ const scSupercap = () => scSVG('خازن سوپراتور: تخلیه‌ی ای�
    ${ptag(160, 152, 'ولتاژ و زمان نگه‌داری را بسنج', SC2.ok, { fs: 9.2 })}`
 ], ['تخلیه', 'ESR', 'قطب', 'جاگذاری', 'تست']);
 
-const scFuse = () => scSVG('فیوز سوخته: علت را پیدا کن، بعد فیوز نو بگذار', [
+const scFuseWork = () => scSVG('فیوز سوخته: علت را پیدا کن، بعد فیوز نو بگذار', [
   `${scaBoard()}
    ${fuseSMD(170, 100, 50, 22, '2A')}
    ${mm({ x: 196, y: 24, w: 92, h: 62, reading: 'OL', mode: 'Ω' })}
@@ -1447,7 +1447,7 @@ const scSolderFault = () => scSVG('اتصال سرد: ظاهرش سالم است
    ${ptag(160, 152, 'حالا مقدار درست را می‌دهد', SC2.ok, { fs: 9.2 })}`
 ], ['ظاهر سالم', 'ترک ریز', 'گرم کردن', 'قلع تازه', 'تست']);
 
-const scNoise = () => scSVG('نویز و نوسان: خازن دیکاپل، فریت و سیم‌کشی را بررسی کن', [
+const scNoiseWork = () => scSVG('نویز و نوسان: خازن دیکاپل، فریت و سیم‌کشی را بررسی کن', [
   `${scaBoard()}
    ${icChip(170, 100, 70, 34, 'MCU', 6)}
    ${scope({ x: 12, y: 22, w: 176, h: 108, wave: wavePath(24, 70, 122, 34, [[0, .5], [.15, .2], [.3, .8], [.45, .3], [.6, .7], [.8, .4], [1, .6]], '#7cf5c0') })}
@@ -1496,8 +1496,8 @@ const scHumidity = () => scSVG('رطوبت و خوردگی: بشور، خشک ک
 Object.assign(SCENES, {
   esdsafe: scEsdSafe, leadfree: scLeadFree, qfn: scQfn, bridge: scBridge, dry: scDry,
   bios: scBios, recycle: scRecycle, coldcheck: scColdCheck, smpsrecheck: scSmpsRecheck,
-  supercap: scSupercap, fusescene: scFuse, polyfuse: scPolyfuse, protect: scProtect,
-  solderfault: scSolderFault, noisework: scNoise, humidity: scHumidity
+  supercap: scSupercap, fusescene: scFuseWork, polyfuse: scPolyfuse, protect: scProtect,
+  solderfault: scSolderFault, noisework: scNoiseWork, humidity: scHumidity
 });
 
 Object.assign(SCENES, {

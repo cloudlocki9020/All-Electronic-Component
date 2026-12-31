@@ -2,6 +2,19 @@
 
 قالب بر پایه‌ی [Keep a Changelog](https://keepachangelog.com/fa/1.1.0/) و نسخه‌گذاری معنایی.
 
+## [1.3.19] — 2027-01-01
+
+### تمیزکاری صحنه‌های هم‌نام
+
+- **کلیدهای هم‌نام صحنه** (`docs`: ۳۵ کلید که دو فایل بارگذاری‌شده ثبت می‌کردند) رفع شد:
+  - `scenes47.js`: تابع `scPbusb` → `scPbusbPort` و کلید `pbusb47` (تا صحنه‌ی درس پاوربانک بخش ۵۴ با صحنه‌ی بخش ۳۹ قاطی نشود).
+  - `scenes4.js`: `scWeldIgbt/scWeldDrv/scWeldOut` → `scWeldIgbt4/scWeldDrv4/scWeldOut4` با کلیدهای `weldigbt4/welddrv4/weldout4`.
+  - `scenes-core2.js`: `scFuse` → `scFuseWork` (کلید `fusescene`) و `scNoise` → `scNoiseWork` (کلید `noisework`).
+  - درس‌های بخش ۱۰ (`f-weld-igbt`, `f-weld-driver`, `f-weld-output`) و `f-pb-usbc` به صحنه‌ی خودشان وصل شدند.
+- **بررسی تازه در `npm run check`**: نبود کلید هم‌نام و نام تابع هم‌نام در فایل‌های صحنه‌ای که واقعاً بارگذاری می‌شوند (`scenes2.js` و `scenes2-meters.js` بی‌استفاده‌اند و کنار گذاشته شدند).
+- **۳ تست تازه** در `scripts/data.test.js`: نبود کلید هم‌نام، نبود تابع هم‌نام، و رسیدن هر درس به صحنه‌ای ثبت‌شده (`npm test` ۴۵/۴۵).
+- **آمار**: `npm run check` ۱۲۹۵۰ بررسی / ۰ خطا؛ `npm test` ۴۵/۴۵؛ smoke ۷۵/۷۵؛ live ۲۹/۲۹؛ perf ۸۱/۸۱.
+
 ## [1.3.18] — 2027-01-01
 
 ### خطایابی کامل منطق و اجرا

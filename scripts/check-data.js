@@ -21,7 +21,7 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   'psuatx', 'psuout', 'smpsfb', 'indload', 'arduino', 'motordrv', 'plcio',
   // صحنه‌های بخش «برد خودرو و اینورتر جوشکاری» (public/js/scenes4.js)
   'ecupwr', 'ecusen', 'ecucan', 'ecuout', 'ecuflash',
-  'weldigbt', 'welddrv', 'weldout', 'weldfb',
+  'weldigbt', 'welddrv', 'weldout', 'weldfb', 'weldigbt4', 'welddrv4', 'weldout4',
   // صحنه‌های بخش «لوازم خانگی» (public/js/scenes5.js)
   'wmpsu', 'wmrelay', 'wminv', 'wmsen', 'wmpanel',
   'rfpsu', 'rfdef', 'rfcomp', 'rffan', 'rfdisp',
@@ -82,7 +82,7 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «تلویزیون و بردهای آن — تکمیلی» (public/js/scenes31.js)
   'tvsig', 'tvpnl', 'tvtcon', 'tvsnd', 'tvvman', 'tvhdmi', 'tvusb', 'tvir', 'tvstby', 'tvlamp',
   // صحنه‌های بخش «پاوربانک، مودم/روتر، تبلت و کارت گرافیک» (public/js/scenes32.js)
-  'adpnp', 'adpcap', 'adpmos', 'adpdio', 'adpfb', 'adpcab', 'adcusb', 'adppr', 'adpth', 'pbprot', 'pbbst', 'pbchgic', 'pbcell', 'mtrhbr', 'mtrfly', 'mtrsen', 'mtrenc', 'pbpsu', 'pbchg', 'pbboost', 'pbusb', 'pbled', 'pbbat', 'rtmainpsu', 'rtwifi', 'rtwan', 'rtlan', 'rtfw', 'rtusbport', 'tabpwr', 'tabchg', 'tabtouch', 'tablcd', 'tabwifi', 'gpunp', 'gpuart', 'gpufan', 'gpuhdmi', 'gpuvrm', 'gpusld', 'gpubios', 'gpupwr',
+  'adpnp', 'adpcap', 'adpmos', 'adpdio', 'adpfb', 'adpcab', 'adcusb', 'adppr', 'adpth', 'pbprot', 'pbbst', 'pbchgic', 'pbcell', 'pbusb47', 'mtrhbr', 'mtrfly', 'mtrsen', 'mtrenc', 'pbpsu', 'pbchg', 'pbboost', 'pbusb', 'pbled', 'pbbat', 'rtmainpsu', 'rtwifi', 'rtwan', 'rtlan', 'rtfw', 'rtusbport', 'tabpwr', 'tabchg', 'tabtouch', 'tablcd', 'tabwifi', 'gpunp', 'gpuart', 'gpufan', 'gpuhdmi', 'gpuvrm', 'gpusld', 'gpubios', 'gpupwr',
   // صحنه‌های بخش «آشپزخانه و لوازم خانگی» (public/js/scenes33.js)
   'kitmwnp', 'kitmwheat', 'kitmwdoor', 'kitmwturn', 'kitmwkey', 'kitmwhv', 'kitdwnp', 'kitdwpump', 'kitdwfill', 'kitdwheat', 'kitdwdrain', 'kitdwsens', 'kithoodfan', 'kithoodlight', 'kithoodspeed', 'kithoodkey', 'kithoodmotor', 'kitmixnp', 'kitmixmotor', 'kitmixswitch', 'kitmixblade', 'kitmixspeed', 'kitkettlenp', 'kitkettleheat', 'kitkettlethermo', 'kitkettleswitch', 'kitkettlescale', 'kitironheat', 'kitironthermo', 'kitironsteam', 'kitirontemp', 'kitvacnp', 'kitvacmotor', 'kitvacbrush', 'kitvacbatt', 'kitcoffeenp', 'kitcoffeepump', 'kitcoffeeheat', 'kitcoffeegrind', 'kittoastnp', 'kittoastheat', 'kittoasttimer', 'kitfanmotor', 'kitfanspeed', 'kitfankey', 'kitfancap', 'kitovenheat', 'kitoventhermo', 'kitovendoor', 'kitriceheat', 'kitricesens', 'kitricelid', 'kitfryerheat', 'kitfryerfan', 'kitfryernp', 'kitbreadheat', 'kitbreadmotor', 'kitpurifpump', 'kitpurifvalve', 'kitpurifsens', 'kitblendermotor', 'kitblenderspeed', 'kitblendercoupler', 'kitjuicermotor', 'kitjuicernp', 'kitgrillheat', 'kitgrillthermo', 'kitsteampsu', 'kitsteamheat', 'kitsteampump', 'kitinductcoil', 'kitinductfan', 'kitinductigbt', 'kitinductthermo', 'kitceramicring', 'kitceramicrelay', 'kitceramicsens', 'kitgaragepsu', 'kitgaragemotor', 'kitgaragelimit', 'kitgarageremote', 'kitcurtainmotor', 'kitcurtainlimit', 'kitcurtainpsu', 'kitlockpsu', 'kitlockmotor', 'kitlockkeypad', 'kitlocksens', 'kitrobotpsu', 'kitrobotmotor', 'kitrobotsens', 'kitrobotcharge', 'kitheaterpsu', 'kitheaterelem', 'kitheaterthermo', 'kitheaterfan',
   // صحنه‌های بخش «دوربین مداربسته و ضبط‌کننده» (public/js/scenes34.js)
@@ -344,6 +344,27 @@ Object.entries(sceneFileMap).forEach(([k, file]) => {
   const q = path.join(root, 'public/js/' + file + '.js');
   ok(fs.existsSync(q), `فایل صحنه‌ی نگاشت‌شده برای «${k}» وجود ندارد: ${file}.js`);
 });
+// نبود صحنه‌ی هم‌نام در فایل‌های بارگذاری‌شده: اگر دو فایل صحنه یک کلید را ثبت کنند،
+// ترتیب بارگذاری تعیین می‌کند کدام برنده شود و صحنه‌ی یک درس بی‌صدا عوض می‌شود.
+// فایل‌های بی‌استفاده (scenes2.js و scenes2-meters.js) بارگذاری نمی‌شوند و از این بررسی جدا هستند.
+const loadedSceneFiles = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js',
+  ...Array.from({ length: 45 }, (_, i) => 'scenes' + (i + 4) + '.js'),
+  'scenes46.js', 'scenes47.js', 'scenes48.js'].filter(f => fs.existsSync(path.join(root, 'public/js/' + f)));
+const sceneOwner = {};
+loadedSceneFiles.forEach(f => {
+  const t = fs.readFileSync(path.join(root, 'public/js/' + f), 'utf8');
+  [...t.matchAll(/([a-z0-9]+)\s*:\s*sc[A-Z][A-Za-z0-9]*/g)].forEach(m => { (sceneOwner[m[1]] ||= new Set()).add(f); });
+});
+const dupSceneKeys = Object.entries(sceneOwner).filter(([, v]) => v.size > 1).map(([k, v]) => k + ' (' + [...v].join(', ') + ')');
+ok(dupSceneKeys.length === 0, `صحنه‌ی هم‌نام در فایل‌های بارگذاری‌شده: ${dupSceneKeys.join('، ')}`);
+// نبود نام تابع هم‌نام: تابع صحنه‌ی هم‌نام در دو فایل، اولی را در زمان اجرا بازنویسی می‌کند
+const fnOwner = {};
+loadedSceneFiles.forEach(f => {
+  const t = fs.readFileSync(path.join(root, 'public/js/' + f), 'utf8');
+  [...t.matchAll(/^const (sc[A-Z][A-Za-z0-9]*)\s*=/gm)].forEach(m => { (fnOwner[m[1]] ||= new Set()).add(f); });
+});
+const dupFns = Object.entries(fnOwner).filter(([, v]) => v.size > 1).map(([k, v]) => k + ' (' + [...v].join(', ') + ')');
+ok(dupFns.length === 0, `نام تابع صحنه‌ی هم‌نام: ${dupFns.join('، ')}`);
 // هم‌زمان‌شدن صحنه با گام درس: هر صحنه ۵ فریم دارد (data-step) و fltStepScene
 // فریم گام جاری را روشن و بقیه را محو می‌کند؛ هر درس هم باید ۵ گام داشته باشد.
 const fmap2 = {};

@@ -116,7 +116,7 @@ const FAULTS10 = [
     fa: 'اینورتر جوشکاری: تست و تعویض IGBT',
     en: 'Welding inverter: IGBT test and replacement',
     icon: '🔥',
-    meter: 'weldigbt',
+    meter: 'weldigbt4',
     tool: 'مولتی‌متر (حالت دیود) + هویه‌ی توان + خمیر سیلیکون',
     intro: 'IGBT کلید قدرت اینورتر جوشکاری است: ۳۲۰ ولت DC را به پالس فرکانس‌بالا تبدیل می‌کند. سوختن یک IGBT معمولاً درایور و مقاومت گیت همان شاخه را هم می‌برد.',
     steps: [
@@ -137,7 +137,7 @@ const FAULTS10 = [
     fa: 'اینورتر جوشکاری: درایور و پالس گیت',
     en: 'Welding inverter: gate driver and pulse',
     icon: '📶',
-    meter: 'welddrv',
+    meter: 'welddrv4',
     tool: 'اسیلوسکوپ + مولتی‌متر + دیود یدک',
     intro: 'درایور گیت (مثل IR2110 یا ترانس‌های پالس) پالس کنترل را به ولتاژ ۱۵ ولت با جریان کافی برای گیت IGBT تبدیل می‌کند. پالس بدشکل یعنی IGBT کامل باز نمی‌شود و داغ می‌کند.',
     steps: [
@@ -158,7 +158,7 @@ const FAULTS10 = [
     fa: 'اینورتر جوشکاری: خروجی و ترانس اصلی',
     en: 'Welding inverter: output stage and main transformer',
     icon: '🧲',
-    meter: 'weldout',
+    meter: 'weldout4',
     tool: 'مولتی‌متر + اسیلوسکوپ + لامپ سری',
     intro: 'ترانس اصلی ولتاژ پالس را پایین می‌آورد و دیودهای خروجی آن را یکسو می‌کنند. اگر خروجی ولتاژ دارد ولی زیر بار می‌افتد، ترانس یا دیودهای خروجی مقصرند.',
     steps: [

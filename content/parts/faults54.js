@@ -73,7 +73,7 @@ const FAULTS54 = [
     fa: 'پاوربانک: پورت USB-C شل شده و پایه‌های VBUS و CC قطع است',
     en: 'Power bank: the USB-C port is loose and the VBUS/CC pins are broken',
     icon: '🔌',
-    meter: 'pbusb',
+    meter: 'pbusb47',
     tool: 'لوپ + هویه‌ی نوک‌تیز + هوای گرم + پورت یدکی',
     intro: 'پورت USB-C پاوربانک بیشترین فشار مکانیکی را می‌بیند. پایه‌های VBUS و CC و GND ترک می‌خورند یا از پد کنده می‌شوند و شارژ یا خروجی قطع می‌شود.',
     steps: [
