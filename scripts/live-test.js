@@ -127,14 +127,20 @@ async function targets() {
     };
   })()`);
   console.log('   ', JSON.stringify(rp));
+  // عددهای مورد انتظار از خود داده‌ی صفحه گرفته می‌شود (نه عدد ثابت قدیمی)، وگرنه
+  // با اضافه‌شدن هر گروه/پله‌ی تازه آزمون بی‌دلیل می‌شکند.
+  const rgCount = await evalJs(`(typeof REPAIR_GROUPS === 'undefined' ? 0 : REPAIR_GROUPS.length)`);
+  const stCount = await evalJs(`(typeof REPAIR_STAIRS === 'undefined' ? 0 : REPAIR_STAIRS.length)`);
+  const skCount = await evalJs(`(typeof REPAIR_SKILLS === 'undefined' ? 0 : REPAIR_SKILLS.length)`);
+  console.log('    انتظار:', JSON.stringify({ rgCount, stCount, skCount }));
   t('صفحه‌ی تعمیرات عنوان دارد', !!rp && /تعمیرات/.test(rp.h1));
   t('۷ نشان آمار ساخته شد', !!rp && rp.stats === 7, 'شد: ' + rp.stats);
-  t('۳۶ کارت گروه ساخته شد', !!rp && rp.groups === 36, 'شد: ' + rp.groups);
-  t('فهرست مسیر پله‌ها (۶ پله) دیده می‌شود', !!rp && rp.path === 6, 'شد: ' + rp.path);
-  t('چیپ پله‌ها ۶ عدد است', !!rp && rp.stair === 6, 'شد: ' + rp.stair);
-  t('چیپ دسته‌ی مهارتی ۱۰ عدد است', !!rp && rp.skill === 10, 'شد: ' + rp.skill);
+  t('کارت گروه به تعداد REPAIR_GROUPS ساخته شد', !!rp && rgCount > 0 && rp.groups === rgCount, 'شد: ' + rp.groups + ' از ' + rgCount);
+  t('فهرست مسیر پله‌ها به تعداد REPAIR_STAIRS دیده می‌شود', !!rp && stCount > 0 && rp.path === stCount, 'شد: ' + rp.path + ' از ' + stCount);
+  t('چیپ پله‌ها به تعداد پله‌ها است', !!rp && rp.stair === stCount, 'شد: ' + rp.stair + ' از ' + stCount);
+  t('چیپ دسته‌ی مهارتی به تعداد دسته‌ها است', !!rp && rp.skill === skCount, 'شد: ' + rp.skill + ' از ' + skCount);
   t('چیپ سطح ۴ عدد است (همه + ۳ سطح)', !!rp && rp.lv === 4, 'شد: ' + rp.lv);
-  t('چیپ گروه ۳۶ عدد است', !!rp && rp.rgchip === 36, 'شد: ' + rp.rgchip);
+  t('چیپ گروه به تعداد گروه‌ها است', !!rp && rp.rgchip === rgCount, 'شد: ' + rp.rgchip + ' از ' + rgCount);
   t('لینک پیش‌نیاز به گروه‌ها ساخته شد', !!rp && rp.pre > 0, 'شد: ' + rp.pre);
 
   // ---- فیلتر سطح: مبتدی ----
@@ -144,7 +150,7 @@ async function targets() {
     b.click();
     return { ok: true, groups: document.querySelectorAll('.rgroup').length, count: (document.getElementById('rgcount') || {}).textContent || '' };
   })()`);
-  t('فیلتر سطح مبتدی کار می‌کند', !!lvFilter && lvFilter.ok && lvFilter.groups > 0 && lvFilter.groups < 36, JSON.stringify(lvFilter));
+  t('فیلتر سطح مبتدی کار می‌کند', !!lvFilter && lvFilter.ok && lvFilter.groups > 0 && lvFilter.groups < rgCount, JSON.stringify(lvFilter));
 
   // ---- فیلتر پله‌ی ۱ ----
   const stFilter = await ev(`(() => {
@@ -153,14 +159,14 @@ async function targets() {
     b.click();
     return { ok: true, groups: document.querySelectorAll('.rgroup').length, count: (document.getElementById('rgcount') || {}).textContent || '' };
   })()`);
-  t('فیلتر پله‌ی ۱ کار می‌کند', !!stFilter && stFilter.ok && stFilter.groups > 0 && stFilter.groups < 36, JSON.stringify(stFilter));
+  t('فیلتر پله‌ی ۱ کار می‌کند', !!stFilter && stFilter.ok && stFilter.groups > 0 && stFilter.groups < rgCount, JSON.stringify(stFilter));
 
   // ---- پاک‌کردن فیلترها: خاموش‌کردن چیپ‌های روشن ----
   const reset = await ev(`(() => {
     document.querySelectorAll('[data-rstair].on, [data-rglv].on, [data-rgskill].on').forEach(b => { if (!(b.dataset.rglv === 'all')) b.click(); });
     return document.querySelectorAll('.rgroup').length;
   })()`);
-  t('با خاموش‌کردن فیلترها همه‌ی ۳۶ گروه برمی‌گردند', reset === 36, 'شد: ' + reset);
+  t('با خاموش‌کردن فیلترها همه‌ی گروه‌ها برمی‌گردند', reset === rgCount, 'شد: ' + reset + ' از ' + rgCount);
 
   // ---- لینک پیش‌نیاز: کلیک روی اولین لینک گروه ----
   const preNav = await ev(`(() => {

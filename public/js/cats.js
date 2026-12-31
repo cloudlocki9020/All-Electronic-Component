@@ -22,7 +22,7 @@ const REPAIR_IDS = [
   'f-psu-atx', 'f-psu-output', 'f-smps-feedback',
   'f-inductive-load', 'f-arduino', 'f-motor-driver', 'f-plc-io',
   'f-cnc-psu', 'f-cnc-comm', 'f-cnc-step', 'f-cnc-enable', 'f-cnc-limit', 'f-cnc-spindle', 'f-cnc-drv-ic',
-  'f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed',
+  'f-weld-no-power', 'f-weld-bridge', 'f-weld-gatedrv', 'f-weld-no-output', 'f-weld-aux', 'f-weld-display', 'f-weld-hf', 'f-weld-feed', 'f-weld-igbt', 'f-weld-driver',
   'f-pv-no-power', 'f-pv-mppt', 'f-pv-igbt', 'f-pv-relay', 'f-pv-comm', 'f-pv-battery', 'f-pv-string', 'f-pv-cooling',
   'f-amp-no-power', 'f-amp-output-ic', 'f-amp-preamplifier', 'f-amp-protect', 'f-amp-speaker', 'f-amp-smps', 'f-amp-btl', 'f-amp-classd',
   'f-evse-no-power', 'f-evse-contactor', 'f-evse-pilot', 'f-evse-prox', 'f-evse-meter', 'f-obc-hv', 'f-obc-igbt', 'f-obc-dcdc', 'f-obc-comm',
@@ -82,6 +82,8 @@ const REPAIR_IDS = [
   'f-mb-24pin', 'f-mb-8pin', 'f-mb-rtc', 'f-mb-audio', 'f-mb-lan', 'f-mb-io', 'f-mb-bios', 'f-mb-fuse', 'f-mb-psu-cable', 'f-mb-standoff',
   // PLC صنعتی — بخش ۴۷
   'f-plc-safety', 'f-plc-sensor-npn', 'f-plc-4-20ma', 'f-plc-rtd', 'f-plc-cpu-run', 'f-plc-expansion-24v', 'f-plc-encoder', 'f-plc-rs485', 'f-plc-relay-coil', 'f-plc-hmi-comm',
+  // PLC صنعتی — بخش ۴۸: VFD، استپر، PID، سروو، Modbus TCP، سافت‌استارتر و نویز
+  'f-plc-vfd', 'f-plc-stepper', 'f-plc-pid', 'f-plc-diag-led', 'f-plc-thermocouple-cold', 'f-plc-softstart', 'f-plc-servo', 'f-plc-modbus-tcp', 'f-plc-load-wiring', 'f-plc-ground-shield',
   // کامپیوتر، موبایل، سوئیچ و میکروتیک — بخش ۴۹
   'f-pc-noboot', 'f-pc-overheat', 'f-pc-nosignal', 'f-pc-usb3', 'f-pc-cmos', 'f-pc-psu-12v', 'f-pc-hdd-click', 'f-pc-ram-slot', 'f-pc-gpu-fan', 'f-pc-audio-jack', 'f-ph-chg-ic', 'f-ph-lcd-flex', 'f-ph-power-btn', 'f-ph-spk', 'f-ph-cam', 'f-ph-emmc', 'f-ph-sim', 'f-ph-wifi-bt', 'f-ph-backlight', 'f-ph-chg-port', 'f-sw-poe', 'f-sw-loop', 'f-sw-uplink', 'f-sw-seg', 'f-sw-console', 'f-sw-psu-fan', 'f-sw-opt', 'f-sw-aging', 'f-sw-mgmt', 'f-sw-firmware', 'f-mk-boot', 'f-mk-lic', 'f-mk-mgmt', 'f-mk-bband', 'f-mk-brdg', 'f-mk-fw', 'f-mk-dhcp', 'f-mk-wireless', 'f-mk-portal', 'f-mk-bk',
   // منبع تغذیه‌ی صنعتی ۲۴ ولت و تابلوی برق — بخش ۵۰
