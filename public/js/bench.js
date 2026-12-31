@@ -17,7 +17,7 @@ const benchToday = () => { const d = new Date(); const p = n => String(n).padSta
 // ---------- چک‌لیست‌های آماده‌ی میز کار ----------
 const BENCH_LISTS = [
   {
-    id: 'nopower', t: 'برد روشن نمی‌شود', icon: '🔌', items: [
+    id: 'nopower', t: 'برد روشن نمی‌شود', icon: '🔌', lesson: 'f-no-power', items: [
       'ولتاژ آداپتور را با مولتی‌متر بسنج (بارگذاری نکرده)',
       'ورودی برد را قبل از فیوز بسنج؛ اگر بود و بعد از فیوز نبود = فیوز سوخته',
       'فیوز را در حالت بوق تست کن (باید بوق بدهد)',
@@ -29,7 +29,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'charge', t: 'شارژ نمی‌کند', icon: '🔋', items: [
+    id: 'charge', t: 'شارژ نمی‌کند', icon: '🔋', lesson: 'f-charge', items: [
       'ولتاژ باتری را بسنج؛ اگر زیر ۳ ولت است، باتری یا مدار شارژ مقصر است',
       'ولتاژ ورودی USB (۵ ولت) را روی پد تست ببین',
       'خط داده‌ی USB (D+/D-) را با بوق نسبت به زمین چک کن (نباید اتصال باشد)',
@@ -41,7 +41,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'boot', t: 'بوت نمی‌شود / بوت‌لوپ', icon: '♻️', items: [
+    id: 'boot', t: 'بوت نمی‌شود / بوت‌لوپ', icon: '♻️', lesson: 'f-boot-loop', items: [
       'همه‌ی ریل‌های ولتاژ را بسنج (هسته، حافظه، I/O)',
       'کلاک کریستال را با اسیلوسکوپ ببین (موج سالم؟)',
       'خروجی RESET را چک کن؛ اگر همیشه صفر است مدار ریست مقصر است',
@@ -53,7 +53,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'water', t: 'آب‌خورده', icon: '💧', items: [
+    id: 'water', t: 'آب‌خورده', icon: '💧', lesson: 'f-water-damage', items: [
       'برق را قطع کن (باتری و آداپتور)',
       'با الکل ایزوپروپیل ۹۹٪ و برس نرم بشور',
       'با هوای گرم و کم‌فشار کامل خشک کن',
@@ -65,7 +65,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'overheat', t: 'داغ می‌شود', icon: '🌡️', items: [
+    id: 'overheat', t: 'داغ می‌شود', icon: '🌡️', lesson: 'f-overheat', items: [
       'با دوربین حرارتی یا شگرد رزین نقطه‌ی داغ را پیدا کن',
       'جریان مصرفی کل برد را با شنت یا منبع محدود بسنج',
       'قطعه‌ی داغ را با هوای گرم بردار و دوباره تست کن',
@@ -76,7 +76,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'adapter', t: 'آداپتور و منبع سوئیچینگ: خروجی صفر', icon: '🔌', items: [
+    id: 'adapter', t: 'آداپتور و منبع سوئیچینگ: خروجی صفر', icon: '🔌', lesson: 'f-adp-nopower', items: [
       'ولتاژ خروجی آداپتور را بی‌بار و زیر بار سبک بسنج',
       'فیوز ورودی را در حالت بوق تست کن (باز = فیوز سوخته)',
       'ولتاژ DC روی خازن بزرگ ورودی را بسنج (حدود ۳۱۰ ولت)',
@@ -89,7 +89,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'laptop-charge', t: 'شارژر لپ‌تاپ: شارژ نمی‌کند یا خاموش می‌شود', icon: '💻', items: [
+    id: 'laptop-charge', t: 'شارژر لپ‌تاپ: شارژ نمی‌کند یا خاموش می‌شود', icon: '💻', lesson: 'f-laptop-charger', items: [
       'ولتاژ آداپتور را روی کانکتور DC بسنج (باید ولتاژ اسمی باشد)',
       'پین شناسایی (Sense) کانکتور را چک کن',
       'جک DC و کابل را با تکان دادن از نظر قطعی و شل‌شدن بسنج',
@@ -101,7 +101,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'powerbank', t: 'پاوربانک: شارژ یا خروجی ندارد', icon: '🔋', items: [
+    id: 'powerbank', t: 'پاوربانک: شارژ یا خروجی ندارد', icon: '🔋', lesson: 'f-pb-nopower', items: [
       'ولتاژ سلول را جدا و ولتاژ خروجی BMS را بسنج',
       'مقاومت D-S دو ماسفت محافظ (BMS) را در حالت خاموش ببین',
       'پایه‌ی VCC آی‌سی محافظ را بسنج (حدود ولتاژ سلول)',
@@ -114,7 +114,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'motor-drive', t: 'موتور و درایور: نمی‌چرخد یا داغ می‌کند', icon: '⚙️', items: [
+    id: 'motor-drive', t: 'موتور و درایور: نمی‌چرخد یا داغ می‌کند', icon: '⚙️', lesson: 'f-motor-hbridge', items: [
       'ولتاژ ریل تغذیه‌ی درایور و موتور را بسنج',
       'ماسفت‌های پل H (یا نیم‌پل) را در حالت خاموش از نظر اتصال کوتاه ببین',
       'گیت‌درایور و مقاومت گیت هر ماسفت را چک کن',
@@ -126,7 +126,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'plc-io', t: 'PLC: ورودی یا خروجی کار نمی‌کند', icon: '🏭', items: [
+    id: 'plc-io', t: 'PLC: ورودی یا خروجی کار نمی‌کند', icon: '🏭', lesson: 'f-plc-load-wiring', items: [
       'ولتاژ ۲۴ ولت تغذیه‌ی PLC و ماژول‌های توسعه را بسنج',
       'چراغ LED ورودی همان کانال را با فعال کردن سنسور ببین',
       'نوع سنسور (PNP/NPN) را با نوع ورودی ماژول بسنج',
@@ -139,7 +139,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'inverter', t: 'اینورتر و پل IGBT: خروجی ندارد', icon: '⚡', items: [
+    id: 'inverter', t: 'اینورتر و پل IGBT: خروجی ندارد', icon: '⚡', lesson: 'f-plc-vfd', items: [
       'ولتاژ باس DC را بسنج (خازن‌های بزرگ سریع تخلیه شوند)',
       'مقاومت هر IGBT در حالت خاموش را از نظر اتصال کوتاه ببین',
       'درایور گیت و مقاومت گیت هر IGBT را چک کن',
@@ -151,7 +151,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'bms', t: 'BMS و پکیج باتری: قطع می‌کند', icon: '🔌', items: [
+    id: 'bms', t: 'BMS و پکیج باتری: قطع می‌کند', icon: '🔌', lesson: 'f-bms-balance', items: [
       'ولتاژ تک‌تک سلول‌ها را بسنج و اختلاف را حساب کن',
       'کانکتور بالانس و سیم‌های سنس را چک کن',
       'ولتاژ ریل تغذیه‌ی BMS را ببین',
@@ -164,7 +164,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'led-driver', t: 'درایور LED و برد روشنایی: بی‌نور یا سوسو', icon: '💡', items: [
+    id: 'led-driver', t: 'درایور LED و برد روشنایی: بی‌نور یا سوسو', icon: '💡', lesson: 'f-led-no-light', items: [
       'ولتاژ ورودی و فیوز برد را بسنج',
       'ولتاژ خروجی درایور را زیر بار LED ببین',
       'ریپل خروجی را با اسیلوسکوپ ببین (سوسو = ریپل زیاد)',
@@ -176,7 +176,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'cctv', t: 'دوربین و NVR: تصویر یا شبکه ندارد', icon: '🎥', items: [
+    id: 'cctv', t: 'دوربین و NVR: تصویر یا شبکه ندارد', icon: '🎥', lesson: 'f-cctv-psu', items: [
       'ولتاژ ۱۲ ولت یا PoE دوربین را بسنج',
       'لنز و فوکوس و IR را با نور کم تست کن',
       'کابل شبکه و کانکتور RJ45 را از نظر قطعی ببین',
@@ -188,7 +188,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'cooker', t: 'لوازم خانگی: کار نمی‌کند یا هیتر گرم نمی‌شود', icon: '🏠', items: [
+    id: 'cooker', t: 'لوازم خانگی: کار نمی‌کند یا هیتر گرم نمی‌شود', icon: '🏠', lesson: 'f-kit-kettle-nopower', items: [
       'ولتاژ ورودی و فیوز برد را بسنج',
       'رله‌ی هیتر و کنتاکت آن را در حالت بوق تست کن',
       'المنت هیتر و ترمیستور (NTC) را بسنج',
@@ -200,7 +200,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'tv-power', t: 'تلویزیون: روشن نمی‌شود یا تصویر ندارد', icon: '📺', items: [
+    id: 'tv-power', t: 'تلویزیون: روشن نمی‌شود یا تصویر ندارد', icon: '📺', lesson: 'f-tv-psu', items: [
       'ولتاژ ۵ ولت استندبای و ۱۲ ولت برد تغذیه را بسنج',
       'چراغ استندبای و فرمان POWER را ببین',
       'ولتاژ بک‌لایت و LEDهای نوار را تست کن',
@@ -212,7 +212,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'usb-port', t: 'پورت USB و شارژ ۵ ولت کار نمی‌کند', icon: '🔗', items: [
+    id: 'usb-port', t: 'پورت USB و شارژ ۵ ولت کار نمی‌کند', icon: '🔗', lesson: 'f-usb', items: [
       'ولتاژ ۵ ولت VBUS را روی پد کانکتور بسنج',
       'خطوط D+ و D- را نسبت به زمین بوق بزن (نباید اتصال باشند)',
       'مقاومت‌های سری خطوط داده (۲۲ تا ۳۳ اهم) را بسنج',
@@ -224,7 +224,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'bootloop', t: 'بوت‌لوپ: دستگاه ری‌استارت می‌کند', icon: '♻️', items: [
+    id: 'bootloop', t: 'بوت‌لوپ: دستگاه ری‌استارت می‌کند', icon: '♻️', lesson: 'f-pc-noboot', items: [
       'ولتاژ ریل‌های اصلی را در لحظه‌ی بوت با اسیلوسکوپ ببین',
       'خروجی RESET را چک کن؛ اگر همیشه صفر است مدار ریست مقصر است',
       'کلاک کریستال را با اسیلوسکوپ ببین',
@@ -236,7 +236,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'no-image', t: 'تصویر ندارد (بک‌لایت یا پنل)', icon: '🖥️', items: [
+    id: 'no-image', t: 'تصویر ندارد (بک‌لایت یا پنل)', icon: '🖥️', lesson: 'f-backlight', items: [
       'ولتاژ بک‌لایت و LEDهای نوار را با منبع تست ببین',
       'ولتاژ ریل‌های ۱۲ ولت و ۳.۳ ولت برد را بسنج',
       'کابل فلت پنل و کانکتور آن را از نظر قطعی ببین',
@@ -248,7 +248,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'no-sound', t: 'صدا ندارد یا خش دارد', icon: '🔊', items: [
+    id: 'no-sound', t: 'صدا ندارد یا خش دارد', icon: '🔊', lesson: 'f-audio-hum', items: [
       'ولتاژ ریل تقویت‌کننده (۵ یا ۱۲ ولت) را بسنج',
       'خروجی آی‌سی تقویت‌کننده را با اسیلوسکوپ ببین',
       'مقاومت بلندگو و پیوستگی مسیر آن را تست کن',
@@ -260,7 +260,7 @@ const BENCH_LISTS = [
     ]
   },
   {
-    id: 'short-rail', t: 'اتصال کوتاه روی ریل تغذیه', icon: '🧯', items: [
+    id: 'short-rail', t: 'اتصال کوتاه روی ریل تغذیه', icon: '🧯', lesson: 'f-mb-short-12v', items: [
       'مقاومت ریل به زمین را در حالت خاموش بسنج (OL = سالم)',
       'با منبع محدود ۱ ولت و ۱۰۰ میلی‌آمپر جریان بده',
       'قطعه‌ی داغ را با دوربین حرارتی یا رزین پیدا کن',
@@ -678,9 +678,18 @@ function benchCheck(host) {
       ${list.items.map((it, i) => `<li><label class="chk"><input type="checkbox" data-i="${i}" ${done[i] ? 'checked' : ''}>
         <span>${esc(it)}</span></label></li>`).join('')}
     </ol>
+    <div class="benchlesson" id="benchlesson"></div>
     <p class="muted">این فهرست را می‌توانی در حین تعمیر تیک بزنی؛ تیک‌ها ذخیره می‌شوند تا کار را نصفه رها نکنی.</p>
     <div class="benchacts"><button class="copy" id="benchreset">پاک کردن تیک‌های این دستگاه</button></div>`;
   const prog = document.getElementById('benchprog');
+  // پیوند سناریو به درس بخش ۷: عنوان و لینک درس همان سناریو
+  const lessonOf = async () => {
+    if (!list.lesson || typeof faultsLoad !== 'function') return null;
+    try {
+      const all = await faultsLoad();
+      return all.find(x => x.id === list.lesson) || null;
+    } catch { return null; }
+  };
   let cnt = list.items.filter((_, i) => done[i]).length;
   const drawProg = () => { prog.textContent = `${cnt} از ${list.items.length} انجام شد`; prog.className = 'benchprog' + (cnt === list.items.length ? ' ok' : ''); };
   drawProg();
@@ -700,6 +709,14 @@ function benchCheck(host) {
   document.getElementById('benchreset').onclick = () => {
     const st = benchLoad(BENCH_KEY.checks); delete st[list.id]; benchSave(BENCH_KEY.checks, st); benchPage('check');
   };
+  lessonOf().then(f => {
+    const box = document.getElementById('benchlesson');
+    if (!box || !f) return;
+    box.innerHTML = `<a class="benchlesson-link" href="#/faults/${encodeURIComponent(f.id)}">
+      <span class="bl-ico">${f.icon || '📘'}</span>
+      <span class="bl-txt"><b>درس گام‌به‌گام همین سناریو</b><small>${esc(f.fa)}</small></span>
+      <span class="bl-go">↗</span></a>`;
+  });
 }
 
 // ---------- ۲) دفتر کار ----------

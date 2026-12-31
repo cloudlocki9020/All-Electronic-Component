@@ -244,6 +244,14 @@ section('چک‌لیست‌های سناریوی میز کار (bench.js)');
       x.items.forEach((it, k) => ok(typeof it === 'string' && it.length > 8, `چک‌لیست ${x.id} گام ${k + 1} کوتاه است`));
     });
     console.log(`  ${lists.length} چک‌لیست، ${lists.reduce((n, x) => n + x.items.length, 0)} گام`);
+    // پیوند هر سناریو به درس بخش ۷: شناسه‌ی درس باید در درس‌ها باشد
+    const fset = new Set(faults.map(f => f.id));
+    lists.forEach(x => {
+      ok(typeof x.lesson === 'string' && /^f-[a-z0-9-]+$/.test(x.lesson), 'سناریو ' + x.id + ' شناسه‌ی درس ندارد');
+      ok(fset.has(x.lesson), 'سناریو ' + x.id + ' به درس ناشناس وصل است: ' + x.lesson);
+    });
+    const linked = lists.filter(x => fset.has(x.lesson)).length;
+    ok(linked === lists.length, 'پیوند سناریو به درس کامل نیست: ' + linked + ' از ' + lists.length);
   }
 }
 

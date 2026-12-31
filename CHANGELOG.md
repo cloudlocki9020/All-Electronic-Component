@@ -2,6 +2,16 @@
 
 قالب بر پایه‌ی [Keep a Changelog](https://keepachangelog.com/fa/1.1.0/) و نسخه‌گذاری معنایی.
 
+## [1.3.17] — 2026-12-31
+
+### سناریوهای میز کار به درس بخش ۷ وصل شدند
+
+- هر ۲۱ سناریوی `BENCH_LISTS` (`public/js/bench.js`) حالا فیلد `lesson` دارد: `nopower → f-no-power`، `charge → f-charge`، `boot → f-boot-loop`، `water → f-water-damage`، `overheat → f-overheat`، `adapter → f-adp-nopower`، `laptop-charge → f-laptop-charger`، `powerbank → f-pb-nopower`، `motor-drive → f-motor-hbridge`، `plc-io → f-plc-load-wiring`، `inverter → f-plc-vfd`، `bms → f-bms-balance`، `led-driver → f-led-no-light`، `cctv → f-cctv-psu`، `cooker → f-kit-kettle-nopower`، `tv-power → f-tv-psu`، `usb-port → f-usb`، `bootloop → f-pc-noboot`، `no-image → f-backlight`، `no-sound → f-audio-hum`، `short-rail → f-mb-short-12v`.
+- زیر چک‌لیست هر سناریو، کارت «درس گام‌به‌گام همین سناریو» اضافه شد که مستقیم به `#/faults/<id>` می‌رود (عنوان و آیکون درس از داده‌ی واقعی خوانده می‌شود).
+- **بررسی تازه در `npm run check`**: هر سناریو باید `lesson` معتبر داشته باشد و آن شناسه در فهرست درس‌ها موجود باشد.
+- **آزمون مرورگری تازه** در `scripts/perf-test.js`: وجود لینک `#/faults/f-…` زیر چک‌لیست.
+- **آمار**: `npm run check` ۱۰۹۸۵ بررسی / ۰ خطا؛ `npm test` ۳۸/۳۸.
+
 ## [1.3.16] — 2026-12-31
 
 ### سناریوهای تازه‌ی میز کار: از ۵ به ۲۱ سناریو

@@ -152,6 +152,17 @@ const t = (name, c, extra = '') => { c ? pass++ : fail++; console.log(`${c ? '  
     const okTab = await ev(`(() => { const a = document.getElementById('app'); return a && a.innerText.length > 80 && a.querySelector('h1'); })()`);
     t('بخش کارگاه #/bench/' + tab, !!okTab);
   }
+  // پیوند سناریو به درس بخش ۷
+  await goto('#/bench/check');
+  const linkOk = await ev(`(async () => {
+    const box = document.getElementById('benchlesson');
+    for (let i = 0; i < 40 && box && !box.querySelector('a'); i++) await new Promise(r => setTimeout(r, 60));
+    const a = box && box.querySelector('a.benchlesson-link');
+    return a ? { href: a.getAttribute('href'), n: document.querySelectorAll('#checklist li').length } : null;
+  })()`);
+  t('سناریو به درس بخش ۷ لینک شده است', !!linkOk && /#\/faults\/f-/.test(linkOk.href || ''), JSON.stringify(linkOk));
+
+  await goto('#/bench/code');
   const codeOut = await ev(`(() => {
     const inp = document.getElementById('cinput');
     if (!inp) return null;

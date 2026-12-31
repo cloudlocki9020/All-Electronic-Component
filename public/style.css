@@ -1139,6 +1139,15 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .checklist .chk span{font-size:var(--fs-md);line-height:var(--lh-tight)}
 .checklist .chk input:checked + span{color:var(--soft);text-decoration:line-through}
 .checklist .chk:has(input:checked){background:var(--tint);border-color:var(--ok)}
+.benchlesson{margin:14px 0 4px}
+.benchlesson:empty{display:none}
+.benchlesson-link{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;color:inherit;min-height:var(--tap);transition:border-color .15s,background .15s}
+.benchlesson-link:hover{border-color:var(--primary);background:var(--tint)}
+.bl-ico{font-size:20px;line-height:1;flex:none}
+.bl-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bl-txt b{font-size:var(--fs-sm)}
+.bl-txt small{font-size:var(--fs-xs);color:var(--soft)}
+.bl-go{margin-inline-start:auto;font-weight:800;color:var(--primary)}
 .benchacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 .jobform{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:center}
 .jobform .btn{min-height:var(--tap)}
