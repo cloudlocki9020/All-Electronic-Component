@@ -108,7 +108,7 @@ function loginPage() {
 
     <label>نام کاربری<input id="u" autocomplete="username"></label>
 
-    <label>رمز عبور<input id="p" type="password" autocomplete="current-password" minlength="8" placeholder="حداقل ۸ نویسه"></label>
+    <label>رمز عبور<input id="p" type="password" autocomplete="current-password" placeholder="حداقل ۸ نویسه برای ثبت‌نام"></label>
 
     <div class="err" id="err" role="alert"></div>
 
@@ -140,7 +140,8 @@ function loginPage() {
 
   document.getElementById('reg').onclick = go('/api/register');
 
-  document.getElementById('p').onkeydown = e => { if (e.key === 'Enter') go('/api/login')(); };
+  const ent = (id) => { const n = document.getElementById(id); if (n) n.onkeydown = e => { if (e.key === 'Enter') go('/api/login')(); }; };
+  ent('u'); ent('p');
 
 }
 

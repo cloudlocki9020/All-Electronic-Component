@@ -5,7 +5,6 @@ const Question = require('./models/Question');
 const Feedback = require('./models/Feedback');
 const Setting = require('./models/Setting');
 const RateLimit = require('./models/RateLimit');
-const quizLib = require('./lib/quiz');
 // مسیرهای آزمون از همان فهرست مسیرهای آکادمی (cats.js) می‌آید؛ «core» آزمون اصلی است و بقیه آزمون هر مسیر
 const EXAM_TRACKS = (() => {
   try {

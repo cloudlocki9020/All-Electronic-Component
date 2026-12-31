@@ -328,6 +328,22 @@ function benchResCode(code) {
     const v = Number(m[1] + '.' + m[2]);
     return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
   }
+  // کدهایی که روی برد چاپ می‌شوند و ضریب را با حرف می‌نویسند: 10R، 1R، 1K2، 2k2، 1M2
+  if ((m = /^(\d+(?:\.\d+)?)([RrKkMm])$/.exec(s))) {
+    const mult = { R: 1, r: 1, K: 1e3, k: 1e3, M: 1e6, m: 1e6 }[m[2]];
+    const v = Number(m[1]) * mult;
+    return { v, label: fmt(v), note: 'ضریب R (اهم)، K (کیلواهم) یا M (مگااهم)' };
+  }
+  if ((m = /^(\d+)([RrKkMm])(\d+)$/.exec(s))) {
+    const mult = { R: 1, r: 1, K: 1e3, k: 1e3, M: 1e6, m: 1e6 }[m[2]];
+    const v = Number(m[1] + '.' + m[3]) * mult;
+    return { v, label: fmt(v), note: 'حرف جای ممیز است: 1K2 = ۱.۲ کیلواهم' };
+  }
+  // مقدار خالص بر حسب اهم (مثل «0» برای جامپر)
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const v = Number(s);
+    return { v, label: fmt(v), note: 'مقدار مستقیم بر حسب اهم' };
+  }
   return null;
 }
 
@@ -345,8 +361,12 @@ function benchCapCode(code) {
 function benchIndCode(code) {
   const s = String(code || '').trim().toUpperCase();
   if (!s) return null;
-  const m = /^(\d)[Rr](\d)$/.exec(s);
-  if (m) return { v: Number(m[1] + '.' + m[2]), label: `${m[1]}.${m[2]} µH\u200e`, note: 'حرف R جای ممیز؛ مقدار بر حسب میکروهانری' };
+  let m = /^(\d)[Rr](\d)$/.exec(s);
+  if (!m) m = /^[Rr](\d+)$/.exec(s);
+  if (m) {
+    const v = m[2] === undefined ? Number('0.' + m[1]) : Number(m[1] + '.' + m[2]);
+    return { v, label: `${v} µH\u200e`, note: 'حرف R جای ممیز؛ مقدار بر حسب میکروهانری' };
+  }
   const n = Number(s);
   if (isFinite(n) && n > 0) return { v: n, label: `${n} µH\u200e`, note: 'مقدار بر حسب میکروهانری' };
   return null;
@@ -360,11 +380,13 @@ const BENCH_COLORS = { 0: 'مشکی', 1: 'قهوه‌ای', 2: 'قرمز', 3: '�
 function benchNum(v) {
   const s = String(v == null ? '' : v).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٬\s]/g, '').replace(/Ω|اهم|ohm/gi, '').trim();
   if (!s) return null;
-  const m = /^([0-9]*\.?[0-9]+)([pPnNuUµmMkKrR]?)$/.exec(s);
+  // پسوند واحد اختیاری (F برای خازن، H برای سلف، W/Ω برای توان) نادیده گرفته می‌شود
+  const m = /^([0-9]*\.?[0-9]+)([pPnNuUµmMkKrR]?)(?:[fFhHwW])?$/.exec(s);
   if (!m) return null;
   const mult = { p: 1e-12, P: 1e-12, n: 1e-9, N: 1e-9, u: 1e-6, U: 1e-6, 'µ': 1e-6, m: 1e-3, M: 1e6, k: 1e3, K: 1e3, r: 1, R: 1 }[m[2]] || 1;
   const n = Number(m[1]) * mult;
-  return isFinite(n) && n > 0 ? n : null;
+  // خطای شناور را جمع می‌کنیم تا 100n دقیقاً 1e-7 شود نه 1.0000000000000001e-7
+  return isFinite(n) && n > 0 ? Number(n.toPrecision(12)) : null;
 }
 // نمایش خوانای مقاومت: 4.7kΩ / 470Ω / 1.2MΩ
 function benchOhm(v) {
@@ -438,8 +460,9 @@ function benchE12(v) {
   for (const e of [exp - 1, exp, exp + 1]) {
     for (const m of BENCH_E12) {
       const c = m * Math.pow(10, e);
-      const d = Math.abs(c - v);
-      if (d < bestD) { bestD = d; best = c; }
+      // معیار نسبی (چند برابر)، نه تفاضل مطلق: در محدوده‌ی ۳۹۰ تا ۴۷۰ مقدار استاندارد ۳۹۰ است
+      const d = Math.abs(c - v) / v;
+      if (d < bestD - 1e-12) { bestD = d; best = c; }
     }
   }
   return best;

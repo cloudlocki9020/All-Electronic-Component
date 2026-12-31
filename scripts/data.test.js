@@ -128,3 +128,51 @@ test('parts: تعداد قطعه‌ها و تنوع دسته‌ها', () => {
   assert.ok(parts.length >= 400, 'تعداد قطعه: ' + parts.length);
   assert.ok(new Set(parts.map(p => p.cat)).size >= 10);
 });
+// ---------- ماشین‌حساب‌های کارگاه (bench.js): کدخوان قطعه، ورودی عددی و E12 ----------
+const benchSrc = fs.readFileSync(path.join(root, 'public/js/bench.js'), 'utf8');
+const benchFns = new Function(benchSrc.slice(benchSrc.indexOf('function benchResCode'), benchSrc.indexOf('function benchOhm')) + ';' +
+  benchSrc.slice(benchSrc.indexOf('const BENCH_E12'), benchSrc.indexOf('function benchRc')) +
+  ';return { benchResCode, benchCapCode, benchIndCode, benchNum, benchE12 };')();
+const { benchResCode, benchCapCode, benchIndCode, benchNum, benchE12 } = benchFns;
+
+test('bench: کدخوان مقاومت همه‌ی شکل‌های رایج را می‌شناسد', () => {
+  const cases = [['472', 4700], ['1002', 10000], ['4R7', 4.7], ['R47', 0.47], ['0R5', 0.5], ['4R70', 4.7],
+    ['10R', 10], ['1R', 1], ['1K2', 1200], ['2k2', 2200], ['1M2', 1200000], ['0', 0]];
+  cases.forEach(([code, v]) => {
+    const r = benchResCode(code);
+    assert.ok(r, 'کد «' + code + '» باید خوانده شود');
+    assert.strictEqual(r.v, v, 'کد ' + code);
+    assert.ok(r.label && r.note, 'کد ' + code + ' باید برچسب و توضیح داشته باشد');
+  });
+  assert.strictEqual(benchResCode('abc'), null);
+  assert.strictEqual(benchResCode(''), null);
+});
+test('bench: کدخوان خازن و سلف', () => {
+  assert.strictEqual(benchCapCode('104').pf, 100000);
+  assert.strictEqual(benchCapCode('105').pf, 1000000);
+  assert.strictEqual(benchCapCode('221').pf, 220);
+  assert.strictEqual(benchCapCode('1R0'), null);
+  assert.strictEqual(benchIndCode('4R7').v, 4.7);
+  assert.strictEqual(benchIndCode('R47').v, 0.47);
+  assert.strictEqual(benchIndCode('100').v, 100);
+});
+test('bench: ورودی عددی با واحد و پسوند و بی‌خطای شناور', () => {
+  assert.strictEqual(benchNum('4.7k'), 4700);
+  assert.strictEqual(benchNum('10uF'), 0.00001);
+  assert.strictEqual(benchNum('100n'), 1e-7);
+  assert.strictEqual(benchNum('0.1u'), 1e-7);
+  assert.strictEqual(benchNum('470p'), 4.7e-10);
+  assert.strictEqual(benchNum('1,000'), 1000);
+  assert.strictEqual(benchNum('۱۲۳'), 123);
+  assert.strictEqual(benchNum('abc'), null);
+  assert.strictEqual(benchNum('0'), null);
+});
+test('bench: E12 نزدیک‌ترین مقدار استاندارد را می‌دهد', () => {
+  assert.strictEqual(benchE12(4700), 4700);
+  assert.strictEqual(benchE12(470), 470);
+  assert.strictEqual(benchE12(100), 100);
+  assert.strictEqual(benchE12(3.3), 3.3);
+  assert.strictEqual(benchE12(390), 390);
+  assert.strictEqual(benchE12(430), 390);   // ۳۹۰ نزدیک‌تر است تا ۴۷۰ (نسبت ۰.۹۱ در برابر ۱.۰۹)
+  assert.strictEqual(benchE12(0), null);
+});

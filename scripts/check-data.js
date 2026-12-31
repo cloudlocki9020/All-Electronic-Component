@@ -326,6 +326,24 @@ faults.forEach(f => {
   const key = fmap[f.id] || f.meter;
   ok(sceneKeys.includes(key), `درس «${f.id}» صحنه‌ی موجود ندارد (کلید=${key})`);
 });
+// نگاشت فایل صحنه (SCENE_FILE در scenes.js): هر کلیدی که درس به آن اشاره می‌کند باید نگاشت داشته باشد،
+// وگرنه بارگذاری تنبل فایل را پیدا نمی‌کند و صحنه‌ی درس نمایش داده نمی‌شود.
+const sceneFileMap = {};
+[...scMain.split('const SCENE_FILE = {')[1].split('}')[0].matchAll(/([a-z0-9]+)\s*:\s*'([a-z0-9-]+)'/g)].forEach(m => { sceneFileMap[m[1]] = m[2]; });
+const missingMap = [...new Set(faults.map(f => fmap[f.id] || f.meter))].filter(k => !sceneFileMap[k]);
+ok(missingMap.length === 0, `صحنه‌هایی که در SCENE_FILE نگاشت ندارند: ${missingMap.join('، ')}`);
+// هر صحنه‌ی نام‌دار باید در یک فایل صحنه (scenes*.js) واقعاً ثبت شده باشد و نام فایل نگاشت‌شده معتبر باشد
+const sceneFileOfKey = {};
+fs.readdirSync(path.join(root, 'public/js')).filter(f => /^scenes.*\.js$/.test(f)).forEach(f => {
+  const t = fs.readFileSync(path.join(root, 'public/js/' + f), 'utf8');
+  [...t.matchAll(/([a-z0-9]+)\s*:\s*sc[A-Z]/g)].forEach(m => { (sceneFileOfKey[m[1]] ||= []).push(f.replace(/\.js$/, '')); });
+});
+Object.entries(sceneFileMap).forEach(([k, file]) => {
+  ok(/^[a-z0-9-]+$/.test(file), `فایل صحنه‌ی نامعتبر برای «${k}»: ${file}`);
+  ok(!!sceneFileOfKey[k], `صحنه‌ی «${k}» (نگاشت‌شده به ${file}) در هیچ فایل صحنه‌ای ثبت نشده`);
+  const q = path.join(root, 'public/js/' + file + '.js');
+  ok(fs.existsSync(q), `فایل صحنه‌ی نگاشت‌شده برای «${k}» وجود ندارد: ${file}.js`);
+});
 // هم‌زمان‌شدن صحنه با گام درس: هر صحنه ۵ فریم دارد (data-step) و fltStepScene
 // فریم گام جاری را روشن و بقیه را محو می‌کند؛ هر درس هم باید ۵ گام داشته باشد.
 const fmap2 = {};

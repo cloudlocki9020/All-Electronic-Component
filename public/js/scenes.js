@@ -248,7 +248,10 @@ const SCENE_FILE = {
   upsafe:'scenes45', upshvc:'scenes45', upsbsafe:'scenes45', upsearth:'scenes45', upsshort:'scenes45', upshot:'scenes45', upssine:'scenes45', upschgrel:'scenes45', upslog:'scenes45',
   // صحنه‌های بخش ۵۳ (تعمیرگاه پیشرفته) در scenes46.js
   adpnp:'scenes48', adpcap:'scenes48', adpmos:'scenes48', adpdio:'scenes48', adpfb:'scenes48', adpcab:'scenes48', adcusb:'scenes48', adppr:'scenes48', adpth:'scenes48', pdneg:'scenes46', pbprot:'scenes47', pbbst:'scenes47', pbchgic:'scenes47', pbcell:'scenes47', mtrhbr:'scenes47', mtrfly:'scenes47', mtrsen:'scenes47', mtrenc:'scenes47', pdbus:'scenes46', pdbus2:'scenes46', bucksw:'scenes46', bucksw2:'scenes46',
-  watclean:'scenes46', watclean2:'scenes46', solarchg:'scenes46', thermcam:'scenes46'
+  watclean:'scenes46', watclean2:'scenes46', solarchg:'scenes46', thermcam:'scenes46',
+  // صحنه‌های این ۲۳ درس در scenes3.js ثبت می‌شوند (فایل همیشه در index.html بار می‌شود؛ نگاشت‌شان هم اینجاست
+  // تا بارگذاری تنبل دنبال فایل ناموجود نرود و صحنه‌ی درس بدون هشدار نمایش داده شود)
+  mbpower:'scenes3', mbvrm:'scenes3', mb12v:'scenes3', mbram:'scenes3', mbpost:'scenes3', mbpcie:'scenes3', lapchg:'scenes3', lapkb:'scenes3', lapbl:'scenes3', phwater:'scenes3', phnand:'scenes3', phtouch:'scenes3', phsignal:'scenes3', tvpsu:'scenes3', tvbl:'scenes3', inverter:'scenes3', psuatx:'scenes3', psuout:'scenes3', smpsfb:'scenes3', indload:'scenes3', arduino:'scenes3', motordrv:'scenes3', plcio:'scenes3'
 };
 
 // فهرست فایل‌های صحنه (برای پیش‌بارگذاری آفلاین/گروهی؛ بارگذاری واقعی تک‌فایلی است)
