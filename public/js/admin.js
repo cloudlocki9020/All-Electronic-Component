@@ -9,7 +9,9 @@ async function adminPage() {
   if (!tok()) return (location.hash = '#/login');
   const r = await fetch('/api/me', { headers: hdr() }).catch(() => null);
   if (!r || r.status === 401) return (location.hash = '#/login');      // توکن منقضی یا قطع اینترنت
-  const me = await r.json();
+  // پاسخ نامعتبر (خطای سرور یا قطعی نیمه‌کاره): به‌جای «دسترسی ندارید» دروغین، خطای روشن با تلاش دوباره
+  const me = await r.json().catch(() => null);
+  if (!me || !me.username) return (app.innerHTML = '<h1>⚙️ مدیریت</h1><div class="empty" role="alert">وضعیت حساب خوانده نشد؛ اتصال یا سرور را بررسی کنید.<br><button class="btn" id="admretry">تلاش دوباره</button></div>', (document.getElementById('admretry') || {}).onclick = () => adminPage());
   if (!me.isAdmin) return (app.innerHTML = '<h1>دسترسی ندارید</h1><p>فقط کاربری که نامش در متغیر محیطی ADMIN_USER است وارد این بخش می‌شود.</p>');
   adminTab('questions');
 }

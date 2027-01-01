@@ -126,10 +126,21 @@ async function homePage(track) {
 // بارگذاری تنبل اسکریپت صفحه‌ها: bench.js، about.js، project.js و admin.js فقط وقتی آن صفحه باز شود
 // دانلود می‌شوند (پیش‌تر هر چهار تا در بار اول صفحه، حتی برای بازدیدکننده‌ی خانه، گرفته می‌شدند)
 const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js', upsmap: 'js/upsmap.js', iot: 'js/iot.js' };
+// ریشه‌ی نسبی نشانی اسکریپت‌ها: در نشانی‌های چندبخشی مثل /iot/<id> یا /parts/<en>
+// مسیر نسبی «js/iot.js» به «/iot/js/iot.js» تبدیل می‌شد و ۴۰۴ می‌گرفت (صفحه‌ی «خطا»).
+// baseURI سند با <base href="/"> در index.html (و پیش‌رندر سرور) ریشه‌ی درست را می‌دهد.
+const SCRIPT_ROOT = (() => {
+  try {
+    const b = document.baseURI || '';
+    if (b && /\/$/.test(new URL(b).pathname)) return new URL(b).pathname;
+  } catch { /* بی‌اثر */ }
+  return '/';
+})();
+const scriptUrl = src => (String(src).startsWith('/') ? src : SCRIPT_ROOT + String(src).replace(/^\.?\//, ''));
 function loadPageScript(name) {
   const src = PAGE_SCRIPTS[name];
   if (!src) return Promise.resolve();
-  return loadScriptOnce('page:' + name, src);
+  return loadScriptOnce('page:' + name, scriptUrl(src));
 }
 
 // ---------- ناوبری ----------
@@ -165,7 +176,7 @@ async function render() {
       // پس یک تگ <script> تازه (بدون کش) و در نهایت import() واقعاً دوباره دانلود می‌کند.
       const ok = await loadPageScript('iot');
       if (!ok && typeof iotRouter !== 'function') {
-        await new Promise(res => { const el = document.createElement('script'); el.src = 'js/iot.js'; el.async = false; el.onload = el.onerror = () => res(); document.head.appendChild(el); });
+        await new Promise(res => { const el = document.createElement('script'); el.src = scriptUrl('js/iot.js'); el.async = false; el.onload = el.onerror = () => res(); document.head.appendChild(el); });
         if (typeof iotRouter !== 'function') {
           try { await import('./iot.js?r=' + Date.now()); } catch { /* همان پیام خطای پایین */ }
         }

@@ -282,6 +282,12 @@ const fuseGlass = (cx, cy, w = 70, h = 22, cls = '') => {
 
 // کانکتور USB-C (قاب فلزی بیضی + زبانه‌ی داخلی)
 const usbc = (cx, cy, w = 46, h = 22, cls = '') => {
+  // حداقل اندازه: فراخوانی‌هایی مثل usbc(40, 80, 1) اندازه را ۱ پیکسل می‌دادند و
+  // width="${w - 8}" منفی (‑۷) می‌شد و مرورگر SVG را نامعتبر می‌دانست
+  if (!(w > 0)) w = 46;
+  if (!(h > 0)) h = 22;
+  if (w < 24) w = 24;
+  if (h < 12) h = 12;
   const x = cx - w / 2, y = cy - h / 2;
   return `<g class="sca-part ${cls}">
     <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="url(#scaMetal)" stroke="#5d687e" stroke-width="1.3"/>
@@ -502,8 +508,11 @@ const consoleBox = (x, y, w, h, lines, cls = 'sca-console') => `<g class="${cls}
 const ptag = (x, y, text, color = SCA.ink, o = {}) => {
   const fs = o.fs || 9.6, padX = o.padX ?? 6, padY = o.padY ?? 2.6;
   const h = fs + padY * 2 + 1.5;
-  const w = o.w || Math.min(300, String(text).length * fs * .60 + padX * 2 + 6);
-  const bx = x - w / 2;
+  // عرض کادر از طول متن و از مرکز تا لبه‌ی بوم (۳۲۰) کمتر نباشد؛ وگرنه برچسب بلند از بوم بیرون
+  // می‌زند و x منفی می‌شود (SVG ویژگی width منفی را نامعتبر می‌داند: «-7»).
+  const maxW = Math.max(40, 2 * Math.min(x, 320 - x) - 2);
+  const w = Math.max(20, Math.min(o.w || Math.min(300, String(text).length * fs * .60 + padX * 2 + 6), maxW));
+  const bx = Math.min(320 - w - 1, Math.max(1, x - w / 2));
   return `<g class="sca-tag">
     <rect x="${bx}" y="${y - h + padY + 1}" width="${w}" height="${h}" rx="${h / 2}" fill="#0a1220" opacity=".82" stroke="${color}" stroke-width=".8" stroke-opacity=".45"/>
     <text x="${bx + w / 2}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${color}" direction="rtl" style="unicode-bidi:plaintext"><tspan class="sca-tagt" x="${bx + w / 2}">${text}</tspan></text>

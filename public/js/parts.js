@@ -50,7 +50,7 @@ function loadPinmap() {
     PARTS.pinmapOffline = true;
     return Promise.resolve();
   }
-  return loadScriptOnce('pinmap', 'js/parts-pinmap.js');
+  return loadScriptOnce('pinmap', (typeof scriptUrl === 'function' ? scriptUrl('js/parts-pinmap.js') : '/js/parts-pinmap.js'));
 }
 
 function filterParts(list, F) {
