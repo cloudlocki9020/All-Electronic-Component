@@ -834,3 +834,34 @@ GET  /api/ناموجود      → 404
 - `npm test` ۶۹/۶۹ · `npm run check` ۱۴۶۱۳/۰ · `npm run smoke` ۷۶/۷۶ · `npm run live` ۲۹/۲۹ ·
   `npm run test:viewport` **۸۱/۸۱**.
 - Lighthouse دسکتاپ: Accessibility **۱۰۰** · Best Practices **۱۰۰** · SEO **۱۰۰** · Performance **۹۲**.
+
+## [1.6.4] — 2027-01-15
+
+### ⚡ کارایی فهرست‌ها: `content-visibility` برای شبکه‌ی قطعه‌ها و کارت‌های تعمیرات
+
+در ۱.۶.۳ فقط `.mgrid > .mcard` (کارت‌های درس) این بهینه‌سازی را گرفت. فهرست قطعه‌ها
+(`/parts`، ۶۶۵ کارت) و فهرست تعمیرات (`/repair`) هم هزاران گره دارند و همان هزینه‌ی
+چیدمان را می‌پردازند:
+
+```css
+.pgrid > .pcard, .pgrid > a, .flgrid > .flcard { content-visibility: auto; contain-intrinsic-size: auto 120px }
+```
+
+سنجش با Chrome (CDP، دسکتاپ ۱۲۸۰×۹۰۰):
+
+| صفحه | گره DOM | DOMContentLoaded | FCP |
+|---|---|---|---|
+| `/` | ۵۶۹۳ | ۲۴۵ms | ۲۶۴ms |
+| `/faults` | ۱۱۵۲۸ | ۳۷۰ms | ۴۱۶ms |
+| `/parts` | ۱۲۶۲۹ | ۲۵۵ms | ۲۵۲ms |
+| `/repair` | ۱۱۳۲۲ | ۳۸۳ms | ۳۹۲ms |
+
+### 📊 یادداشت درباره‌ی Lighthouse در این محیط
+
+Lighthouse نسخه‌ی ۱۳.۹.۱ در این ماشین پس از چند اجرا با `NO_NAVSTART` می‌افتد (گزارشگر
+تریس صفحه‌ی بارگذاری را ثبت نمی‌کند) و امتیاز Performance را `null` می‌گذارد. اجرای
+موفق روی همین کد پیش از این تغییر: **۹۲** (TBT ۲۳۰ms، FCP ۰.۳s، CLS ۰). دسته‌های دیگر
+با اجرای تازه تأیید شدند: Accessibility **۱۰۰** · Best Practices **۱۰۰** · SEO **۱۰۰**.
+
+### ✅ نتیجه
+- `npm test` ۶۹/۶۹ · `npm run check` ۱۴۶۱۳/۰ · `npm run smoke` ۷۶/۷۶ · `npm run test:viewport` ۸۱/۸۱.
