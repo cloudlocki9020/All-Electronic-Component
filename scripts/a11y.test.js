@@ -75,3 +75,24 @@ test('ناحیه‌های صفحه‌ی پروژه نقش و برچسب دارن
   assert.ok(/id="iot-sec-code" role="region" aria-label="سورس کد پروژه"/.test(src), 'ناحیه‌ی سورس کد نقش/برچسب ندارد');
   assert.ok(/id="iot-sec-wire"/.test(src), 'ناحیه‌ی نقشه‌ی اتصال شناسه ندارد');
 });
+
+// ---- صفحه‌های دیگر: درس‌ها (app.js) و قطعه‌ها (parts.js) ----
+const appSrc = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+const partsSrc = fs.readFileSync(path.join(root, 'public/js/parts.js'), 'utf8');
+
+test('صفحه‌ی درس‌ها: aria-pressed روی فیلتر وضعیت و دسته‌بندی، به‌روز در هر رندر', () => {
+  assert.ok(/data-st="\$\{v\}" aria-pressed="\$\{F\.st === v\}"/.test(appSrc), 'چیپ وضعیت aria-pressed اولیه ندارد');
+  assert.ok(/data-cat="\$\{c\.id\}" aria-pressed="\$\{F\.cat === c\.id\}"/.test(appSrc), 'چیپ دسته‌بندی aria-pressed اولیه ندارد');
+  assert.ok(/b\.setAttribute\('aria-pressed', String\(b\.dataset\.st === F\.st\)\)/.test(appSrc), 'aria-pressed وضعیت در draw به‌روز نمی‌شود');
+  assert.ok(/b\.setAttribute\('aria-pressed', String\(b\.dataset\.cat === F\.cat\)\)/.test(appSrc), 'aria-pressed دسته‌بندی در draw به‌روز نمی‌شود');
+  assert.ok(/role="group" aria-label="وضعیت"/.test(appSrc), 'گروه وضعیت برچسب ندارد');
+  assert.ok(/role="group" aria-label="دسته‌بندی"/.test(appSrc), 'گروه دسته‌بندی برچسب ندارد');
+  assert.ok(/id="fcount" role="status"/.test(appSrc), 'شمارنده‌ی درس‌ها role=status ندارد');
+});
+
+test('صفحه‌ی قطعه‌ها: aria-pressed اولیه و به‌روزرسانی در فیلتر', () => {
+  assert.ok(/data-pc="\$\{c\.id\}" aria-pressed="\$\{F\.cat === c\.id\}"/.test(partsSrc), 'چیپ دسته‌ی قطعه aria-pressed اولیه ندارد');
+  assert.ok(/data-pb="\$\{b\.id\}" aria-pressed="\$\{F\.board === b\.id\}"/.test(partsSrc), 'چیپ نوع برد aria-pressed اولیه ندارد');
+  assert.ok(/b\.setAttribute\('aria-pressed', on\)/.test(partsSrc), 'aria-pressed در فیلتر قطعه‌ها به‌روز نمی‌شود');
+  assert.ok(/role="group" aria-label="نوع برد"/.test(partsSrc), 'گروه نوع برد برچسب ندارد');
+});

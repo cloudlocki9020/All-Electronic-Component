@@ -100,8 +100,8 @@ async function partsPage() {
   <p class="lead">${list.length} قطعه‌ی واقعی از بردهای موبایل، کامپیوتر، بردهای شبکه و کانورترها؛ با آموزش متحرک، پایه‌ها، جایگزین‌ها و دیتاشیت.</p>
   <div class="pbar"><input id="pq" class="search" type="search" placeholder="نام قطعه، کد روی برد یا کاربرد…" aria-label="جستجوی قطعه" autocomplete="off" value="${esc(F.q)}">
   <button class="copy" id="prnd" title="یک قطعه‌ی تصادفی">🎲 تصادفی</button></div>
-  <div class="chipbar" role="group" aria-label="دسته‌بندی">${PCAT.map(c => `<button class="cchip" data-pc="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(p => p.cat === c.id).length}</small></button>`).join('')}</div>
-  <div class="chipbar" role="group" aria-label="نوع برد">${PBOARDS.map(b => `<button class="cchip" data-pb="${b.id}">${b.icon} ${esc(b.t)} <small>${b.id === 'all' ? list.length : list.filter(p => (p.board || []).includes(b.id)).length}</small></button>`).join('')}</div>
+  <div class="chipbar" role="group" aria-label="دسته‌بندی">${PCAT.map(c => `<button class="cchip" data-pc="${c.id}" aria-pressed="${F.cat === c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(p => p.cat === c.id).length}</small></button>`).join('')}</div>
+  <div class="chipbar" role="group" aria-label="نوع برد">${PBOARDS.map(b => `<button class="cchip" data-pb="${b.id}" aria-pressed="${F.board === b.id}">${b.icon} ${esc(b.t)} <small>${b.id === 'all' ? list.length : list.filter(p => (p.board || []).includes(b.id)).length}</small></button>`).join('')}</div>
   <p class="muted" id="pcount" role="status"></p>
   <div class="pgrid" id="pgrid"></div>`;
   const grid = document.getElementById('pgrid'), cnt = document.getElementById('pcount');

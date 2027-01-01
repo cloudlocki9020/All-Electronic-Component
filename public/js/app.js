@@ -69,8 +69,8 @@ async function homePage(track) {
 
   <h2>🧰 درس‌های رفع عیب</h2>
   <div class="labbar"><input id="fq" class="search" type="search" placeholder="جستجوی درس: شارژ، بوت، USB، خازن…" aria-label="جستجوی درس" autocomplete="off">
-    <div class="seg" role="group" aria-label="وضعیت">${[['all', 'همه'], ['todo', 'انجام‌نشده'], ['done', 'تمام‌شده']].map(([v, t]) => `<button data-st="${v}">${t}</button>`).join('')}</div></div>
-  <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(f => catOf(f).id === c.id).length}</small></button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="وضعیت">${[['all', 'همه'], ['todo', 'انجام‌نشده'], ['done', 'تمام‌شده']].map(([v, t]) => `<button data-st="${v}" aria-pressed="${F.st === v}">${t}</button>`).join('')}</div></div>
+  <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}" aria-pressed="${F.cat === c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(f => catOf(f).id === c.id).length}</small></button>`).join('')}</div>
   <p class="muted" id="fcount" role="status"></p>
   <div class="mgrid" id="fgrid"></div>
 
@@ -85,8 +85,14 @@ async function homePage(track) {
     if (!document.getElementById('fgrid')) return;
     const base = F.track === 'all' ? list : list.filter(f => trackOfFault(f) === F.track);
     const out = filterFaults(base, F, dn, catOf);
-    app.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === F.st));
-    app.querySelectorAll('[data-cat]').forEach(b => b.classList.toggle('on', b.dataset.cat === F.cat));
+    app.querySelectorAll('[data-st]').forEach(b => {
+      b.classList.toggle('on', b.dataset.st === F.st);
+      b.setAttribute('aria-pressed', String(b.dataset.st === F.st));
+    });
+    app.querySelectorAll('[data-cat]').forEach(b => {
+      b.classList.toggle('on', b.dataset.cat === F.cat);
+      b.setAttribute('aria-pressed', String(b.dataset.cat === F.cat));
+    });
     const t = TRACKS.find(x => x.id === F.track);
     desc.textContent = t ? (t.icon + ' ' + t.t + ' — ' + (t.desc || '')) : '🌍 همه‌ی درس‌های رفع عیب بورد — از قطعه‌شناسی تا عیب‌یابی برد.';
     cnt.textContent = out.length === list.length ? '' : `${out.length} درس پیدا شد`;
