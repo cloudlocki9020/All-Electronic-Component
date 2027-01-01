@@ -204,10 +204,21 @@ async function targets() {
 
   // ---- صحنه‌ی دارای NaN قبلی (ecuout) باید سالم باشد ----
   await goto('#/faults/f-ecu-output');
-  const sc = await evalJs(`(() => { const s = document.querySelector('#app svg'); return s ? s.outerHTML : ''; })()`);
+  // صحنه‌های تنبل (scenes4.js) ممکن است چند صد میلی‌ثانیه دیرتر برسند؛ تا رسیدن SVG صبر می‌کنیم
+  let sc = '';
+  for (let k = 0; k < 12; k++) {
+    sc = await evalJs(`(() => { const s = document.querySelector('#app svg'); return s ? s.outerHTML : ''; })()`);
+    if (sc && sc.length > 500) break;
+    await sleep(400);
+  }
   t('صحنه‌ی ecuout دیگر NaN ندارد', sc.length > 500 && !/NaN/.test(sc), 'طول: ' + sc.length + (/NaN/.test(sc) ? ' دارای NaN' : ''));
   await goto('#/faults/f-mb-vrm');
-  const sc2 = await evalJs(`(() => { const s = document.querySelector('#app svg'); return s ? s.outerHTML : ''; })()`);
+  let sc2 = '';
+  for (let k = 0; k < 12; k++) {
+    sc2 = await evalJs(`(() => { const s = document.querySelector('#app svg'); return s ? s.outerHTML : ''; })()`);
+    if (sc2 && sc2.length > 500) break;
+    await sleep(400);
+  }
   t('صحنه‌ی mbvrm دیگر NaN ندارد', sc2.length > 500 && !/NaN/.test(sc2), 'طول: ' + sc2.length);
 
   // ---- صفحه‌های دیگر ----

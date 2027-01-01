@@ -8,6 +8,8 @@ const app = document.getElementById('app');
 // جدا شده تا آزمون واحد بتواند بدون مرورگر همین منطق را بسنجد (scripts/route.test.js).
 function parseRoute(input) {
   let h, parts;
+  // پرس‌وجوی آدرس (#/iot?b=آردوینو&l=مبتدی) بخشی از نام صفحه نیست؛ جدا می‌شود تا صفحه‌ی درست باز شود
+  if (input && input.length > 1) input = String(input).split('?')[0];
   // هش تنها («#») یا «#/» هم به خانه می‌رسد؛ پیش‌تر «#» نام صفحه را «#» می‌کرد و ۴۰۴ می‌داد
   if (input === '#' || input === '#/') input = '#/';
   if (input && input.length > 1 && input[0] === '#') {

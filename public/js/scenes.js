@@ -261,6 +261,33 @@ const SCENE_FILE = {
   iotrelay4:'scenes52', iotnow:'scenes52',
   // صحنه‌های بخش ۵۹ (LCD I2C، سطح مخزن، شیر برقی، مگنت درب) در scenes53.js
   iotlcd:'scenes53', iottank:'scenes53', iotvalve:'scenes53', iotdoor:'scenes53', iotmeter:'scenes53', iotparcel:'scenes53',
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+
+  // صحنه‌های پروژه‌های تازه‌ی IoT (ساخته‌شده با scripts/build-iot-projects.js)
+  // IOT_EXTRA_SCENES_BEGIN
+  iotbme680:'scenes54', iotveml:'scenes54', iotsgp30:'scenes54', iotsc07:'scenes54', iotttds:'scenes54', iotph:'scenes54', iotsound:'scenes54', iottof:'scenes54', iotgps:'scenes54', iotrtc:'scenes54', ioteink:'scenes54', iotpzem:'scenes54', iotleak:'scenes54', iotld2410:'scenes54', iotvib:'scenes54', iotina219:'scenes55', iotmatrix:'scenes55', iotrfiduart:'scenes55', iotservo:'scenes55', iotstepper:'scenes55', iotkeypad:'scenes55', iotscale:'scenes55', iotads1232:'scenes55', iotjsn:'scenes55', iotsct013:'scenes55', iotrainbucket:'scenes55', iotanemo:'scenes55', iotuv:'scenes55', iotmlx:'scenes55', iotmhz19:'scenes55', iotpipan:'scenes56', iotpimotion:'scenes56', iotpibutton:'scenes56', iotpicoweb:'scenes56', iotpicomqtt:'scenes56', iotpicoclock:'scenes56', iotpicorelay:'scenes56', iotpicopir:'scenes56', iotpicoultra:'scenes56', iotpicosd:'scenes56', iotpicorfid:'scenes56', iotunolcd:'scenes56', iotunodht:'scenes56', iotunoultra:'scenes56', iotunopir:'scenes56', iotunosoil:'scenes57', iotunoir:'scenes57', iotunostep:'scenes57', iotunorgb:'scenes57', iotunoservo:'scenes57', iotunoclk:'scenes57', iotunomq2:'scenes57', iotunoldr:'scenes57', iotunowater:'scenes57', iotunolm35:'scenes57', iotmegaarm:'scenes57', iotmegaultra:'scenes57', iotmegacalc:'scenes57', iotmegarelay:'scenes57', iot8266web:'scenes57', iot8266mqtt:'scenes58', iot8266timer:'scenes58', iot8266tg:'scenes58', iot8266servo:'scenes58', iot8266scan:'scenes58', iot8266sonoff:'scenes58', iotunoeeprom:'scenes58', iotttouchlamp:'scenes58', iotencoder:'scenes58', iotpicowater:'scenes58', iotrc522:'scenes58', iotcamphoto:'scenes58', iotbmp280:'scenes58', iotpzem3:'scenes58', iotthermo:'scenes58', iotlasergate:'scenes59', iotecg:'scenes59', iotleveltank:'scenes59', iotblebeacon:'scenes59', iotbinclock:'scenes59', iotburglar:'scenes59', iotlogsd:'scenes59', iot8266weather:'scenes59', iot8266bot:'scenes59', iot8266mqttdash:'scenes59', iotpihole:'scenes59', iotwgvpn:'scenes59', iotpicowx:'scenes59', iotpicoservo:'scenes59', iotpicomoist:'scenes59', iotds3231web:'scenes60', iotccs811:'scenes60', iotmpufall:'scenes60', iotmax30102:'scenes60', iotyfs201:'scenes60', iotina226:'scenes60', iotsdlog:'scenes60', iotirac:'scenes60', iotvl53l0x:'scenes60', iotrelaysched:'scenes60', iotfanpwm:'scenes60', iotrf433gw:'scenes60', iotneoclock:'scenes60', iotbedmat:'scenes60', iotsim800:'scenes60', iotuvc:'scenes61', iotsolartrack:'scenes61', iotgasmq4:'scenes61', iotr307:'scenes61', iotparking:'scenes61', iotpzem004x:'scenes61', iotsct013x:'scenes61', iotfloattankx:'scenes61', iotrfidcountx:'scenes61', iotdoorsensorx:'scenes61', iotrainpumpx:'scenes61', iotirrigschedx:'scenes61', iotgreenhousex:'scenes61', iotco2windowx:'scenes61', iothivescalex:'scenes61', iotcamtrapx:'scenes62', iotgatebarrierx:'scenes62', iotpms5003x:'scenes62', iotnoisemonx:'scenes62', iotalarmsysx:'scenes62', iotpoolphx:'scenes62', iotsolarlogx:'scenes62', iotdripvalvex:'scenes62', iotfridgetempx:'scenes62', iotplantcarex:'scenes62',
+  // IOT_EXTRA_SCENES_END
   // صحنه‌های این ۲۳ درس در scenes3.js ثبت می‌شوند (فایل همیشه در index.html بار می‌شود؛ نگاشت‌شان هم اینجاست
   // تا بارگذاری تنبل دنبال فایل ناموجود نرود و صحنه‌ی درس بدون هشدار نمایش داده شود)
   mbpower:'scenes3', mbvrm:'scenes3', mb12v:'scenes3', mbram:'scenes3', mbpost:'scenes3', mbpcie:'scenes3', lapchg:'scenes3', lapkb:'scenes3', lapbl:'scenes3', phwater:'scenes3', phnand:'scenes3', phtouch:'scenes3', phsignal:'scenes3', tvpsu:'scenes3', tvbl:'scenes3', inverter:'scenes3', psuatx:'scenes3', psuout:'scenes3', smpsfb:'scenes3', indload:'scenes3', arduino:'scenes3', motordrv:'scenes3', plcio:'scenes3'
@@ -270,7 +297,7 @@ const SCENE_FILE = {
 const SCENE_FILES = (() => {
   const out = [];
   out.push('js/scenes-core1.js', 'js/scenes-core2.js');
-  for (let i = 4; i <= 53; i++) out.push('js/scenes' + i + '.js');
+  for (let i = 4; i <= 62; i++) out.push('js/scenes' + i + '.js');
   return out;
 })();
 // بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.

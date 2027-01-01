@@ -15,6 +15,9 @@ const EXAM_TRACKS = (() => {
 })();
 // مسیرهای قطعه‌ها هم بخشی از آزمون‌اند (مسیر «قطعه‌شناسی» در TRACKS نیست ولی قطعه‌ها مسیر خودشان را دارند)
 const EXAM_ALL = [...new Set([...EXAM_TRACKS, 'part'])];
+const sec = require('./lib/security');
+// تگ‌های موضوعی پروژه‌های IoT (منبع مشترک با صفحه‌ی /iot)
+const IOT_TAGS = require('./public/js/iot-tags.js');
 const digestLib = require('./lib/digest');
 const seoLib = require('./lib/seo');
 const mail = require('./lib/mail');
@@ -35,9 +38,15 @@ app.disable('x-powered-by');
 const zlib = require('zlib');
 const GZ_TYPES = /^(text\/|application\/(json|javascript|xml|manifest)|image\/svg)/i;
 const gzCache = new Map();   // filePath -> { buf, gz, mtime }
+// انتخاب الگوریتم فشرده‌سازی: brotli (اگر مرورگر پشتیبانی کند) ~۱۰٪ سبک‌تر از gzip است؛
+// سطح ۵ تعادل سرعت/حجم را نگه می‌دارد (برای iot.js ۶۴۶KB → ۱۲۸KB در برابر ۱۵۰KB با gzip).
+const pickEncoding = ae => (/\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : null);
+const compress = (buf, enc) => (enc === 'br'
+  ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } })
+  : zlib.gzipSync(buf, { level: 6 }));
 app.use((req, res, next) => {
-  const ae = String(req.headers['accept-encoding'] || '');
-  if (!/\bgzip\b/.test(ae)) return next();
+  const enc = pickEncoding(String(req.headers['accept-encoding'] || ''));
+  if (!enc) return next();
   if (!res.getHeader('Vary')) res.setHeader('Vary', 'Accept-Encoding');
   const rawSend = res.send.bind(res);
   res.send = body => {
@@ -47,8 +56,8 @@ app.use((req, res, next) => {
     else if (typeof body === 'string') buf = Buffer.from(body);
     else if (body && typeof body === 'object') { if (!ct) res.setHeader('Content-Type', 'application/json; charset=utf-8'); buf = Buffer.from(JSON.stringify(body)); }
     if (buf && buf.length > 1024 && GZ_TYPES.test(String(res.getHeader('Content-Type') || ct || ''))) {
-      const g = zlib.gzipSync(buf, { level: 6 });
-      res.setHeader('Content-Encoding', 'gzip');
+      const g = compress(buf, enc);
+      res.setHeader('Content-Encoding', enc);
       res.removeHeader('Content-Length');
       return rawSend(g);
     }
@@ -57,14 +66,24 @@ app.use((req, res, next) => {
   next();
 });
 if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
-app.use((_, res, next) => {
-  res.set({
-    'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; script-src 'self'; frame-ancestors 'none'",
-    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
-    'Cross-Origin-Opener-Policy': 'same-origin',
-    'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=()'
-  });
+// هدرهای امنیتی از lib/security.js (CSP کامل با worker-src/manifest-src برای PWA، CORP، COOP، HSTS و …)
+app.use((req, res, next) => {
+  res.set(sec.SECURITY_HEADERS);
+  // نشانی مشکوک (path traversal یا نویسه‌ی کنترلی) پیش از هر پردازش رد می‌شود
+  if (sec.badPath(req.path)) return res.status(400).json({ error: 'نشانی نامعتبر' });
+  next();
+});
+// پاسخ‌های حساب کاربر/مدیریت/آزمون هرگز نباید در کش مرورگر یا پروکسی بمانند
+app.use((req, res, next) => {
+  if (sec.NO_STORE.test(req.path)) res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  next();
+});
+// محافظت CSRF: درخواست تغییردهنده‌ای که از مبدأ دیگری می‌آید (Origin ناهم‌خوان با میزبان) رد می‌شود.
+// درخواست‌های بدون Origin (ابزارهای تست/curl) آزادند چون توکن در هدر Authorization است نه کوکی.
+app.use((req, res, next) => {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return next();
+  const host = String(req.headers.host || '');
+  if (sec.crossOrigin(req, host)) return res.status(403).json({ error: 'درخواست از مبدأ نامعتبر رد شد.' });
   next();
 });
 // محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
@@ -111,7 +130,12 @@ app.use('/api', async (req, res, next) => {
   }
   next();
 });
+// بدنه‌ی جیسون: سقف ۲۰۰ کیلوبایت و پاک‌سازی عمیق (حذف کلیدهای خطرناک مثل __proto__ و نویسه‌های کنترلی)
 app.use(express.json({ limit: '200kb' }));
+app.use((req, res, next) => {
+  if (req.body && typeof req.body === 'object') req.body = sec.sanitizeBody(req.body);
+  next();
+});
 // فقط تلاش‌های ناموفق شمرده می‌شوند: درخواست نامعتبر (۴۰۰) و تلاش تکراری، سهمیه را مصرف نمی‌کنند
 // ورود/ثبت‌نام: فقط ۴۰۱ (رمز/کاربر غلط) شمرده می‌شود؛ ۴۰۰ ورودی نامعتبر و ۴۰۹ تکراری سهمیه را نمی‌خورند.
 // سطل هم در MongoDB است تا با ری‌استارت صفر نشود.
@@ -132,7 +156,27 @@ const lim = (max, ms) => async (req, res, next) => {
 // ورود/ثبت‌نام: ۱۰ تلاش ناموفق (۴۰۱) در ۱۵ دقیقه؛ تمدید مسیر به lim خودش می‌رسد
 app.post('/api/login', lim(10, 15 * 60e3));
 app.post('/api/register', lim(10, 15 * 60e3));
-app.get('/healthz', (_, res) => res.send('ok'));
+// سقف مستقلِ در-حافظه برای ورود/ثبت‌نام: حتی اگر MongoDB در دسترس نباشد، حمله‌ی حدس رمز مهار می‌شود
+// (فقط تلاش ناموفق شمرده می‌شود: ۴۰۱ در ورود و ۴۰۹ تکراری در ثبت‌نام، تا استفاده‌ی عادی و آزمون‌های خودکار
+//  به سقف نخورند و سهمیه‌ی هر IP فقط با حمله‌ی واقعی پر شود)
+const authMemLim = sec.makeLimiter({ max: 30, windowMs: 15 * 60e3 });
+app.post(['/api/login', '/api/register'], (req, res, next) => {
+  const key = 'authmem:' + req.ip + req.path;
+  if (authMemLim.isBlocked && authMemLim.isBlocked(key)) {
+    res.set('Retry-After', String(authMemLim.retryAfter(key)));
+    return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+  }
+  res.on('finish', () => { if (res.statusCode === 401 || res.statusCode === 409) authMemLim(key); });
+  next();
+});
+// /api/health و /healthz: سبک و پرتکرار؛ سقف جدا تا با اسکریپت‌های پایش، سهمیه‌ی API را نخورند
+const healthLim = sec.makeLimiter({ max: 120, windowMs: 60e3 });
+app.use(['/api/health', '/healthz'], (req, res, next) => {
+  const r = healthLim(req.ip);
+  if (!r.ok) { res.set('Retry-After', String(r.retryAfter)); return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' }); }
+  next();
+});
+app.get('/healthz', (_, res) => { res.set('Cache-Control', 'no-store'); res.type('text/plain; charset=utf-8').send('ok'); });
 // همان /healthz با نام API؛ بعضی ابزارها و مانیتورها /api/health را می‌زنند
 app.get('/api/health', (_, res) => { res.set('Cache-Control', 'no-store'); res.json({ ok: true, uptime: Math.round(process.uptime()), faults: FAULTS.length, parts: PARTS.length }); });
 // فایل‌های ثابت: index.html از اینجا سرو نمی‌شود؛ مسیر «/» و صفحه‌ها با متادیتای سئوی خودشان پایین‌تر سرو می‌شوند
@@ -141,7 +185,8 @@ app.get('/api/health', (_, res) => { res.set('Cache-Control', 'no-store'); res.j
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   if (!/\.(css|js|json)$/i.test(req.path)) return next();
-  if (!/\bgzip\b/.test(String(req.headers['accept-encoding'] || ''))) return next();
+  const enc = pickEncoding(String(req.headers['accept-encoding'] || ''));
+  if (!enc) return next();
   const fs = require('fs'), path = require('path');
   const filePath = path.join(__dirname, 'public', decodeURIComponent(req.path));
   if (!filePath.startsWith(path.join(__dirname, 'public'))) return next();
@@ -153,7 +198,8 @@ app.use((req, res, next) => {
   if (!rec) {
     try {
       const buf = fs.readFileSync(filePath);
-      rec = { buf, gz: zlib.gzipSync(buf, { level: 6 }), mtime: st.mtimeMs };
+      // هر دو نسخه (br و gzip) یک‌بار ساخته و در حافظه می‌مانند؛ درخواست بعدی بدون فشرده‌سازی سرو می‌شود
+      rec = { buf, gz: zlib.gzipSync(buf, { level: 6 }), br: zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }), mtime: st.mtimeMs };
       if (gzCache.size > 120) gzCache.clear();
       gzCache.set(key, rec);
     } catch { return next(); }
@@ -161,12 +207,13 @@ app.use((req, res, next) => {
   // js/css: همیشه با سرور دوباره چک می‌شود (must-revalidate) تا بعد از هر تغییر کد، کاربر نسخه‌ی کهنه نبیند
   res.set('Cache-Control', 'no-cache');
   res.set('Content-Type', /\.css$/i.test(req.path) ? 'text/css; charset=utf-8' : /\.json$/i.test(req.path) ? 'application/json; charset=utf-8' : 'application/javascript; charset=utf-8');
-  res.set('Content-Encoding', 'gzip');
+  const body = enc === 'br' ? rec.br : rec.gz;
+  res.set('Content-Encoding', enc);
   res.set('Vary', 'Accept-Encoding');
-  res.set('ETag', 'W/"' + rec.gz.length.toString(16) + '-' + Math.round(st.mtimeMs).toString(16) + '"');
+  res.set('ETag', 'W/"' + body.length.toString(16) + '-' + Math.round(st.mtimeMs).toString(16) + '"');
   if (req.method === 'HEAD') return res.end();
-  // مستقیم به res.end می‌نویسیم (نه res.send) چون send روی بدنه‌ی از قبل gzip‌شده دوباره فشرده‌سازی می‌کند
-  res.end(rec.gz);
+  // مستقیم به res.end می‌نویسیم (نه res.send) چون send روی بدنه‌ی از قبل فشرده‌شده دوباره فشرده‌سازی می‌کند
+  res.end(body);
 });
 app.use(express.static('public', {
   index: false,
@@ -182,13 +229,31 @@ app.use(express.static('public', {
 // ---- قطعات الکترونیکی (بخش آموزش قطعات) ----
 const PARTS = require('fs').readdirSync(require('path').join(__dirname, 'content/parts')).filter(f => /^parts\d+\.js$/.test(f)).sort().flatMap(f => require('./content/parts/' + f));
 // داده‌های ثابت (قطعه‌ها و درس‌ها) با ETag: مرورگر بار دوم بدنه را نمی‌گیرد و ۳۰۴ می‌گیرد
-const etagOf = obj => '"' + crypto.createHash('sha1').update(JSON.stringify(obj)).digest('hex').slice(0, 16) + '"';
+// ETag با کش: برای /api/faults (۹۷۰KB) و /api/parts هر درخواست قبلاً دوباره JSON.stringify و sha1 می‌شد
+// (~۹ms هر بار). حالا نتیجه بر اساس شیء (WeakMap) نگه داشته می‌شود و فقط یک‌بار محاسبه می‌شود.
+const etagCache = new WeakMap();
+const etagOf = obj => {
+  if (obj && typeof obj === 'object') {
+    const hit = etagCache.get(obj);
+    if (hit) return hit;
+    const tag = '"' + crypto.createHash('sha1').update(JSON.stringify(obj)).digest('hex').slice(0, 16) + '"';
+    etagCache.set(obj, tag);
+    return tag;
+  }
+  return '"' + crypto.createHash('sha1').update(JSON.stringify(obj)).digest('hex').slice(0, 16) + '"';
+};
 const sendCached = (req, res, obj) => {
   const tag = etagOf(obj);
   res.set('ETag', tag);
   res.set('Cache-Control', 'public, max-age=300');
   if (String(req.headers['if-none-match'] || '') === tag) return res.status(304).end();
   res.json(obj);
+};
+// فهرست درس‌ها به تفکیک مسیر یک‌بار ساخته و کش می‌شود (فیلتر ۹۷۰KB روی هر درخواست لازم نیست)
+const trackListCache = new Map();
+const FAULTS_BY_TRACK = t => {
+  if (!trackListCache.has(t)) trackListCache.set(t, FAULTS.filter(f => trackOf(f) === t));
+  return trackListCache.get(t);
 };
 app.get('/api/parts', (req, res) => sendCached(req, res, PARTS));
 // درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
@@ -295,8 +360,27 @@ const IOT_META = (() => {
     return list.map(p => ({ id: p.id, t: p.t, desc: p.desc || '', board: p.board || '', level: p.level || '', time: p.time || '', modules: p.modules || [], steps: p.steps || [], code: p.code || '' }));
   } catch { return []; }
 })();
+// تاریخ آخرین تغییر پروژه‌های IoT (lastmod واقعی sitemap): از mtime فایل‌های داده‌ی پروژه‌ها
+const IOT_DATES = (() => {
+  const out = {};
+  try {
+    const fs = require('fs'), path = require('path');
+    const d = fs.statSync(path.join(__dirname, 'public/js/iot.js')).mtime.toISOString().slice(0, 10);
+    for (const p of IOT_META) out['i:' + p.id] = d;
+    // بخش‌های تازه (scripts/iot-extra-N.js) تاریخ خودشان را دارند
+    const dir = path.join(__dirname, 'scripts');
+    for (const f of fs.readdirSync(dir).filter(x => /^iot-extra-\d+\.js$/.test(x))) {
+      const fd = fs.statSync(path.join(dir, f)).mtime.toISOString().slice(0, 10);
+      try {
+        const list = require('./scripts/' + f);
+        if (Array.isArray(list)) list.forEach(p => { if (p && p.id) out['i:' + p.id] = fd; });
+      } catch { /* بی‌اثر */ }
+    }
+  } catch { /* بی‌اثر: به امروز برمی‌گردد */ }
+  return out;
+})();
 const SEO = seoLib.createSeo({
-  faults: FAULTS, parts: PARTS, partCats: PART_CATS, levels: LEVEL_INFO, dates: CONTENT_DATES,
+  faults: FAULTS, parts: PARTS, partCats: PART_CATS, levels: LEVEL_INFO, dates: Object.assign({}, CONTENT_DATES, IOT_DATES),
   tracks: { w: TRACK_META.w, board: TRACK_META.board, repair: TRACK_META.repair, meta: TRACK_INFO },
   iotProjects: IOT_META
 });
@@ -318,6 +402,21 @@ const originOf = req => {
 app.get('/robots.txt', (req, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots(originOf(req))); });
 app.get('/sitemap.xml', (req, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap(originOf(req))); });
 app.get(['/favicon.ico', '/apple-touch-icon.png'], (_, res) => res.sendFile(require('path').join(__dirname, 'public/icon-192.png')));
+// فایل‌های سئوی کمکی: فهرست پروژه‌های IoT به‌صورت JSON (ساده برای خزنده‌ها و ابزارها) و
+// نقشه‌ی سایت بخش‌ها (sitemap-index) که هر بخش را جدا معرفی می‌کند تا خزنده‌ها راحت‌تر بخوانند
+app.get('/iot.json', (req, res) => {
+  res.type('application/json; charset=utf-8').set('Cache-Control', 'public, max-age=3600');
+  res.send(JSON.stringify({
+    site: 'آکادمی الکترونیک', count: IOT_META.length, url: originOf(req) + '/iot',
+    projects: IOT_META.map(p => ({ id: p.id, title: p.t, board: p.board, level: p.level, time: p.time, url: originOf(req) + '/iot/' + p.id, desc: p.desc, tags: (IOT_TAGS.iotTags || (() => []))(p) }))
+  }));
+});
+// sitemap-index: نقشه‌ی سایت اصلی + نقشه‌ی سایت پروژه‌های IoT (اگر حجم سایت بزرگ شد، خزنده‌ها هر دو را می‌بینند)
+app.get('/sitemap-index.xml', (req, res) => {
+  const base = originOf(req);
+  res.type('application/xml; charset=utf-8').set('Cache-Control', 'public, max-age=3600');
+  res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <sitemap><loc>${base}/sitemap.xml</loc></sitemap>\n</sitemapindex>\n`);
+});
 // مسیر با حروف بزرگ (/FAULTS، /Parts): ۳۰۱ به شکل کوچک، تا لینک‌های دستی و موتور جستجو به ۴۰۴ نخورند
 app.get(/^\/[A-Za-z][A-Za-z0-9/ %-]*$/, (req, res, next) => {
   // مسیرهای API هرگز ریدایرکت نمی‌شوند؛ نام قطعه در /api/parts/:en هم حساس به بزرگی است
@@ -356,7 +455,7 @@ app.get('/api/faults', (req, res) => {
   const t = String(req.query.track || '').trim();
   if (!t || t === 'all') return sendCached(req, res, FAULTS);
   if (!TRACK_META.tracks.includes(t)) return res.status(400).json({ error: 'مسیر نامعتبر' });
-  sendCached(req, res, FAULTS.filter(f => trackOf(f) === t));
+  sendCached(req, res, FAULTS_BY_TRACK(t));
 });
 app.get('/api/faults/:id', (req, res) => {
   const f = FAULTS.find(x => x.id === req.params.id);

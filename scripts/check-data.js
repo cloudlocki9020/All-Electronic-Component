@@ -1,6 +1,6 @@
 // بررسی یکپارچگی داده‌ها و فایل‌ها، بدون نیاز به MongoDB:  npm run check
 // آکادمی الکترونیک: قطعه‌های الکترونیکی + درس‌های رفع عیب بورد
-const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
+const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
 const root = path.join(__dirname, '..');
 let errors = 0, checks = 0;
 const bad = m => { errors++; console.log('  ✗', m); };
@@ -49,7 +49,7 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «اینورتر خورشیدی (PV)» (public/js/scenes11.js)
   'pvpsu', 'pvmppt', 'pvigbt', 'pvrelay', 'pvcomm', 'pvbatt', 'pvstring', 'pvcool',
   // صحنه‌های بخش «دستگاه جوش اینورتری» (public/js/scenes12.js)
-  'weldpsu', 'weldigbt', 'welddrv', 'weldout', 'weldcool', 'welddisp', 'weldhf', 'weldfeed',
+  'weldpsu', , 'weldcool', 'welddisp', 'weldhf', 'weldfeed',
   // صحنه‌های بخش «برد CNC و درایور پله‌ای» (public/js/scenes13.js)
   'cncpsu', 'cnccomm', 'cncstep', 'cncen', 'cnclimit', 'cncspindle', 'cncdrv',
   // صحنه‌های بخش «برد تجهیزات پزشکی» (public/js/scenes14.js)
@@ -121,8 +121,12 @@ const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', '
   // صحنه‌های بخش «آموزش تعمیر یو‌پی‌اس و ایمنی کار» (public/js/scenes45.js)
   'upsafe', 'upshvc', 'upsbsafe', 'upsearth', 'upsshort', 'upshot', 'upssine', 'upschgrel', 'upslog',
   // صحنه‌های بخش ۵۳ «تعمیرگاه پیشرفته» (public/js/scenes46.js)
-  'pdneg', 'pdbus', 'pdbus2', 'bucksw', 'bucksw2', 'watclean', 'watclean2', 'solarchg', 'thermcam'];
+  'pdneg', 'pdbus', 'pdbus2', 'bucksw', 'bucksw2', 'watclean', 'watclean2', 'solarchg', 'thermcam',];
+// صحنه‌های باقی‌مانده‌ی صحنه‌های ثبت‌شده که در فهرست بالا نبودند (هر کلید صحنه‌ی بارگذاری‌شده باید اینجا باشد)
+METERS.push('usb', 'backlight', 'charge', 'overheat', 'osc', 'lcd', 'ethernet', 'firmware', 'nopower', 'esdsafe', 'leadfree', 'qfn', 'bridge', 'dry', 'bios', 'recycle', 'coldcheck', 'smpsrecheck', 'supercap', 'fusescene', 'polyfuse', 'protect', 'solderfault', 'noisework', 'humidity', 'iotbme680', 'iotveml', 'iotsgp30', 'iotsc07', 'iotttds', 'iotph', 'iotsound', 'iottof', 'iotgps', 'iotrtc', 'ioteink', 'iotpzem', 'iotleak', 'iotld2410', 'iotvib', 'iotina219', 'iotmatrix', 'iotrfiduart', 'iotservo', 'iotstepper', 'iotkeypad', 'iotscale', 'iotads1232', 'iotjsn', 'iotsct013', 'iotrainbucket', 'iotanemo', 'iotuv', 'iotmlx', 'iotmhz19', 'iotpipan', 'iotpimotion', 'iotpibutton', 'iotpicoweb', 'iotpicomqtt', 'iotpicoclock', 'iotpicorelay', 'iotpicopir', 'iotpicoultra', 'iotpicosd', 'iotpicorfid', 'iotunolcd', 'iotunodht', 'iotunoultra', 'iotunopir', 'iotunosoil', 'iotunoir', 'iotunostep', 'iotunorgb', 'iotunoservo', 'iotunoclk', 'iotunomq2', 'iotunoldr', 'iotunowater', 'iotunolm35', 'iotmegaarm', 'iotmegaultra', 'iotmegacalc', 'iotmegarelay', 'iot8266web', 'iot8266mqtt', 'iot8266timer', 'iot8266tg', 'iot8266servo', 'iot8266scan', 'iot8266sonoff', 'iotunoeeprom', 'iotttouchlamp', 'iotencoder', 'iotpicowater', 'iotrc522', 'iotcamphoto', 'iotbmp280', 'iotpzem3', 'iotthermo', 'iotlasergate', 'iotecg', 'iotleveltank', 'iotblebeacon', 'iotbinclock', 'iotburglar', 'iotlogsd', 'iot8266weather', 'iot8266bot', 'iot8266mqttdash', 'iotpihole', 'iotwgvpn', 'iotpicowx', 'iotpicoservo', 'iotpicomoist', 'iotds3231web', 'iotccs811', 'iotmpufall', 'iotmax30102', 'iotyfs201', 'iotina226', 'iotsdlog', 'iotirac', 'iotvl53l0x', 'iotrelaysched', 'iotfanpwm', 'iotrf433gw', 'iotneoclock', 'iotbedmat', 'iotsim800', 'iotuvc', 'iotsolartrack', 'iotgasmq4', 'iotr307', 'iotparking', 'iotpzem004x', 'iotsct013x', 'iotfloattankx', 'iotrfidcountx', 'iotdoorsensorx', 'iotrainpumpx', 'iotirrigschedx', 'iotgreenhousex', 'iotco2windowx', 'iothivescalex', 'iotcamtrapx', 'iotgatebarrierx', 'iotpms5003x', 'iotnoisemonx', 'iotalarmsysx', 'iotpoolphx', 'iotsolarlogx', 'iotdripvalvex', 'iotfridgetempx', 'iotplantcarex');
 
+// گارد: هیچ کلید صحنه‌ای دوبار در فهرست نباشد و فهرست با کلیدهای واقعی صحنه‌ها هم‌خوان باشد
+ok(new Set(METERS).size === METERS.length, 'کلید تکراری در METERS: ' + METERS.filter((x, i) => METERS.indexOf(x) !== i).join(', '));
 ok(faults.length >= 15, 'تعداد درس‌های رفع عیب کم است: ' + faults.length);
 ok(new Set(faults.map(f => f.id)).size === faults.length, 'شناسه‌ی درس رفع عیب تکراری است');
 faults.forEach((f, i) => {
@@ -306,9 +310,72 @@ const sw = fs.readFileSync(path.join(root, 'public/sw.js'), 'utf8');
 [...html.matchAll(/<script src="([^"]+)"/g)].forEach(m => sw.includes('/' + m[1]) || bad(`اسکریپت ${m[1]} در فهرست sw.js نیست (آفلاین کار نمی‌کند)`));
 try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8')); } catch { bad('manifest.json نامعتبر است'); }
 
+section('برچسب‌های موضوعی پروژه‌های IoT (js/iot-tags.js)');
+const iotTagsMod = require(path.join(root, 'public/js/iot-tags.js'));
+const iotSrcForTags = fs.readFileSync(path.join(root, 'public/js/iot.js'), 'utf8');
+
+section('پروژه‌های اینترنت اشیا (js/iot.js)');
+{
+  // داده‌ی پروژه‌ها از خود public/js/iot.js خوانده می‌شود تا با آنچه مرورگر می‌بیند یکی باشد
+  const sb = vm.createContext({});
+  vm.runInContext(iotSrcForTags + ';globalThis.__IOT_LIST = IOT_PROJECTS;', sb, { timeout: 4000 });
+  const list = sb.__IOT_LIST || [];
+  ok(list.length >= 100, 'فهرست پروژه‌های IoT خوانده نشد: ' + list.length);
+  ok(new Set(list.map(p => p.id)).size === list.length, 'شناسه‌ی پروژه‌ی تکراری در IoT');
+  const badId = list.filter(p => !/^[a-z0-9-]+$/.test(p.id || '')).map(p => p.id);
+  ok(badId.length === 0, 'شناسه‌ی نامعتبر: ' + badId.slice(0, 8).join(', '));
+  const badScene = list.filter(p => !/^iot[a-z0-9]+$/.test(p.scene || '')).map(p => p.id);
+  ok(badScene.length === 0, 'کلید صحنه‌ی نامعتبر: ' + badScene.slice(0, 8).join(', '));
+  const dupScene = list.map(p => p.scene).filter((x, i, a) => a.indexOf(x) !== i);
+  ok(dupScene.length === 0, 'کلید صحنه‌ی تکراری: ' + [...new Set(dupScene)].join(', '));
+  const short5 = list.filter(p => !Array.isArray(p.steps) || p.steps.length !== 5).map(p => p.id);
+  ok(short5.length === 0, 'پروژه‌ی بدون ۵ گام: ' + short5.slice(0, 8).join(', '));
+  const fewWires = list.filter(p => !Array.isArray(p.wires) || p.wires.length < 3).map(p => p.id);
+  ok(fewWires.length === 0, 'پروژه با کمتر از ۳ سیم: ' + fewWires.slice(0, 8).join(', '));
+  const badWire = list.filter(p => (p.wires || []).some(w => !w.from || !w.fromPin || !w.to || !w.toPin || !/^#[0-9a-fA-F]{6}$/.test(w.color || ''))).map(p => p.id);
+  ok(badWire.length === 0, 'سیم ناقص یا رنگ نامعتبر: ' + badWire.slice(0, 8).join(', '));
+  const noMods = list.filter(p => !Array.isArray(p.modules) || p.modules.length < 2).map(p => p.id);
+  ok(noMods.length === 0, 'پروژه با کمتر از ۲ ماژول: ' + noMods.slice(0, 8).join(', '));
+  const dupMod = list.filter(p => new Set(p.modules || []).size !== (p.modules || []).length).map(p => p.id);
+  ok(dupMod.length === 0, 'ماژول تکراری در پروژه: ' + dupMod.slice(0, 8).join(', '));
+  const lvl = list.filter(p => !['مبتدی', 'متوسط', 'پیشرفته'].includes(p.level)).map(p => p.id);
+  ok(lvl.length === 0, 'سطح نامعتبر: ' + lvl.slice(0, 8).join(', '));
+  const emptyField = list.filter(p => ['t', 'icon', 'board', 'time', 'desc', 'code'].some(k => !p[k])).map(p => p.id);
+  ok(emptyField.length === 0, 'فیلد خالی در پروژه: ' + emptyField.slice(0, 8).join(', '));
+  const noCode = list.filter(p => typeof p.code !== 'string' || p.code.length < 40).map(p => p.id);
+  ok(noCode.length === 0, 'سورس کد خیلی کوتاه یا نبود: ' + noCode.slice(0, 8).join(', '));
+  // هیچ سکرت واقعی نباید در سورس کد پروژه‌ها باشد (توکن بات، رمز وای‌فای)
+  const secret = list.filter(p => /([A-Za-z0-9]{8,10}:[A-Za-z0-9_-]{30,}|(password|passwd)\s*[=:]\s*["'][^"']{6,})/i.test(p.code || '') && !/YOUR_/.test(p.code || '')).map(p => p.id);
+  ok(secret.length === 0, 'سورس کد شامل مقدار حساس: ' + secret.join(', '));
+  console.log(`  ${list.length} پروژه، ${new Set(list.map(p => p.board)).size} برد`);
+}
+
+{
+  const vm = require('vm');
+  const sbT = { console, document: { createElement: () => ({ style: {}, setAttribute() {}, select() {}, appendChild() {}, addEventListener() {} }), body: { appendChild() {}, removeChild() {} }, execCommand: () => true, querySelector: () => null, querySelectorAll: () => [] }, app: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] }, navigator: {}, window: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
+  vm.createContext(sbT);
+  vm.runInContext(iotSrcForTags + ';globalThis.__IOT_TAGS_LIST = IOT_PROJECTS;', sbT, { timeout: 4000 });
+  const list = sbT.__IOT_TAGS_LIST || [];
+  ok(list.length >= 100, 'فهرست پروژه‌های IoT برای بررسی تگ‌ها خوانده نشد: ' + list.length);
+  const counts = iotTagsMod.iotTagCounts(list);
+  const noTag = list.filter(p => !iotTagsMod.iotTags(p).length).map(p => p.id);
+  ok(noTag.length === 0, 'پروژه‌های بدون تگ: ' + noTag.join('، '));
+  const tagKeys = Object.keys(counts);
+  ok(tagKeys.length >= 6, 'تعداد تگ‌های موضوعی کم است: ' + tagKeys.length);
+  ok(tagKeys.every(t => counts[t] > 0), 'تگ بدون پروژه: ' + tagKeys.filter(t => !counts[t]).join('، '));
+  // تگ برد باید با فیلتر برد صفحه‌ی /iot هم‌خوان باشد: هر پروژه‌ی ESP32 تگ ESP32 دارد
+  const esp = list.filter(p => /ESP32/i.test(p.board) && !iotTagsMod.iotTags(p).includes('ESP32')).map(p => p.id);
+  ok(esp.length === 0, 'پروژه‌ی ESP32 بدون تگ ESP32: ' + esp.join('، '));
+  const pi = list.filter(p => /رزبری|Raspberry/i.test(p.board) && !iotTagsMod.iotTags(p).includes('رزبری پای')).map(p => p.id);
+  ok(pi.length === 0, 'پروژه‌ی رزبری پای بدون تگ رزبری پای: ' + pi.join('، '));
+  // هر پروژه باید دست‌کم دو تگ موضوعی داشته باشد (نه فقط تگ برد) تا در فیلتر موضوعی پیدا شود
+  const thin = list.filter(p => iotTagsMod.iotTags(p).filter(t => !iotTagsMod.boardTags(p).includes(t)).length < 2).map(p => p.id);
+  ok(thin.length === 0, 'پروژه با کمتر از دو تگ موضوعی: ' + thin.join('، '));
+}
+
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js', 'scenes32.js', 'scenes33.js', 'scenes34.js', 'scenes35.js', 'scenes36.js', 'scenes37.js', 'scenes38.js', 'scenes39.js', 'scenes40.js', 'scenes41.js', 'scenes42.js', 'scenes43.js', 'scenes44.js', 'scenes45.js', 'scenes46.js', 'scenes47.js', 'scenes48.js', 'scenes49.js', 'scenes50.js', 'scenes51.js', 'scenes52.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js', 'scenes32.js', 'scenes33.js', 'scenes34.js', 'scenes35.js', 'scenes36.js', 'scenes37.js', 'scenes38.js', 'scenes39.js', 'scenes40.js', 'scenes41.js', 'scenes42.js', 'scenes43.js', 'scenes44.js', 'scenes45.js', 'scenes46.js', 'scenes47.js', 'scenes48.js', 'scenes49.js', 'scenes50.js', 'scenes51.js', 'scenes52.js', 'scenes53.js', 'scenes54.js', 'scenes55.js', 'scenes56.js', 'scenes57.js', 'scenes58.js', 'scenes59.js', 'scenes60.js', 'scenes61.js', 'scenes62.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
@@ -359,8 +426,8 @@ Object.entries(sceneFileMap).forEach(([k, file]) => {
 // ترتیب بارگذاری تعیین می‌کند کدام برنده شود و صحنه‌ی یک درس بی‌صدا عوض می‌شود.
 // این فهرست همان فایل‌هایی است که index.html بار می‌کند (به‌علاوه‌ی فایل‌های صحنه‌ی نگاشت‌شده در SCENE_FILE).
 const loadedSceneFiles = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js',
-  ...Array.from({ length: 45 }, (_, i) => 'scenes' + (i + 4) + '.js'),
-  'scenes46.js', 'scenes47.js', 'scenes48.js', 'scenes49.js', 'scenes50.js', 'scenes51.js', 'scenes52.js'].filter(f => fs.existsSync(path.join(root, 'public/js/' + f)));
+  ...Array.from({ length: 52 }, (_, i) => 'scenes' + (i + 4) + '.js'),
+  'scenes46.js', 'scenes47.js', 'scenes48.js', 'scenes49.js', 'scenes50.js', 'scenes51.js', 'scenes52.js', 'scenes53.js', 'scenes54.js', 'scenes55.js', 'scenes56.js', 'scenes57.js', 'scenes58.js', 'scenes59.js', 'scenes60.js', 'scenes61.js', 'scenes62.js'].filter(f => fs.existsSync(path.join(root, 'public/js/' + f)));
 const sceneOwner = {};
 loadedSceneFiles.forEach(f => {
   const t = fs.readFileSync(path.join(root, 'public/js/' + f), 'utf8');
@@ -443,6 +510,23 @@ if (fs.existsSync(pvDir)) {
     const m = pvBan.exec(t);
     ok(!m, `فایل preview/${f} محتوای شبکه دارد: «${m && m[0]}»`);
   });
+}
+
+section('پوشش فهرست صحنه‌ها');
+// هر کلید صحنه‌ی بارگذاری‌شده باید در METERS باشد و METERS کلید بی‌صحنه نداشته باشد؛
+// بدون این گارد، صحنه‌ی تازه‌ای که در METERS ثبت نشود بی‌سروصدا از بررسی‌ها جا می‌ماند.
+{
+  const sceneKeys = new Set();
+  fs.readdirSync(path.join(root, 'public/js'))
+    .filter(f => /^scenes.*\.js$/.test(f) && !/^scenes2(-meters)?\.js$/.test(f))
+    .forEach(f => {
+      const t = fs.readFileSync(path.join(root, 'public/js', f), 'utf8');
+      [...t.matchAll(/([a-z0-9]+)\s*:\s*sc[A-Z][A-Za-z0-9]*/g)].forEach(m => sceneKeys.add(m[1]));
+    });
+  const noMeter = [...sceneKeys].filter(k => !METERS.includes(k));
+  const noScene = METERS.filter(k => !sceneKeys.has(k));
+  ok(!noMeter.length, 'صحنه‌ی بدون ثبت در METERS: ' + noMeter.slice(0, 12).join(', '));
+  ok(!noScene.length, 'کلید METERS بدون صحنه: ' + noScene.slice(0, 12).join(', '));
 }
 
 section('سینتکس فایل‌های جاوااسکریپت');

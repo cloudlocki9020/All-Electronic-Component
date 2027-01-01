@@ -39,6 +39,11 @@ async function partsLoad() {
 // نقشه‌ی پایه‌ها (۱۷۳KB) فقط در صفحه‌ی قطعه لازم است؛ در بار اول صفحه دانلود نمی‌شود
 function loadPinmap() {
   if (typeof pinMapSVG === 'function') return Promise.resolve();
+  // آفلاین: دانلود بی‌فایده است؛ به‌جای انتظار طولانی، پیام روشن بده و صفحه معطل نشود
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    PARTS.pinmapOffline = true;
+    return Promise.resolve();
+  }
   return loadScriptOnce('pinmap', 'js/parts-pinmap.js');
 }
 
@@ -144,7 +149,7 @@ async function partPage(en) {
       <h2>⚙️ مشخصات</h2><ul class="prate">${(p.rating || []).map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>
       ${(p.ds || []).length ? `<h2>📄 نکته‌های دیتاشیت</h2><ul class="prate">${p.ds.map(r => `<li><b>${esc(r[0])}</b><span>${esc(r[1])}</span></li>`).join('')}</ul>` : ''}
       <h2>🧩 پکیج و نقش روی برد</h2><p>${esc(p.pack)} · نقش: <b>${esc(p.sym)}</b> · کد: <b dir="ltr">${esc(p.code)}</b></p></section>
-    <section class="pbox"><h2>🔌 پایه‌ها</h2>${typeof pinMapSVG === 'function' && pinMapSVG(p) ? `<div class="pmwrap">${pinMapSVG(p)}</div>` : ''}<ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
+    <section class="pbox"><h2>🔌 پایه‌ها</h2>${typeof pinMapSVG === 'function' && pinMapSVG(p) ? `<div class="pmwrap">${pinMapSVG(p)}</div>` : (PARTS.pinmapOffline ? '<p class="muted" role="status">📴 آفلاین: نقشه‌ی پایه بارگذاری نشد؛ فهرست پایه‌ها در زیر آمده است.</p>' : '')}<ul class="ppins">${(p.pins || []).map(x => `<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>
       <h2>♻️ جایگزین‌ها</h2><ul class="palt">${(p.alt || []).map(a => `<li><a href="#/parts/${encodeURIComponent(a.en || '')}"><b>${esc(a.fa || a.en)}</b><em>${esc(a.en || '')}${a.note ? ' · ' + esc(a.note) : ''}</em></a></li>`).join('')}</ul></section>
   </div>
   <section class="pbox pfaq"><h2>❓ پرسش‌های رایج</h2>${(p.faq || []).map(f => `<details class="faq"><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</section>

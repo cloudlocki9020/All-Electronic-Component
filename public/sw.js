@@ -1,6 +1,6 @@
 // سرویس‌ورکر: درس‌ها و صفحه‌ها بعد از اولین بازدید بدون اینترنت هم باز می‌شوند
-const V = 'mk-v384';
-const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/seo.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes50.js', '/js/scenes51.js', '/js/scenes52.js', '/js/scenes53.js', '/js/scenes-core1.js', '/js/scenes-core2.js', '/js/scenes3.js', '/js/faults.js', '/js/upsmap.js', '/js/iot.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png', '/og.png', '/fonts/vazirmatn-arabic.woff2', '/fonts/vazirmatn-latin.woff2'];
+const V = 'mk-v403';
+const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/seo.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes50.js', '/js/scenes51.js', '/js/scenes52.js', '/js/scenes53.js', '/js/scenes62.js', '/js/scenes60.js', '/js/scenes61.js', '/js/scenes59.js', '/js/scenes57.js', '/js/scenes58.js', '/js/scenes56.js', '/js/scenes54.js', '/js/scenes55.js', '/js/scenes-core1.js', '/js/scenes-core2.js', '/js/scenes3.js', '/js/faults.js', '/js/upsmap.js', '/js/iot.js', '/js/iot-tags.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png', '/og.png', '/fonts/vazirmatn-arabic.woff2', '/fonts/vazirmatn-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(STATIC)).then(() => self.skipWaiting()));
@@ -46,4 +46,26 @@ self.addEventListener('fetch', e => {
     if (isCode) return fetch(req);
     return caches.match('/');
   }));
+});
+
+// ---- نگهداری کش: پاک‌سازی کش کهنه و سقف تعداد ورودی ----
+// (کش می‌تواند با بازدیدهای زیاد رشد کند؛ سقف سبک نگه می‌دارد و برای کاربر بی‌اثر است)
+const MAX_CACHE_ENTRIES = 400;
+async function trimCache() {
+  try {
+    const c = await caches.open(V);
+    const keys = await c.keys();
+    if (keys.length <= MAX_CACHE_ENTRIES) return;
+    // قدیمی‌ها اول حذف می‌شوند (ترتیب ذخیره‌سازی)
+    const extra = keys.length - MAX_CACHE_ENTRIES;
+    for (let i = 0; i < extra; i++) await c.delete(keys[i]);
+  } catch (e) { /* بی‌اثر */ }
+}
+self.addEventListener('message', e => {
+  if (e.data === 'trim' || (e.data && e.data.type === 'trim')) e.waitUntil(trimCache());
+});
+// هر چند ناوبری، یک بار کش را کوتاه کن (بدون کار سنگین در هر درخواست)
+let navCount = 0;
+self.addEventListener('fetch', e => {
+  if (e.request.mode === 'navigate' && ++navCount % 25 === 0) e.waitUntil(trimCache());
 });

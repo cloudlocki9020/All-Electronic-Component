@@ -21,6 +21,7 @@ const call = async (method, url, body, token) => {
   const h = await call('GET', '/healthz').catch(() => null);
   if (!h) { console.log('✗ سرور در دسترس نیست. اول npm start را اجرا کنید.'); process.exit(1); }
   t('healthz', h.status === 200);
+  t('healthz بدون کش', /no-store/.test(String(h.headers.get('cache-control') || '')));
   t('هدرهای امنیتی', !!h.headers.get('content-security-policy') && h.headers.get('x-content-type-options') === 'nosniff');
   const hl = await call('GET', '/api/health');
   t('/api/health', hl.status === 200 && hl.data && hl.data.ok === true && hl.data.faults > 0 && hl.data.parts > 0);
