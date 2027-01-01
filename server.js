@@ -607,9 +607,26 @@ app.post('/api/feedback', limit(8, 15 * 60e3), async (req, res) => {
 });
 
 // ---- سرفصل‌های دوره (قابل ویرایش از پنل مدیریت؛ در نبود آن، نسخه‌ی پیش‌فرض سایت نشان داده می‌شود) ----
-app.get('/api/syllabus', async (_, res) => { const d = await Setting.findOne({ key: 'syllabus' }); res.json({ value: d ? d.value : null }); });
+// سرفصل‌ها از دیتابیس می‌آید ولی کم عوض می‌شود؛ ۳۰ ثانیه در حافظه کش می‌شود تا هر بازدید
+// یک کوئری MongoDB نخورد (و حمله‌ی پرسش‌گر به دیتابیس نرسد).
+let sylCache = { at: 0, value: null };
+app.get('/api/syllabus', limit(120, 60e3), async (req, res) => {
+  if (Date.now() - sylCache.at < 30e3) return sendCached(req, res, { value: sylCache.value });
+  const d = await Setting.findOne({ key: 'syllabus' });
+  sylCache = { at: Date.now(), value: d ? d.value : null };
+  sendCached(req, res, { value: sylCache.value });
+});
 // شمارش برای صفحه‌ی «درباره‌ی پروژه» (بدون افشای سؤال‌ها)
-app.get('/api/counts', limit(120, 60e3), async (_, res) => { try { res.json({ faults: FAULTS.length, parts: PARTS.length, questions: await Question.countDocuments() }); } catch { res.json({ faults: FAULTS.length, parts: PARTS.length }); } });
+// شمارش سؤال‌ها هم روی هر درخواست کوئری می‌خورد؛ ۳۰ ثانیه کش می‌شود (عدد کم عوض می‌شود)
+let cntCache = { at: 0, questions: null };
+app.get('/api/counts', limit(120, 60e3), async (_, res) => {
+  if (cntCache.questions === null || Date.now() - cntCache.at > 30e3) {
+    try { cntCache = { at: Date.now(), questions: await Question.countDocuments() }; } catch { cntCache = { at: Date.now(), questions: cntCache.questions }; }
+  }
+  const out = { faults: FAULTS.length, parts: PARTS.length };
+  if (cntCache.questions !== null) out.questions = cntCache.questions;
+  res.json(out);
+});
 const SYL_ST = ['full', 'part', 'none'];
 async function validateSyllabus(v) {
   if (!Array.isArray(v) || !v.length || v.length > 30) return 'سرفصل‌ها باید آرایه‌ای از ۱ تا ۳۰ بخش باشد.';
