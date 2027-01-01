@@ -363,6 +363,7 @@ kbd{font:inherit;font-size:.75rem;border:1px solid var(--line);border-bottom-wid
 .pbar .search{flex:1}
 .pb2{padding-top:0}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.pgrid > .pcard,.pgrid > a,.flgrid > .flcard{content-visibility:auto;contain-intrinsic-size:auto 120px}
 .pcard{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:18px;text-decoration:none;color:var(--text);box-shadow:var(--shadow);transition:transform .12s,border-color .15s}
 .pcard:hover{transform:translateY(-3px);border-color:var(--primary)}
 .part-art{flex:none;width:86px;height:62px;display:grid;place-items:center;border-radius:14px;background:var(--tint)}
