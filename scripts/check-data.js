@@ -312,6 +312,14 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('برچسب‌های موضوعی پروژه‌های IoT (js/iot-tags.js)');
 const iotTagsMod = require(path.join(root, 'public/js/iot-tags.js'));
+// README باید نسخه‌ی فعلی package.json را نشان دهد (وگرنه کهنه می‌ماند)
+{
+  const pkgV = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+  const rd = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const m = /نسخه‌ی فعلی: \*\*([0-9.]+)\*\*/.exec(rd);
+  ok(!!m, 'README نسخه‌ی فعلی را ذکر نکرده');
+  ok(m && m[1] === pkgV, `README نسخه‌ی کهنه دارد: ${m && m[1]} اما package.json ${pkgV}`);
+}
 const iotSrcForTags = fs.readFileSync(path.join(root, 'public/js/iot.js'), 'utf8');
 
 section('پروژه‌های اینترنت اشیا (js/iot.js)');

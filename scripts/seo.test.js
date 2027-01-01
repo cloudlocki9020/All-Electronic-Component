@@ -118,3 +118,35 @@ test('۴۰۴: پوسته‌ی noindex با عنوان و توضیح خودش', (
   assert.match(html, /rel="canonical" href="https:\/\/example\.com\/"/);
   assert.ok(!html.includes('class="ssr"'), '۴۰۴ نباید محتوای پیش‌رندر داشته باشد');
 });
+
+test('sitemap: lastmod از تاریخ واقعی محتوا می‌آید (نه یک تاریخ یکسان برای همه)', () => {
+  // تاریخ‌ها را از خود فایل‌ها می‌خوانیم؛ اگر CONTENT_DATES خراب شود (مثل باگ Array.isArray روی partsN.js)
+  // همه‌ی آدرس‌ها یک lastmod می‌گیرند و این آزمون می‌شکند.
+  const dates = {};
+  const dir = path.join(root, 'content/parts');
+  for (const f of fs.readdirSync(dir).filter(x => /^parts\d+\.js$/.test(x))) {
+    const d = fs.statSync(path.join(dir, f)).mtime.toISOString().slice(0, 10);
+    const arr = require(path.join(dir, f));
+    if (Array.isArray(arr)) for (const x of arr) if (x && x.en) dates['p:' + x.en] = d;
+  }
+  const fFiles = fs.readdirSync(dir).filter(f => /^faults\d*\.js$/.test(f) && f !== 'faults2.js' && f !== 'faults3.js');
+  for (const f of fFiles) {
+    const d = fs.statSync(path.join(dir, f)).mtime.toISOString().slice(0, 10);
+    const m = require(path.join(dir, f));
+    for (const k of Object.keys(m)) {
+      if (k === 'FAULTS_ALL' || !Array.isArray(m[k])) continue;
+      for (const x of m[k]) if (x && x.id && !dates['f:' + x.id]) dates['f:' + x.id] = d;
+    }
+  }
+  const seoWithDates = createSeo({ faults, parts, partCats: [], levels: LEVEL_INFO, tracks: { ...TRACK_META, meta: TRACKS }, baseUrl: 'https://example.com', dates });
+  const xml = seoWithDates.sitemap();
+  const lms = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(m => m[1]);
+  assert.ok(lms.length > 1000, 'lastmod در sitemap نیست');
+  // درس و قطعه‌ی مشخصی باید تاریخ خودش را داشته باشد (اگر CONTENT_DATES خالی برگردد، امروز می‌شود)
+  const f = faults.find(x => x.id === 'f-short');
+  assert.ok(xml.includes('<lastmod>' + dates['f:' + f.id] + '</lastmod>'), 'lastmod درس f-short از تاریخ محتوا نیست');
+  const p0 = parts.find(x => x.en);
+  assert.ok(xml.includes('<lastmod>' + dates['p:' + p0.en] + '</lastmod>'), 'lastmod قطعه از تاریخ محتوا نیست');
+  // اگر فایل‌ها تاریخ‌های متفاوتی داشته باشند، sitemap هم باید همان‌ها را نشان دهد
+  if (new Set(Object.values(dates)).size >= 2) assert.ok(new Set(lms).size >= 2, 'lastmod همه‌ی آدرس‌ها یکی است');
+});

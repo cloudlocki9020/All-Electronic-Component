@@ -323,20 +323,26 @@ const LEVEL_INFO = (() => { try { return require('./content/levels').LEVEL_INFO 
 // (قبلاً همه‌ی ۹۴۸ آدرس «امروز» را می‌گرفتند و بی‌اعتبار بود)
 const CONTENT_DATES = (() => {
   const fs = require('fs'), path = require('path'), dir = path.join(__dirname, 'content/parts'), out = {};
+  // قطعه‌ها: partsN.js آرایه‌ی خالص‌اند (پیش‌تر Array.isArray(m) رد می‌شد و هیچ قطعه‌ای تاریخ نمی‌گرفت)
   try {
-    for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.js'))) {
+    for (const f of fs.readdirSync(dir).filter(x => /^parts\d+\.js$/.test(x))) {
+      const d = fs.statSync(path.join(dir, f)).mtime.toISOString().slice(0, 10);
+      const arr = require('./content/parts/' + f);
+      if (Array.isArray(arr)) for (const x of arr) if (x && x.en) out['p:' + x.en] = d;
+    }
+  } catch { /* بی‌اثر: sitemap به امروز برمی‌گردد */ }
+  // درس‌ها: faults*.js شیء با آرایه‌های FAULTS… هستند؛ faults2/3 در faults.js تکرار شده‌اند
+  try {
+    const files = fs.readdirSync(dir).filter(f => /^faults\d*\.js$/.test(f) && f !== 'faults2.js' && f !== 'faults3.js');
+    for (const f of files) {
       const d = fs.statSync(path.join(dir, f)).mtime.toISOString().slice(0, 10);
       const m = require('./content/parts/' + f);
       for (const k of Object.keys(m)) {
-        const v = m[k];
-        if (!Array.isArray(v)) continue;
-        for (const x of v) {
-          if (x && x.id) out['f:' + x.id] = d;
-          if (x && x.en) out['p:' + x.en] = d;
-        }
+        if (k === 'FAULTS_ALL' || !Array.isArray(m[k])) continue;
+        for (const x of m[k]) if (x && x.id && !out['f:' + x.id]) out['f:' + x.id] = d;
       }
     }
-  } catch { /* بی‌اثر: sitemap به امروز برمی‌گردد */ }
+  } catch { /* بی‌اثر */ }
   return out;
 })();
 // فهرست سبک پروژه‌های IoT (فقط شناسه/عنوان/توضیح) برای متای صفحه‌ها و sitemap
