@@ -603,10 +603,10 @@ function benchCalc(host) {
   host.innerHTML = `<section class="pbox">
       <h2>🧮 ماشین‌حساب اهم</h2>
       <div class="chipbar" role="group" aria-label="نوع محاسبه">
-        <button class="cchip on" data-calc="ohm">⚡ قانون اهم</button>
-        <button class="cchip" data-calc="div">🔀 تقسیم ولتاژ</button>
-        <button class="cchip" data-calc="led">💡 LED و خازن</button>
-        <button class="cchip" data-calc="reg">🔌 رگولاتور خطی</button>
+        <button class="cchip on" data-calc="ohm" aria-pressed="true">⚡ قانون اهم</button>
+        <button class="cchip" data-calc="div" aria-pressed="false">🔀 تقسیم ولتاژ</button>
+        <button class="cchip" data-calc="led" aria-pressed="false">💡 LED و خازن</button>
+        <button class="cchip" data-calc="reg" aria-pressed="false">🔌 رگولاتور خطی</button>
       </div>
       <div id="calcbody"></div>
     </section>
@@ -656,7 +656,10 @@ function benchCalc(host) {
     run();
   };
   host.querySelectorAll('[data-calc]').forEach(b => b.onclick = () => {
-    host.querySelectorAll('[data-calc]').forEach(x => x.classList.toggle('on', x === b));
+    host.querySelectorAll('[data-calc]').forEach(x => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
     if (b.dataset.calc === 'ohm') drawOhm();
     else if (b.dataset.calc === 'div') drawDiv();
     else if (b.dataset.calc === 'led') benchLedCalc(body);

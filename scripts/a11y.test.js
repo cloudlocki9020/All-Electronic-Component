@@ -96,3 +96,12 @@ test('صفحه‌ی قطعه‌ها: aria-pressed اولیه و به‌روزر�
   assert.ok(/b\.setAttribute\('aria-pressed', on\)/.test(partsSrc), 'aria-pressed در فیلتر قطعه‌ها به‌روز نمی‌شود');
   assert.ok(/role="group" aria-label="نوع برد"/.test(partsSrc), 'گروه نوع برد برچسب ندارد');
 });
+
+test('ماشین‌حساب کارگاه (bench): aria-pressed روی چیپ‌های نوع محاسبه', () => {
+  const benchSrc = fs.readFileSync(path.join(root, 'public/js/bench.js'), 'utf8');
+  ['ohm', 'div', 'led', 'reg'].forEach(k => {
+    assert.ok(new RegExp(`data-calc="${k}"[^>]*aria-pressed="(true|false)"`).test(benchSrc), 'چیپ محاسبه بدون aria-pressed: ' + k);
+  });
+  assert.ok(/x\.setAttribute\('aria-pressed', String\(x === b\)\)/.test(benchSrc), 'aria-pressed محاسبه با کلیک به‌روز نمی‌شود');
+  assert.ok(/role="group" aria-label="نوع محاسبه"/.test(benchSrc), 'گروه نوع محاسبه برچسب ندارد');
+});
