@@ -1,5 +1,5 @@
 // سرویس‌ورکر: درس‌ها و صفحه‌ها بعد از اولین بازدید بدون اینترنت هم باز می‌شوند
-const V = 'mk-v425';
+const V = 'mk-v426';
 const STATIC = ['/', '/index.html', '/style.css', '/js/esc.js', '/js/app.js', '/js/auth.js', '/js/exam.js', '/js/admin.js', '/js/profile.js', '/js/about.js', '/js/project.js', '/js/feedback.js', '/js/icons.js', '/js/cats.js', '/js/bench.js', '/js/palette.js', '/js/theme.js', '/js/textsize.js', '/js/parts-core.js', '/js/parts-pinmap.js', '/js/parts.js', '/js/seo.js', '/js/scenes-art.js', '/js/scenes.js', '/js/scenes50.js', '/js/scenes51.js', '/js/scenes52.js', '/js/scenes53.js', '/js/scenes62.js', '/js/scenes60.js', '/js/scenes61.js', '/js/scenes59.js', '/js/scenes57.js', '/js/scenes58.js', '/js/scenes56.js', '/js/scenes54.js', '/js/scenes55.js', '/js/scenes-core1.js', '/js/scenes-core2.js', '/js/scenes3.js', '/js/faults.js', '/js/upsmap.js', '/js/iot.js', '/js/iot-tags.js', '/js/onboarding.js', '/js/pwa.js', '/manifest.json', '/icon-192.png', '/icon-512.png', '/icon-192-maskable.png', '/icon-512-maskable.png', '/og.png', '/fonts/vazirmatn-arabic.woff2', '/fonts/vazirmatn-latin.woff2'];
 
 self.addEventListener('install', e => {
