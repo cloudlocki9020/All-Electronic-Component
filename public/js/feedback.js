@@ -15,6 +15,6 @@ function bindFeedback(kind, ref) {
     if (t.value.trim().length < 3) { m.textContent = 'چند کلمه بنویسید.'; return; }
     const res = await sendFeedback(kind, ref, t.value);
     m.textContent = res === true ? '✓ ممنون! بازخوردتان ثبت شد.' : res;
-    if (res === true) t.value = '';
+    if (res === true) { t.value = ''; t.defaultValue = ''; }   // defaultValue هم پاک می‌شود تا با بازگشت به صفحه متن کهنه برنگردد
   };
 }
