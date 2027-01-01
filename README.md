@@ -506,6 +506,20 @@ npm run restore -- <file> --db other_db   # بازیابی در دیتابیس �
   هرگز نباید به مخزن برود.
 - **cron پیشنهادی** (هر شب ۳ بامداد):
   `0 3 * * * cd /srv/academy && MONGO_URI=mongodb://mongo:27017/electronic_academy BACKUP_KEEP=14 npm run backup >> /var/log/academy-backup.log 2>&1`
+- **تأیید پس از دیپلوی** — بعد از هر انتشار، نسخه‌ی زنده را از بیرون چک کن:
+
+```bash
+npm run postdeploy -- https://example.com     # یا: BASE=https://example.com npm run postdeploy
+```
+
+  ۴۳ بررسی در ۸ دسته: زنده بودن (`/healthz`، `/api/health`، داده‌ها بارگذاری شده‌اند)،
+  ۷ صفحه‌ی اصلی با `<title>`، هدرهای امنیتی (CSP، `frame-ancestors`، HSTS روی https، نبودِ
+  `X-Powered-By`)، سئو (`canonical` مطلق، `meta description`، `og:title`، `robots.txt`،
+  `sitemap.xml`)، فشرده‌سازی gzip/br و `Cache-Control`، PWA (`sw.js` با نسخه، `manifest.json`،
+  آیکون)، API (`/api/counts`، `/api/exam` ۱۰ سؤال و نبودِ پاسخ درست، ۴۰۰ مسیر نامعتبر،
+  ۴۰۴ متنی فایل ناموجود، ۴۰۵ با `Allow`)، و صفحه‌ی ۴۰۴ واقعی با `noindex`.
+  کد خروج ۱ اگر چیزی خراب باشد؛ اگر سرور اصلاً جواب ندهد با یک خط پیام روشن تمام می‌شود.
+  متغیرها: `TIMEOUT` (میلی‌ثانیه، پیش‌فرض ۱۵۰۰۰)، `QUIET=1` (فقط خطاها).
 
 ---
 
