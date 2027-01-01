@@ -16,7 +16,15 @@ async function examPage() {
 
 async function startExam(review, track) {
   const url = review ? '/api/exam/review' : '/api/exam' + (track ? '?track=' + encodeURIComponent(track) : '');
-  const qs = await (await fetch(url, { headers: hdr() })).json();
+  // خطای شبکه/سرور: پیام روشن با دکمه‌ی تلاش دوباره (قبلاً fetch رد می‌شد و صفحه خالی می‌ماند)
+  const r0 = await fetch(url, { headers: hdr() }).catch(() => null);
+  if (!r0 || !r0.ok) {
+    const msg = r0 ? (r0.status === 429 ? 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' : 'سؤال‌ها بارگذاری نشد؛ اتصال یا سرور را بررسی کنید.') : 'سؤال‌ها بارگذاری نشد؛ اتصال یا سرور را بررسی کنید.';
+    app.innerHTML = '<h1>خطا</h1><p>' + esc(msg) + '</p><button class="btn" id="ex-retry">تلاش دوباره</button> <a class="btn ghost" href="#/exam">بازگشت</a>';
+    const b = document.getElementById('ex-retry'); if (b) b.onclick = () => startExam(review, track);
+    return;
+  }
+  const qs = await r0.json().catch(() => ({}));
   if (!Array.isArray(qs)) { app.innerHTML = `<h1>خطا</h1><p>${esc(qs.error || 'سؤال‌ها بارگذاری نشد.')}</p><a class="btn" href="#/exam">بازگشت</a>`; return; }
   if (!qs.length) { app.innerHTML = review ? '<h1>🎉 اشتباهی برای مرور ندارید</h1><p>آزمون بدهید تا سؤال‌های غلط اینجا جمع شوند.</p>' : '<h1>سؤالی پیدا نشد</h1><p>برای این آزمون هنوز سؤالی ثبت نشده است.</p><a class="btn" href="#/exam">بازگشت</a>'; return; }
   const ans = {}; let i = 0, left = EXAM_MIN * 60, done = false;
