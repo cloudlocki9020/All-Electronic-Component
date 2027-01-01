@@ -2828,11 +2828,11 @@ async function iotPage() {
       <p class="lead">${IOT_PROJECTS.length} پروژه‌ی کامل: نقشه‌ی اتصال، فهرست ماژول‌ها، سورس کد آماده، مراحل ساخت و <b>انیمیشن ۵ فریمی</b> برای هر پروژه. هر پروژه روی آردوینو/ESP32 یا رزبری پای قابل ساخت است.</p>
       <div class="iot-search">
         <input type="search" class="iot-q" data-iot-q placeholder="جست‌وجو در پروژه‌ها: مثلاً «رله»، «دما»، «رزبری»…" value="${IOT_ESC(q)}" aria-label="جست‌وجوی پروژه‌ها">
-        <span class="iot-count" data-iot-count>${IOT_FA(list.length)} از ${IOT_FA(IOT_PROJECTS.length)}</span>
+        <span class="iot-count" data-iot-count role="status" aria-live="polite">${IOT_FA(list.length)} از ${IOT_FA(IOT_PROJECTS.length)}</span>
       </div>
-      <div class="iot-filter" role="group" aria-label="فیلتر سطح">${lvls.map(l => `<button class="iot-chip${l === lv ? ' cur' : ''}" data-lvl="${IOT_ESC(l)}">${IOT_ESC(l)}</button>`).join('')}</div>
-      <div class="iot-filter" role="group" aria-label="فیلتر برد">${boards.map(b => `<button class="iot-chip${b === bd ? ' cur' : ''}" data-bd="${IOT_ESC(b)}">${IOT_ESC(b)}${b === 'همه' ? '' : ' (' + IOT_FA(boardCount(b)) + ')'}</button>`).join('')}</div>
-      <div class="iot-filter iot-tagfilter" role="group" aria-label="فیلتر موضوع">${tagNames.map(t => `<button class="iot-chip${t === tg ? ' cur' : ''}" data-tg="${IOT_ESC(t)}">${IOT_ESC(t)}${t === 'همه' ? '' : ' (' + IOT_FA(allTags[t]) + ')'}</button>`).join('')}</div>
+      <div class="iot-filter" role="group" aria-label="فیلتر سطح">${lvls.map(l => `<button class="iot-chip${l === lv ? ' cur' : ''}" data-lvl="${IOT_ESC(l)}" aria-pressed="${l === lv}">${IOT_ESC(l)}</button>`).join('')}</div>
+      <div class="iot-filter" role="group" aria-label="فیلتر برد">${boards.map(b => `<button class="iot-chip${b === bd ? ' cur' : ''}" data-bd="${IOT_ESC(b)}" aria-pressed="${b === bd}">${IOT_ESC(b)}${b === 'همه' ? '' : ' (' + IOT_FA(boardCount(b)) + ')'}</button>`).join('')}</div>
+      <div class="iot-filter iot-tagfilter" role="group" aria-label="فیلتر موضوع">${tagNames.map(t => `<button class="iot-chip${t === tg ? ' cur' : ''}" data-tg="${IOT_ESC(t)}" aria-pressed="${t === tg}">${IOT_ESC(t)}${t === 'همه' ? '' : ' (' + IOT_FA(allTags[t]) + ')'}</button>`).join('')}</div>
       <div class="iot-grid">${list.map(p => `
         <a class="iot-card" href="#/iot/${p.id}">
           <span class="iot-ic">${p.icon}</span>
@@ -2900,9 +2900,9 @@ async function iotProjectPage(id) {
       </div>
       ${(() => { const tg = (typeof IOT_TAGS !== 'undefined' && IOT_TAGS.iotTags) ? IOT_TAGS.iotTags(p) : []; return tg.length ? `<div class="iot-filter iot-tagrow" role="group" aria-label="موضوع‌های این پروژه">${tg.map(t => `<button type="button" class="iot-chip" data-gotag="${IOT_ESC(t)}">${IOT_ESC(t)}</button>`).join('')}</div>` : ''; })()}
       <div class="iot-acts">
-        <button class="iot-chip" data-jump="scene">🎬 انیمیشن</button>
-        <button class="iot-chip" data-jump="wire">🔗 نقشه‌ی اتصال</button>
-        <button class="iot-chip" data-jump="code">💻 سورس کد</button>
+        <button class="iot-chip" data-jump="scene" aria-controls="iot-sec-scene">🎬 انیمیشن</button>
+        <button class="iot-chip" data-jump="wire" aria-controls="iot-sec-wire">🔗 نقشه‌ی اتصال</button>
+        <button class="iot-chip" data-jump="code" aria-controls="iot-sec-code">💻 سورس کد</button>
         <button class="iot-chip" data-copy-top>کپی کد</button>
         <a class="iot-chip" href="#/iot">فهرست پروژه‌ها</a>
       </div>
@@ -2910,17 +2910,17 @@ async function iotProjectPage(id) {
     <h2>🧩 ماژول‌های به‌کاررفته</h2>
     <ul class="iot-mods">${p.modules.map(m => `<li>${IOT_ESC(m)}</li>`).join('')}</ul>
     <h2>🔗 نقشه‌ی اتصال</h2>
-    <div class="iot-wire">${iotWireSVG(p)}</div>
+    <div class="iot-wire" id="iot-sec-wire">${iotWireSVG(p)}</div>
     ${iotWireLegend()}
     ${iotWireTable(p)}
     <div class="iot-safety"><b>⚠️ نکته‌ی ایمنی</b><ul>${iotSafety(p).map(x => `<li>${IOT_ESC(x)}</li>`).join('')}</ul></div>
     <h2>🛠 مراحل ساخت</h2>
-    <div class="iot-steps">${p.steps.map(s => `<div class="iot-st"><b>${IOT_ESC(s.t)}</b><p>${IOT_ESC(s.d)}</p></div>`).join('')}</div>
+    <div class="iot-steps">${p.steps.map(s => `<div class="iot-st" data-iot-st><b>${IOT_ESC(s.t)}</b><p>${IOT_ESC(s.d)}</p></div>`).join('')}</div>
     ${p.scene ? `<h2>🎬 انیمیشن مرحله‌به‌مرحله</h2>
-    <div class="iot-scene" data-iot-scene="${IOT_ESC(p.scene)}"></div>
-    <div class="iot-scnav"><span class="iot-scdots" data-sc-dots></span><button class="iot-scbtn" data-sc-prev>→ گام قبل</button><button class="iot-scbtn accent" data-sc-next>گام بعد ←</button></div>` : ''}
+    <div class="iot-scene" id="iot-sec-scene" role="group" aria-label="انیمیشن مرحله‌به‌مرحله‌ی ساخت" data-iot-scene="${IOT_ESC(p.scene)}"></div>
+    <div class="iot-scnav" role="group" aria-label="گام‌های انیمیشن"><span class="iot-scdots" data-sc-dots aria-hidden="true"></span><button class="iot-scbtn" data-sc-prev>→ گام قبل</button><button class="iot-scbtn accent" data-sc-next>گام بعد ←</button></div>` : ''}
     <h2>💻 سورس کد</h2>
-    <div class="iot-code"><button class="iot-copy" data-copy>کپی کد</button><pre><code>${IOT_ESC(p.code)}</code></pre></div>
+    <div class="iot-code" id="iot-sec-code" role="region" aria-label="سورس کد پروژه"><button class="iot-copy" data-copy>کپی کد</button><pre><code>${IOT_ESC(p.code)}</code></pre></div>
     <div class="iot-nav">
       ${prev ? `<a href="#/iot/${prev.id}">← ${IOT_ESC(prev.t)}</a>` : '<span></span>'}
       ${next ? `<a href="#/iot/${next.id}">${IOT_ESC(next.t)} →</a>` : '<span></span>'}
@@ -2934,6 +2934,8 @@ async function iotProjectPage(id) {
     const map = { scene: '.iot-scene', wire: '.iot-wire', code: '.iot-code' };
     const el = app.querySelector(map[b.dataset.jump]);
     if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // فوکوس روی مقصد تا صفحه‌خوان و کلید Tab از همان‌جا ادامه دهند
+    if (el) { try { el.setAttribute('tabindex', '-1'); el.focus({ preventScroll: true }); } catch (e) { /* بی‌اثر */ } }
   }));
   const btnTop = app.querySelector('[data-copy-top]');
   if (btnTop) btnTop.addEventListener('click', () => {
@@ -2969,7 +2971,11 @@ function iotMountScene(p) {
     const svg = host.querySelector('.fltscene');
     if (svg && typeof fltStepScene === 'function') fltStepScene(svg, key, i);
     if (svg && typeof fltStepBar === 'function') fltStepBar(svg, i, total);
-    app.querySelectorAll('.iot-st').forEach((el, j) => el.classList.toggle('on', j === i));
+    app.querySelectorAll('.iot-st').forEach((el, j) => {
+      el.classList.toggle('on', j === i);
+      // وضعیت گام فعال برای صفحه‌خوان‌ها (بدون تغییر ظاهر)
+      if (j === i) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+    });
     if (dots) dots.textContent = '●'.repeat(i + 1) + '○'.repeat(Math.max(0, total - i - 1));
     if (bPrev) bPrev.disabled = i === 0;
     if (bNext) bNext.disabled = i === total - 1;
