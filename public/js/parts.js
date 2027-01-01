@@ -63,7 +63,14 @@ function filterParts(list, F) {
 const partsCatName = c => (PCAT.find(x => x.id === c) || { t: c }).t;
 const partsCatIcon = c => (PCAT.find(x => x.id === c) || { icon: '🔧' }).icon;
 // کد دیتاشیت: 25 + شماره‌ی قطعه در فهرست، مثلاً 250007
-const partDS = p => '25' + String(PARTS.list ? PARTS.list.indexOf(p) + 1 : 0).padStart(4, '0');
+// indexOf روی ۶۶۵ قطعه بود و در هر بار ساختن کارت فهرست تکرار می‌شد؛ نگاشت شماره یک‌بار ساخته می‌شود.
+const partIdx = new WeakMap();
+const partDS = p => {
+  if (!PARTS.list) return '250000';
+  let i = partIdx.get(p);
+  if (i === undefined) { i = PARTS.list.indexOf(p); partIdx.set(p, i); }
+  return '25' + String(i + 1).padStart(4, '0');
+};
 
 // تصویر قطعه‌های پاور (TO-220 / TO-252 / ماژول / سلف قدرت / شنت) — از روی نام و پکیج
 function powerArt(p) {
