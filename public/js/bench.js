@@ -315,17 +315,21 @@ function benchResCode(code) {
     const v = Number(m[1].slice(0, 3)) * Math.pow(10, Number(m[1][3]));
     return { v, label: fmt(v), note: 'چهار رقم: سه رقم اول × ۱۰ به توان رقم آخر (دقت ۱٪)' };
   }
-  if ((m = /^(\d)[Rr](\d+)$/.exec(s)) || (m = /^[Rr](\d+)$/.exec(s))) {
-    const v = m[2] === undefined ? Number('0.' + m[1]) : Number(m[1] + '.' + m[2]);
-    return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
-  }
-  // کدهای چهاررقمی با ممیز در وسط (مثل 4R70) و کدهای سه‌رقمی مثل 0R5
-  if ((m = /^(\d{2})[Rr](\d{1,2})$/.exec(s))) {
+  // کدهای چهاررقمی با ممیز در وسط (مثل 4R70 = ۴.۷ و 10R5 = ۱۰.۵) — باید پیش از شاخه‌ی سه‌رقمی بیاید
+  if ((m = /^(\d)[Rr](\d{2})$/.exec(s))) {
     const v = Number(m[1] + '.' + m[2]);
     return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
   }
   if ((m = /^(\d{2})[Rr](\d)$/.exec(s))) {
     const v = Number(m[1] + '.' + m[2]);
+    return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
+  }
+  // سه‌رقمی: 4R7 = ۴.۷ · R47 = ۰.۴۷
+  if ((m = /^(\d)[Rr](\d)$/.exec(s))) {
+    return { v: Number(m[1] + '.' + m[2]), label: fmt(Number(m[1] + '.' + m[2])), note: 'حرف R جای ممیز است' };
+  }
+  if ((m = /^[Rr](\d+)$/.exec(s))) {
+    const v = Number('0.' + m[1]);
     return { v, label: fmt(v), note: 'حرف R جای ممیز است' };
   }
   // کدهایی که روی برد چاپ می‌شوند و ضریب را با حرف می‌نویسند: 10R، 1R، 1K2، 2k2، 1M2
@@ -339,8 +343,9 @@ function benchResCode(code) {
     const v = Number(m[1] + '.' + m[3]) * mult;
     return { v, label: fmt(v), note: 'حرف جای ممیز است: 1K2 = ۱.۲ کیلواهم' };
   }
-  // مقدار خالص بر حسب اهم (مثل «0» برای جامپر)
-  if (/^\d+(\.\d+)?$/.test(s)) {
+  // مقدار خالص بر حسب اهم (مثل «0» برای جامپر یا «4700»)
+  // کد چاپ‌شده روی قطعه حداکثر ۴ رقم دارد؛ «12345» کد مقاومت نیست و نباید عدد دلخواه بسازد
+  if (/^\d+(\.\d+)?$/.test(s) && s.length <= 4) {
     const v = Number(s);
     return { v, label: fmt(v), note: 'مقدار مستقیم بر حسب اهم' };
   }
@@ -352,6 +357,7 @@ function benchCapCode(code) {
   const s = String(code || '').trim().toUpperCase();
   if (!/^\d{3}$/.test(s)) return null;
   const pf = Number(s.slice(0, 2)) * Math.pow(10, Number(s[2]));
+  if (!(pf > 0)) return null;
   const nf = pf / 1000, uf = nf / 1000;
   const label = (uf >= 1 ? `${+uf.toFixed(2)} µF` : nf >= 1 ? `${+nf.toFixed(2)} nF` : `${+pf.toFixed(1)} pF`) + '\u200e';
   return { pf, label, note: 'سه رقم بر حسب پیکوفاراد: دو رقم اول × ۱۰ به توان رقم آخر' };
@@ -367,8 +373,10 @@ function benchIndCode(code) {
     const v = m[2] === undefined ? Number('0.' + m[1]) : Number(m[1] + '.' + m[2]);
     return { v, label: `${v} µH\u200e`, note: 'حرف R جای ممیز؛ مقدار بر حسب میکروهانری' };
   }
-  const n = Number(s);
-  if (isFinite(n) && n > 0) return { v: n, label: `${n} µH\u200e`, note: 'مقدار بر حسب میکروهانری' };
+  if (/^\d+(\.\d+)?$/.test(s)) {
+    const n = Number(s);
+    if (isFinite(n) && n > 0) return { v: n, label: `${n} µH\u200e`, note: 'مقدار بر حسب میکروهانری' };
+  }
   return null;
 }
 
@@ -381,9 +389,12 @@ function benchNum(v) {
   const s = String(v == null ? '' : v).replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,٬\s]/g, '').replace(/Ω|اهم|ohm/gi, '').trim();
   if (!s) return null;
   // پسوند واحد اختیاری (F برای خازن، H برای سلف، W/Ω برای توان) نادیده گرفته می‌شود
-  const m = /^([0-9]*\.?[0-9]+)([pPnNuUµmMkKrR]?)(?:[fFhHwW])?$/.exec(s);
+  const m = /^([0-9]*\.?[0-9]+)(ms|MS|Ms|mS|[pPnNuUµmMkKrR]?)([fFhHwWsS]?)$/.exec(s);
   if (!m) return null;
-  const mult = { p: 1e-12, P: 1e-12, n: 1e-9, N: 1e-9, u: 1e-6, U: 1e-6, 'µ': 1e-6, m: 1e-3, M: 1e6, k: 1e3, K: 1e3, r: 1, R: 1 }[m[2]] || 1;
+  // پسوند زمان (s / ms) برای میدان «زمان» به کار می‌رود؛ پسوند F/H/W فقط واحد است و ضریب ندارد
+  // «ms» یک نشانه‌ی کامل است (نه m + s): 500ms = ۰.۵ ثانیه
+  const isMs = /^ms$/i.test(m[2]);
+  const mult = isMs ? 1e-3 : ({ p: 1e-12, P: 1e-12, n: 1e-9, N: 1e-9, u: 1e-6, U: 1e-6, 'µ': 1e-6, m: 1e-3, M: 1e6, k: 1e3, K: 1e3, r: 1, R: 1 }[m[2]] || 1);
   const n = Number(m[1]) * mult;
   // خطای شناور را جمع می‌کنیم تا 100n دقیقاً 1e-7 شود نه 1.0000000000000001e-7
   return isFinite(n) && n > 0 ? Number(n.toPrecision(12)) : null;
@@ -768,6 +779,8 @@ function benchJobs(host) {
     err.textContent = '';
     const js = benchLoad(BENCH_KEY.jobs);
     js.unshift({ id: benchId(), date: benchToday(), dev, sym, fix, cost: document.getElementById('jcost').value, min: document.getElementById('jmin').value });
+    // سقف ۵۰۰ کارت: بدون آن، localStorage و رندر فهرست بی‌مرز رشد می‌کنند (فهرست ۵۰۰۰ کارتی کند است)
+    if (js.length > 500) js.length = 500;
     benchSave(BENCH_KEY.jobs, js);
     document.getElementById('jdev').value = ''; document.getElementById('jsym').value = '';
     document.getElementById('jfix').value = ''; document.getElementById('jcost').value = ''; document.getElementById('jmin').value = '';
@@ -799,8 +812,8 @@ function benchCode(host) {
     </section>
     <section class="pbox"><h2>📖 راهنمای کد</h2>
       <ul class="codehelp">
-        <li><b>مقاومت سه‌رقمی:</b> ۴۷۲ = ۴۷ × ۱۰² = ۴.۷ کیلواهم</li>
-        <li><b>مقاومت چهاررقمی:</b> ۱۰۰۲ = ۱۰۰ × ۱۰² = ۱۰ کیلواهم (دقت ۱٪)</li>
+        <li><b>مقاومت سه‌رقمی:</b> ۴۷۲ = ۴۷ × 10² = ۴.۷ کیلواهم</li>
+        <li><b>مقاومت چهاررقمی:</b> ۱۰۰۲ = ۱۰۰ × 10² = ۱۰ کیلواهم (دقت ۱٪)</li>
         <li><b>ممیز:</b> حرف R جای ممیز است؛ 4R7 = ۴.۷ اهم · R47 = ۰.۴۷ اهم</li>
         <li><b>خازن:</b> سه رقم بر حسب پیکوفاراد؛ ۱۰۴ = ۱۰۰ نانوفاراد = ۰.۱ میکروفاراد</li>
         <li><b>سلف:</b> مقدار بر حسب میکروهانری؛ 4R7 = ۴.۷ میکروهانری</li>
