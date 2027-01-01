@@ -32,7 +32,7 @@
 
 ## تاریخ تغییرات
 
-تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) ثبت شده است (نسخه‌ی فعلی: **1.6.4**).
+تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) ثبت شده است (نسخه‌ی فعلی: **1.6.5**).
 
 ---
 
@@ -304,6 +304,19 @@ set ADMIN_USER=myname && npm start
 cp .env.example .env          # ADMIN_USER را بنویسید
 docker compose up -d --build  # سایت روی پورت ۳۰۰۰، سلامت: /healthz
 ```
+
+- **تصویر چندمرحله‌ای**: مرحله‌ی `deps` وابستگی‌های تولیدی را با `npm ci --omit=dev` نصب
+  می‌کند (نسخه‌ها دقیقاً از `package-lock.json`) و مرحله‌ی نهایی فقط `node_modules`، سرور،
+  `lib`، `models`، `public`، `content` و `scripts` را می‌برد — نه `node_modules` میزبان و
+  نه `.git`.
+- **کاربر غیر‌root** (`USER node`) و **`tini`** به‌عنوان PID 1 تا `SIGTERM` در `docker stop`
+  درست به node برسد و سرور تمیز خاموش شود.
+- **`HEALTHCHECK`** روی `/healthz` (سبک، بدون کوئری دیتابیس).
+- **`depends_on: condition: service_healthy`** تا سرور تا سالم‌شدن MongoDB بالا نیاید
+  (وگرنه اولین درخواست‌ها ۵۰۳ می‌گیرند).
+- **پورت MongoDB به بیرون باز نمی‌شود**؛ فقط در شبکه‌ی داخلی compose در دسترس است.
+- متغیرهای قابل‌تنظیم از `.env`: `PORT`، `ADMIN_USER`، `SITE_URL`، `CORS_ORIGINS`،
+  `API_RPM`، `TRUST_PROXY`، `TOKEN_DAYS`، `SMTP_URL`/`DIGEST_TO`/`DIGEST_FROM`.
 
 ---
 
