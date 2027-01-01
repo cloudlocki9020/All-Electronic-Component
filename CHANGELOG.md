@@ -865,3 +865,38 @@ Lighthouse نسخه‌ی ۱۳.۹.۱ در این ماشین پس از چند اج
 
 ### ✅ نتیجه
 - `npm test` ۶۹/۶۹ · `npm run check` ۱۴۶۱۳/۰ · `npm run smoke` ۷۶/۷۶ · `npm run test:viewport` ۸۱/۸۱.
+
+## [1.6.5] — 2027-01-15
+
+### 🐳 Dockerfile و docker-compose بازنویسی شد
+
+**Dockerfile** پیش‌تر تک‌مرحله‌ای بود: `npm install --omit=dev` (که می‌تواند `package-lock.json`
+را بازنویسی کند و بیلد را غیرتکرارپذیر کند) و `COPY . .` (که `node_modules` میزبان، `.git` و
+کل `scripts` را هم داخل تصویر می‌برد) و `chown -R` روی همه‌ی فایل‌ها.
+
+- **چندمرحله‌ای**: مرحله‌ی `deps` با `npm ci --omit=dev --no-audit --no-fund` نصب می‌کند و
+  مرحله‌ی `runtime` فقط `node_modules`، `server.js`، `lib`، `models`، `public`، `content` و
+  `scripts` را با `--chown=node:node` می‌برد (بدون `chown -R` جدا).
+- **`scripts` لازم است**: `server.js` در `CONTENT_DATES` فایل‌های `scripts/iot-extra-N.js` را
+  می‌خواند؛ اگر `.dockerignore` آن را حذف می‌کرد، `lastmod` بخش‌های IoT به امروز برمی‌گشت.
+- **`tini`** به‌عنوان PID 1 تا `SIGTERM` در `docker stop` به node برسد (خاموشی تمیز).
+- **`HEALTHCHECK`** روی `/healthz` اضافه شد.
+
+**docker-compose**:
+
+- `depends_on: mongo: condition: service_healthy` — سرور تا سالم‌شدن MongoDB بالا نمی‌آید
+  (پیش‌تر `depends_on: [mongo]` فقط ترتیب شروع را تضمین می‌کرد و اولین درخواست‌ها ۵۰۳ می‌گرفتند).
+- `healthcheck` برای mongo با `mongosh --eval "db.runCommand({ ping: 1 }).ok"`.
+- متغیرهای تازه در `environment`: `SITE_URL`، `CORS_ORIGINS`، `API_RPM`، `TRUST_PROXY`،
+  `PORT` (قابل تنظیم از `.env`)، `NODE_ENV=production`.
+- پورت میزبان از `PORT` خوانده می‌شود: `"${PORT:-3000}:3000"`.
+
+**`.dockerignore`** تازه نوشته شد: `node_modules`، `.git`، `.env*` (جز `.env.example`)،
+`.github`، `preview`، `*.log`، `*.txt`، `AUDIT-*.md`، `CHANGELOG.md`، `RELEASE-NOTES-FA.md`.
+
+**README**: بخش Docker با توضیح این موارد به‌روز شد.
+
+### ⚠️ آنچه تأیید نشد
+Docker روی این ماشین نصب نیست، پس **بیلد واقعی تصویر اجرا نشد**. اعتبارسنجی‌ها:
+YAML با `js-yaml` خوانده و ساختارش درست است؛ مسیرهای `COPY` تک‌تک با ساختار واقعی پروژه
+مقایسه شدند؛ Dockerfile و compose با چشم بازبینی شدند.
