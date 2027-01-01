@@ -285,7 +285,10 @@ test('exam: تایمر و شنونده‌ها با رفتن از صفحه پاک
   assert.ok(/if \(done\) return; done = true; stopTimer\(\);/.test(src), 'پایان آزمون شنونده‌ها را پاک نمی‌کند');
   // محافظ ترتیب بارگذاری
   assert.ok(/window\.__examSeq = \(window\.__examSeq \|\| 0\) \+ 1/.test(src), 'شمارنده‌ی صفحه‌ی آزمون نیست');
-  assert.ok(/if \(seq !== window\.__examSeq \|\| \(typeof route === 'function' && route\(\)\.name !== 'exam'\)\) return;/.test(src), 'محافظ مسیر آزمون نیست');
+  // محافظ حالا با شمارنده‌ی سراسری ناوبری (app.js) است، نه نام مسیر: نام مسیر برای route() درست است
+  assert.ok(/const nav = window\.__navSeq \|\| 0;/.test(src), 'شمارنده‌ی ناوبری در exam.js نیست');
+  assert.ok(/if \(seq !== window\.__examSeq \|\| \(window\.__navSeq \|\| 0\) !== nav\) return;/.test(src), 'محافظ ناوبری آزمون نیست');
+  assert.ok(/window\.__navSeq = \(window\.__navSeq \|\| 0\) \+ 1;/.test(fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8')), 'شمارنده‌ی سراسری ناوبری در app.js نیست');
   // کارنامه با داده‌ی ناقص نمی‌شکند
   assert.ok(/const topics = Array\.isArray\(d\.topics\) \? d\.topics : \[\];/.test(src), 'topics پیش‌فرض امن ندارد');
   assert.ok(/const rev = Array\.isArray\(d\.review\) \? d\.review : \[\];/.test(src), 'review پیش‌فرض امن ندارد');
