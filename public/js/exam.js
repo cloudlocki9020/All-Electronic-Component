@@ -52,8 +52,12 @@ async function startExam(review, track) {
     }
     report(d);
   };
+  // تایمر با رها کردن صفحه هم پاک می‌شود: با نشانی واقعی (/exam) هش خالی است و شرط قبلی تایمر را رها می‌کرد.
+  const stopTimer = () => clearInterval(tm);
+  window.addEventListener('hashchange', stopTimer, { once: true });
+  window.addEventListener('pagehide', stopTimer, { once: true });
   const tm = setInterval(() => {
-    if (location.hash !== '#/exam') return clearInterval(tm);
+    if (!document.getElementById('t')) return clearInterval(tm);
     const t = document.getElementById('t'); left--;
     if (t) { t.textContent = '⏱ ' + fmt(left); t.classList.toggle('low', left < 60); }
     if (left <= 0) finish();
