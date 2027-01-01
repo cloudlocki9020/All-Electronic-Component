@@ -188,7 +188,8 @@ app.use((req, res, next) => {
   const enc = pickEncoding(String(req.headers['accept-encoding'] || ''));
   if (!enc) return next();
   const fs = require('fs'), path = require('path');
-  const filePath = path.join(__dirname, 'public', decodeURIComponent(req.path));
+  let decPath; try { decPath = decodeURIComponent(req.path); } catch { return next(); }   // درصدِ ناقص در نشانی: ۴۰۰/۴۰۴، نه ۵۰۰
+  const filePath = path.join(__dirname, 'public', decPath);
   if (!filePath.startsWith(path.join(__dirname, 'public'))) return next();
   let st;
   try { st = fs.statSync(filePath); } catch { return next(); }
@@ -436,6 +437,12 @@ app.get(/^\/[A-Za-z][A-Za-z0-9/ %-]*$/, (req, res, next) => {
   const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
   res.redirect(301, low + q);
 });
+// نشانی با درصدِ ناقص (مثل /faults/%e0%a4%a): express در decode_param خطای ۴۰۰ می‌دهد ولی
+// هندلر خطای پایانی آن را ۵۰۰ برمی‌گرداند. اینجا زودتر پاسخ درست (۴۰۰) را می‌دهیم.
+app.use((req, res, next) => {
+  if (/%(?![0-9a-fA-F]{2})/.test(req.path)) return res.status(400).set('Cache-Control', 'no-cache').type('html').send('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>درخواست نامعتبر · آکادمی الکترونیک</title><meta name="robots" content="noindex"></head><body><main id="app"><h1>۴۰۰</h1><p>نشانی درخواست نامعتبر است. <a href="/">بازگشت به خانه</a></p></main></body></html>');
+  next();
+});
 // هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
 app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/upsmap', '/iot', '/iot/:id', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
@@ -678,7 +685,8 @@ const pickExam = (n = 10, filter = () => true) => {
 };
 app.get('/api/exam', async (req, res) => {
   const track = String(req.query.track || '').trim();
-  const extra = await Question.find({}, '-_id q options topic track').lean().catch(() => []);
+  // ترتیب ثابت (_id) تا شناسه‌ی d:i در GET /api/exam و POST /api/exam/grade به یک سؤال یکسان اشاره کند
+  const extra = await Question.find({}, '-_id q options topic track').sort('_id').lean().catch(() => []);
   // سؤال‌های ثبت‌شده در پنل مدیریت: اگر آزمونِ یک مسیر خواسته شده، فقط سؤال‌های همان مسیر (یا بی‌مسیر)
   const pool = track && EXAM_ALL.includes(track) ? extra.filter(q => !q.track || q.track === track) : extra;
   const mine = pool.map((q, i) => ({ _id: 'd:' + i, q: q.q, options: q.options, topic: q.topic || 'عمومی' }));
@@ -706,7 +714,8 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null || Array.isArray(answers)) return res.status(400).json({ error: 'ساختار آزمون نامعتبر است: ids باید فهرست رشته‌ای و answers شیء باشد.' });
   if (Object.values(answers).some(v => v !== null && !Number.isInteger(v))) return res.status(400).json({ error: 'پاسخ‌ها باید عدد صحیح یا null باشند.' });
   const dbIds = ids.filter(id => id.startsWith('d:'));
-  const dbQs = dbIds.length ? await Question.find({}).lean().catch(() => []) : [];
+  // همان ترتیب GET /api/exam (_id صعودی) تا d:i به همان سؤالی اشاره کند که کاربر دیده است
+  const dbQs = dbIds.length ? await Question.find({}).sort('_id').lean().catch(() => []) : [];
   const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
   const qs = ids.map(id => bank.find(x => x.id === id)).filter(Boolean);
   if (!qs.length) return res.status(400).json({ error: ids.length === 1 ? 'شناسه‌ی این سؤال پیدا نشد؛ آزمون را دوباره بگیر.' : ids.length ? `هیچ‌کدام از ${ids.length} شناسه‌ی سؤال پیدا نشد؛ آزمون را دوباره بگیر.` : 'فهرست شناسه‌های سؤال خالی است.' });
@@ -790,8 +799,13 @@ app.use((req, res, next) => {
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const bad = err.type === 'entity.parse.failed' || err.type === 'entity.too.large';
-  if (!bad) console.error(err);
-  res.status(bad ? (err.status || 400) : 500).json({ error: bad ? 'درخواست نامعتبر' : 'خطای سرور' });
+  // دیتابیس از کار افتاده: ۵۰۳ (سرویس در دسترس نیست) با پیام روشن، نه ۵۰۰ مبهم.
+  // جزئیات خطا فقط در لاگ سرور می‌ماند.
+  const dbDown = err && (err.name === 'MongooseError' || err.name === 'MongoServerSelectionError'
+    || /Mongo(ServerSelection|Network|Timeout|NotConnected|Topology)/.test(String(err.name || '')));
+  if (!bad) console.error(dbDown ? 'خطای دیتابیس: ' + err.message : err);
+  res.status(bad ? (err.status || 400) : dbDown ? 503 : 500)
+    .json({ error: bad ? 'درخواست نامعتبر' : dbDown ? 'دیتابیس در دسترس نیست؛ کمی بعد دوباره امتحان کنید.' : 'خطای سرور' });
 });
 
 const URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/electronic_academy';
@@ -807,7 +821,7 @@ mongoose.connect(URI).then(async () => {
     };
     setTimeout(tick, 60e3).unref(); setInterval(tick, 6 * 3600e3).unref();
   }
-  const srv = app.listen(process.env.PORT || 3000, () => console.log('http://localhost:3000'));
+  const srv = app.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
   // خاموشی تمیز: docker stop یا Ctrl+C اتصال‌ها را می‌بندد و دیتابیس را قطع می‌کند (بدون این، بسته‌شدن با کد ۱ می‌شود)
   const shutdown = sig => { console.log('خاموشی: ' + sig); srv.close(() => mongoose.disconnect().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 5000).unref(); };
   ['SIGTERM', 'SIGINT'].forEach(x => process.on(x, () => shutdown(x)));
