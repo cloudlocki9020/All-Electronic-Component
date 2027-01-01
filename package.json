@@ -1,6 +1,6 @@
 {
   "name": "electronic-academy",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-data.js",
@@ -9,7 +9,11 @@
     "live": "node scripts/live-test.js",
     "bump": "node scripts/bump-sw.js",
     "test:viewport": "node scripts/perf-test.js",
-    "test:attack": "node scripts/attack-test.js"
+    "test:attack": "node scripts/attack-test.js",
+    "backup": "node scripts/backup.js backup",
+    "restore": "node scripts/backup.js restore",
+    "backup:list": "node scripts/backup.js list",
+    "backup:verify": "node scripts/backup.js verify"
   },
   "dependencies": {
     "express": "^4.19.2",
