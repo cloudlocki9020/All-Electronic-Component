@@ -17,13 +17,19 @@ const fltLevelChip = f => { const l = fltLevel(f); return `<span class="flvl ${l
 async function faultsLoad() {
   if (FLT.list) return FLT.list;
   if (!FLT.loading) {
-    FLT.loading = fetch('/api/faults').then(r => r.ok ? r.json() : []).then(a => {
+    FLT.loading = fetch('/api/faults').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(a => {
       FLT.list = Array.isArray(a) ? a : [];
-      FLT.loading = null;
+      FLT.loading = null; FLT.failed = false;
       return FLT.list;
-    }).catch(() => { FLT.loading = null; return []; });
+    }).catch(() => { FLT.loading = null; FLT.failed = true; return []; });
   }
   return FLT.loading;
+}
+// پیام خطای بارگذاری با دکمه‌ی تلاش دوباره (به‌جای فهرست خالیِ بی‌توضیح)
+function faultsFail() {
+  app.innerHTML = '<h1>🧰 رفع عیب بورد</h1><div class="empty" role="alert">فهرست درس‌ها بارگذاری نشد؛ اتصال اینترنت یا سرور را بررسی کنید.<br><button class="btn" id="flretry">تلاش دوباره</button></div>';
+  const b = document.getElementById('flretry');
+  if (b) b.onclick = () => { FLT.list = null; FLT.failed = false; FLT.loading = null; faultsPage(); };
 }
 
 // ---------- صحنه‌های متحرک خطایابی ----------
@@ -33,7 +39,7 @@ async function faultsLoad() {
 async function faultsPage() {
   app.innerHTML = skeleton(6);
   const list = await faultsLoad();
-  if (!list.length) return (app.innerHTML = '<h1>🧰 رفع عیب بورد</h1><div class="empty">درس‌های خطایابی بارگذاری نشد.</div>');
+  if (!list.length) return FLT.failed ? faultsFail() : (app.innerHTML = '<h1>🧰 رفع عیب بورد</h1><div class="empty">درس‌های خطایابی بارگذاری نشد.</div>');
   setTitle('رفع عیب بورد');
   const dn = doneFaults();
   const F = { q: '', st: 'all', cat: 'all', lv: 'all' };
