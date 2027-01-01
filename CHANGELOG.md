@@ -788,3 +788,49 @@ GET  /api/ناموجود      → 404
 ### ✅ نتیجه
 - `npm run test:attack` → **۵۲ موفق، ۰ ناموفق**.
 - `npm run check` ۱۴۶۱۳/۰.
+
+## [1.6.3] — 2027-01-15
+
+### ♿ دسترس‌پذیری و سئو: Lighthouse از ۹۱/۹۲ به **۱۰۰/۱۰۰**
+
+اندازه‌گیری با Lighthouse (دسکتاپ، Chrome headless) روی سرور محلی:
+
+| دسته | پیش از این دور | پس از اصلاح |
+|---|---|---|
+| Accessibility | ۹۱ | **۱۰۰** |
+| Best Practices | ۱۰۰ | ۱۰۰ |
+| SEO | ۹۲ | **۱۰۰** |
+| Performance | ۷۴ | **۹۲** |
+
+- **`hreflang` و `canonical` نسبی بودند** (`lib/seo.js`): `url(p)` وقتی `SITE_URL` ست نبود فقط
+  مسیر می‌داد (`/`)، و Lighthouse آن را رد می‌کرد. حالا `headTags`/`renderPage`/`shellFor`
+  دامنه‌ی درخواست (`originOf(req)`) را می‌گیرند و `canonical`، `og:url` و
+  `link[hreflang]` **مطلق** ساخته می‌شوند. امضای `renderShell(p, b)` و
+  `renderShellMeta(m, b)` یک آرگومان تازه گرفت (فراخوانی‌های `server.js` به‌روز شدند).
+- **کنتراست رنگ** (۶۶۴ مورد → ۰):
+  - `.pchip.on small` از `rgba(255,255,255,.8)` به `#fff` (روی primary کنتراست ۳.۸ بود)
+  - `.seg button.on` در تم تیره از `--primary` به `#c2ccff`
+  - نشان سطح (`.flvl`) در تم روشن و تیره: رنگ‌های `lv-b/lv-i/lv-a` تیره‌تر/روشن‌تر شدند
+  - قواعد تم تیره‌ی خودکار (`prefers-color-scheme` بدون `data-theme`) هم اضافه شد
+- **ARIA**: `nav role="list"` بدون `li` بود (فرزندانش `a` بودند و قاعده‌ی ARIA را می‌شکست) →
+  `nav aria-label="بخش‌ها"`. نام دسترس‌پذیر دکمه‌ی جستجو با متن دیده‌شده نمی‌خواند →
+  `aria-label="جستجو… Ctrl K"` و `kbd aria-hidden="true"`.
+
+### ⚡ کارایی صفحه‌ی اصلی: ۷۴ → ۹۲
+
+۶۶۲ کارت درس با هم رندر می‌شدند و `Style & Layout` حدود ۱.۴ ثانیه از رشته‌ی اصلی می‌گرفت
+(TBT ۶۷۰ms). با `.mgrid > .mcard{content-visibility:auto;contain-intrinsic-size:auto 118px}`
+کارت‌های بیرون از دید از چیدمان/رنگ‌آمیزی کنار گذاشته می‌شوند: **TBT ۶۷۰ → ۲۳۰ms**،
+`Style & Layout` ۱۴۴۳ → ۶۶۶ms، FCP ۰.۳s، LCP ۰.۳s، CLS ۰.
+
+### 🐞 باگ چیدمان: نوار پایین موبایل از صفحه بیرون می‌زد
+
+در ≤۸۶۰px پنج لینک با `flex:1 0 auto; min-width:74px` به‌اضافه‌ی دکمه‌ی «بیشتر» (۷۴px)
+جمعاً ۴۱۸px در کادر ۳۹۰px می‌شدند و نوار ۲۸px سرریز افقی داشت (آزمون `perf-test.js`
+شش مورد قرمز می‌داد). با `flex:1 1 0; min-width:0` برای لینک‌ها و `.navmore` جمع می‌شوند:
+`navSW 418 → 390`.
+
+### ✅ نتیجه
+- `npm test` ۶۹/۶۹ · `npm run check` ۱۴۶۱۳/۰ · `npm run smoke` ۷۶/۷۶ · `npm run live` ۲۹/۲۹ ·
+  `npm run test:viewport` **۸۱/۸۱**.
+- Lighthouse دسکتاپ: Accessibility **۱۰۰** · Best Practices **۱۰۰** · SEO **۱۰۰** · Performance **۹۲**.
