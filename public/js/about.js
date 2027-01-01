@@ -92,9 +92,13 @@ const SYLLABUS = [
 ];
 
 async function aboutPage() {
+  const seq = window.__aboutSeq = (window.__aboutSeq || 0) + 1;
+  const nav = window.__navSeq || 0;
   const custom = await fetch('/api/syllabus').then(r => r.json()).catch(() => ({ value: null }));
   const S = (custom && custom.value) || SYLLABUS;
   const fs = await faultsLoad();
+  // اگر کاربر در این فاصله به مسیر دیگری رفته، این صفحه نباید جای آن را بگیرد
+  if (seq !== window.__aboutSeq || (window.__navSeq || 0) !== nav) return;   // ناوبری تازه در این فاصله: این نتیجه را ننشان
   const F = Object.fromEntries(fs.map(f => [f.id, f])), dn = doneFaults();
   const items = S.flatMap(m => m.items), w = { full: 1, part: .5, none: 0 };
   const pct = Math.round(items.reduce((t, i) => t + w[i.s], 0) / items.length * 100);
