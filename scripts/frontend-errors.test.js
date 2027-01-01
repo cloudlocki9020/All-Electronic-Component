@@ -275,3 +275,43 @@ test('parts: شمارش دسته/برد یک‌باره و دانلود دیتا
   assert.ok(/document\.body\.appendChild\(a\)/.test(src), 'لینک دانلود به سند اضافه نمی‌شود');
   assert.ok(/setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 4000\)/.test(src), 'revokeObjectURL بلافاصله است');
 });
+
+// ── صفحه‌ی آزمون و ورود (exam.js / auth.js) ─────────────────────────────
+test('exam: تایمر و شنونده‌ها با رفتن از صفحه پاک می‌شوند و کارنامه داده‌ی ناقص را نمی‌شکند', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/exam.js'), 'utf8');
+  // stopTimer هم بازه را می‌بندد هم شنونده‌ها را برمی‌دارد (قبلاً فقط clearInterval)
+  assert.ok(/const stopTimer = \(\) => \{ clearInterval\(tm\); window\.removeEventListener\('hashchange', stopTimer\); window\.removeEventListener\('pagehide', stopTimer\); \};/.test(src), 'stopTimer شنونده‌ها را پاک نمی‌کند');
+  assert.ok(/if \(!document\.getElementById\('t'\)\) return stopTimer\(\);/.test(src), 'تایمر بی‌صفحه‌ی آزمون فقط clearInterval می‌کند');
+  assert.ok(/if \(done\) return; done = true; stopTimer\(\);/.test(src), 'پایان آزمون شنونده‌ها را پاک نمی‌کند');
+  // محافظ ترتیب بارگذاری
+  assert.ok(/window\.__examSeq = \(window\.__examSeq \|\| 0\) \+ 1/.test(src), 'شمارنده‌ی صفحه‌ی آزمون نیست');
+  assert.ok(/if \(seq !== window\.__examSeq \|\| \(typeof route === 'function' && route\(\)\.name !== 'exam'\)\) return;/.test(src), 'محافظ مسیر آزمون نیست');
+  // کارنامه با داده‌ی ناقص نمی‌شکند
+  assert.ok(/const topics = Array\.isArray\(d\.topics\) \? d\.topics : \[\];/.test(src), 'topics پیش‌فرض امن ندارد');
+  assert.ok(/const rev = Array\.isArray\(d\.review\) \? d\.review : \[\];/.test(src), 'review پیش‌فرض امن ندارد');
+  assert.ok(/\$\{d\.correct \|\| 0\} پاسخ درست از \$\{d\.total \|\| 0\}/.test(src), 'correct/total پیش‌فرض امن ندارد');
+  assert.ok(/t\.total \? t\.ok \/ t\.total \* 100 : 0/.test(src), 'درصد مبحث تقسیم بر صفر محافظت ندارد');
+});
+
+test('auth: refreshMe و فرم ورود در برابر عنصر/پاسخ غایب محافظت شده‌اند', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/auth.js'), 'utf8');
+  // عناصر نوار ممکن است نباشند (تست/جاسازی) — قبلاً TypeError می‌داد و همگام‌سازی پیشرفت نیمه‌کاره می‌ماند
+  assert.ok(/const setMe = t => \{ if \(el\) el\.textContent = t; \};/.test(src), 'setMe محافظ null ندارد');
+  assert.ok(/if \(adm\) adm\.hidden = !u\.isAdmin;/.test(src), 'دسترسی به #adm محافظ ندارد');
+  assert.ok(/const u = await r\.json\(\)\.catch\(\(\) => null\);\n  if \(!u \|\| !u\.username\) return setMe\(/.test(src), 'پاسخ نامعتبر /api/me محافظ ندارد');
+  // فرم ورود: اعتبارسنجی ساده پیش از درخواست + خطای پاسخ بی‌توکن
+  assert.ok(/if \(!uEl\.value\.trim\(\)\) return say\('نام کاربری را وارد کنید\.'\);/.test(src), 'اعتبارسنجی نام کاربری نیست');
+  assert.ok(/if \(!pEl\.value\) return say\('رمز عبور را وارد کنید\.'\);/.test(src), 'اعتبارسنجی رمز نیست');
+  assert.ok(/if \(!d\.token\) \{ say\('پاسخ سرور نامعتبر بود؛ دوباره تلاش کنید\.'\); return; \}/.test(src), 'توکن غایب در پاسخ ورود بررسی نمی‌شود');
+  // دکمه‌ها بعد از موفقیت دوباره فعال نمی‌شوند (return پیش از finally قدیمی)
+  assert.ok(/\/\/ موفق: دکمه‌ها غیرفعال می‌مانند تا صفحه عوض شود/.test(src), 'دکمه‌های فرم پس از موفقیت دوباره فعال می‌شوند');
+});
+
+test('auth: همگام‌سازی امتیاز ترتیبی است نه ده‌ها POST هم‌زمان', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/auth.js'), 'utf8');
+  assert.ok(/if \(v > \(\(u\.stars \|\| \{\}\)\[k\] \|\| 0\)\) await pushScore\(k, v\);/.test(src), 'pushScore در حلقه await نمی‌شود');
+  assert.ok(/await fetch\('\/api\/score'/.test(src), 'pushScore قابل انتظار نیست');
+  // board هم محافظ ترتیب و پاسخ غیرok دارد
+  assert.ok(/const j = u => fetch\(u\)\.then\(r => \(r\.ok \? r\.json\(\) : \[\]\)\)\.catch\(\(\) => \[\]\);/.test(src), 'board پاسخ غیرok را json می‌کند');
+  assert.ok(/if \(seq !== window\.__boardSeq\) return;/.test(src), 'board محافظ ترتیب ندارد');
+});
