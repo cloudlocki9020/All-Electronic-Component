@@ -27,13 +27,19 @@ const PARTS = { list: null, loading: null, F: { q: '', cat: 'all', board: 'all' 
 async function partsLoad() {
   if (PARTS.list) return PARTS.list;
   if (!PARTS.loading) {
-    PARTS.loading = fetch('/api/parts').then(r => r.ok ? r.json() : []).then(a => {
+    PARTS.loading = fetch('/api/parts').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(a => {
       PARTS.list = Array.isArray(a) ? a : [];
-      PARTS.loading = null;
+      PARTS.loading = null; PARTS.failed = false;
       return PARTS.list;
-    }).catch(() => { PARTS.loading = null; return []; });
+    }).catch(() => { PARTS.loading = null; PARTS.failed = true; return []; });
   }
   return PARTS.loading;
+}
+// پیام خطای بارگذاری قطعه‌ها با دکمه‌ی تلاش دوباره
+function partsFail() {
+  app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty" role="alert">فهرست قطعات بارگذاری نشد؛ اتصال اینترنت یا سرور را بررسی کنید.<br><button class="btn" id="pretry">تلاش دوباره</button></div>';
+  const b = document.getElementById('pretry');
+  if (b) b.onclick = () => { PARTS.list = null; PARTS.failed = false; PARTS.loading = null; partsPage(); };
 }
 
 // نقشه‌ی پایه‌ها (۱۷۳KB) فقط در صفحه‌ی قطعه لازم است؛ در بار اول صفحه دانلود نمی‌شود
@@ -93,7 +99,7 @@ function partArt(p) {
 async function partsPage() {
   app.innerHTML = skeleton(6);
   const list = await partsLoad();
-  if (!list.length) return (app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty">فهرست قطعات بارگذاری نشد. اتصال اینترنت یا سرور را بررسی کنید.</div>');
+  if (!list.length) return PARTS.failed ? partsFail() : (app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty">فهرست قطعات بارگذاری نشد. اتصال اینترنت یا سرور را بررسی کنید.</div>');
   setTitle('قطعات الکترونیکی');
   const F = PARTS.F;
   app.innerHTML = `<h1>🔩 قطعات الکترونیکی</h1>
