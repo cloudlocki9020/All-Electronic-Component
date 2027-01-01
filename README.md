@@ -32,7 +32,7 @@
 
 ## تاریخ تغییرات
 
-تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) ثبت شده است (نسخه‌ی فعلی: **1.6.7**).
+تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) ثبت شده است (نسخه‌ی فعلی: **1.6.8**).
 
 ---
 
@@ -271,7 +271,7 @@ npm run check && npm test                   # ۱۴۶۱۷ بررسی داده‌�
 - **قابل نصب روی موبایل (PWA)** و کار در حالت آفلاین بعد از اولین بازدید.
 - **آماده‌ی سئو**: متادیتای هر درس و قطعه، `sitemap.xml`، `robots.txt` و پیش‌رندر برای خزانه‌ها؛ فقط `SITE_URL` را بگذار.
 - **آماده‌ی استقرار**: `Dockerfile` + `docker-compose.yml` (وب + MongoDB) و CI روی GitHub (`npm run check`، `npm test`، `npm run smoke`، `npm run live`).
-- **آمار سلامت**: `npm run check` ۱۴۶۱۷ بررسی ۰ خطا · `npm test` ۱۰۴/۱۰۴ · `smoke` ۷۶/۷۶ · `live` ۲۹/۲۹ · `perf-test` ۸۱/۸۱ · `test:attack` ۵۲/۵۲ · `postdeploy` ۴۳/۴۳.
+- **آمار سلامت**: `npm run check` ۱۴۶۱۷ بررسی ۰ خطا · `npm test` ۱۱۷/۱۱۷ · `smoke` ۷۶/۷۶ · `live` ۲۹/۲۹ · `perf-test` ۸۱/۸۱ · `test:attack` ۵۲/۵۲ · `postdeploy` ۴۳/۴۳.
 
 ---
 
@@ -380,7 +380,7 @@ P({ en, fa, cat: 'r'|'k'|'l'|'d'|'t'|'u'|'m'|'q'|'b'|'f'|'y', code, pack,
 
 ```bash
 npm run check    # یکپارچگی داده‌ها و فایل‌ها، بدون MongoDB (۱۴۶۱۷ بررسی)
-npm run test     # تست‌های واحد (۱۰۴ تست)
+npm run test     # تست‌های واحد (۱۱۷ تست)
 npm run smoke    # آزمون دودی روی سرور در حال اجرا (اول npm start) — ۷۶ بررسی
 npm run live     # آزمون زنده‌ی مرورگر روی سرور در حال اجرا — ۲۹ بررسی
 ```
