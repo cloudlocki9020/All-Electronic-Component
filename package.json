@@ -1,14 +1,21 @@
 {
   "name": "electronic-academy",
-  "version": "1.5.12",
+  "version": "1.6.7",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-data.js",
-    "test": "node --test scripts/data.test.js scripts/seo.test.js scripts/api-methods.test.js scripts/route.test.js scripts/security.test.js scripts/a11y.test.js",
+    "test": "node --test scripts/data.test.js scripts/seo.test.js scripts/api-methods.test.js scripts/route.test.js scripts/security.test.js scripts/a11y.test.js scripts/regression.test.js scripts/exam-grade.test.js scripts/frontend-errors.test.js",
     "smoke": "node scripts/smoke-test.js",
     "live": "node scripts/live-test.js",
     "bump": "node scripts/bump-sw.js",
-    "test:viewport": "node scripts/perf-test.js"
+    "test:viewport": "node scripts/perf-test.js",
+    "test:attack": "node scripts/attack-test.js",
+    "backup": "node scripts/backup.js backup",
+    "restore": "node scripts/backup.js restore",
+    "backup:list": "node scripts/backup.js list",
+    "backup:verify": "node scripts/backup.js verify",
+    "test:nightly": "node scripts/nightly-tests.js",
+    "postdeploy": "node scripts/postdeploy.js"
   },
   "dependencies": {
     "express": "^4.19.2",

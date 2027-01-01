@@ -5,22 +5,33 @@ const pnorm = s => String(s == null ? '' : s).toLowerCase().replace(/[ًٌٍَُ
 const tight = s => pnorm(s).replace(/[\s\-_/]/g, '').replace(/(\d)\.(\d)/g, '$1$2');
 
 // جستجوی قطعه: نام، نام فارسی، کد، توضیح، جایگزین‌ها و دسته
+// کش جست‌وجو: متن نرمال‌شده‌ی هر قطعه یک‌بار ساخته می‌شود (قبلاً در هر کلید کلید جستجو
+// برای هر ۶۶۵ قطعه دوباره ساخته می‌شد). WeakMap است تا با فهرست تازه خودش دور بریزد.
+const SHay = new WeakMap();
+const hayOf = p => {
+  let h = SHay.get(p);
+  if (!h) {
+    const hay = pnorm([p.fa, p.en, p.code, p.desc, (p.tags || []).join(' '), (p.alt || []).map(a => a.fa + ' ' + a.en).join(' '), PN[p.cat] || ''].join(' '));
+    h = { hay, hayT: tight(hay), en: pnorm(p.en), fa: pnorm(p.fa), tags: (p.tags || []).map(pnorm) };
+    SHay.set(p, h);
+  }
+  return h;
+};
 function searchParts(list, q) {
   const t = pnorm(q);
   if (!t) return list.slice();
   const terms = t.split(' ').filter(Boolean), tt = tight(t);
   return list.map(p => {
-    const hay = pnorm([p.fa, p.en, p.code, p.desc, p.tags.join(' '), p.alt.map(a => a.fa + ' ' + a.en).join(' '), PN[p.cat] || ''].join(' '));
-    const hayT = tight(hay);
+    const h = hayOf(p);
     let sc = 0;
     for (const w of terms) {
-      if (!hay.includes(w)) { sc = -1; break; }
-      sc += hay.startsWith(w) ? 6 : 2;
+      if (!h.hay.includes(w)) { sc = -1; break; }
+      sc += h.hay.startsWith(w) ? 6 : 2;
     }
-    if (sc >= 0 && tt && hayT.includes(tt)) sc += 5;
-    if (sc >= 0 && pnorm(p.en) === t) sc += 20;
-    if (sc >= 0 && pnorm(p.fa) === t) sc += 20;
-    if (sc >= 0 && p.tags.some(x => pnorm(x) === t)) sc += 10;
+    if (sc >= 0 && tt && h.hayT.includes(tt)) sc += 5;
+    if (sc >= 0 && h.en === t) sc += 20;
+    if (sc >= 0 && h.fa === t) sc += 20;
+    if (sc >= 0 && h.tags.includes(t)) sc += 10;
     return sc < 0 ? null : { p, sc };
   }).filter(Boolean).sort((a, b) => b.sc - a.sc || a.p.en.localeCompare(b.p.en)).map(x => x.p);
 }

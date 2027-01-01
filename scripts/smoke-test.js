@@ -98,7 +98,7 @@ const call = async (method, url, body, token) => {
   t('شمارش بانک آزمون هر مسیر', et.status === 200 && et.data.tracks.every(x => x.count > 0) && et.data.part > 0, JSON.stringify(et.data).slice(0, 160));
   const exT = await call('GET', '/api/exam?track=repair');
   t('آزمون مسیر repair سؤال می‌دهد', Array.isArray(exT.data) && exT.data.length > 0 && exT.data.every(q => !('answer' in q)));
-  t('آزمون مسیر نامعتبر ۴۰۰ نیست (فیلتر بی‌اثر)', (await call('GET', '/api/exam?track=zzz')).status === 200);
+  t('آزمون مسیر نامعتبر ۴۰۰ می‌دهد', (await call('GET', '/api/exam?track=zzz')).status === 400);
   const ids = ex.data.map(q => q._id), answers = Object.fromEntries(ids.map(i => [i, 0]));
   const gr = await call('POST', '/api/exam/grade', { ids, answers }, tok);
   t('تصحیح آزمون', gr.status === 200 && typeof gr.data.pct === 'number' && gr.data.review.length === 10 && gr.data.mode === 'exam', JSON.stringify(gr.data).slice(0, 120));

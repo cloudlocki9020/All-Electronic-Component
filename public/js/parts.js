@@ -27,13 +27,19 @@ const PARTS = { list: null, loading: null, F: { q: '', cat: 'all', board: 'all' 
 async function partsLoad() {
   if (PARTS.list) return PARTS.list;
   if (!PARTS.loading) {
-    PARTS.loading = fetch('/api/parts').then(r => r.ok ? r.json() : []).then(a => {
+    PARTS.loading = fetch('/api/parts').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(a => {
       PARTS.list = Array.isArray(a) ? a : [];
-      PARTS.loading = null;
+      PARTS.loading = null; PARTS.failed = false;
       return PARTS.list;
-    }).catch(() => { PARTS.loading = null; return []; });
+    }).catch(() => { PARTS.loading = null; PARTS.failed = true; return []; });
   }
   return PARTS.loading;
+}
+// پیام خطای بارگذاری قطعه‌ها با دکمه‌ی تلاش دوباره
+function partsFail() {
+  app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty" role="alert">فهرست قطعات بارگذاری نشد؛ اتصال اینترنت یا سرور را بررسی کنید.<br><button class="btn" id="pretry">تلاش دوباره</button></div>';
+  const b = document.getElementById('pretry');
+  if (b) b.onclick = () => { PARTS.list = null; PARTS.failed = false; PARTS.loading = null; partsPage(); };
 }
 
 // نقشه‌ی پایه‌ها (۱۷۳KB) فقط در صفحه‌ی قطعه لازم است؛ در بار اول صفحه دانلود نمی‌شود
@@ -57,7 +63,14 @@ function filterParts(list, F) {
 const partsCatName = c => (PCAT.find(x => x.id === c) || { t: c }).t;
 const partsCatIcon = c => (PCAT.find(x => x.id === c) || { icon: '🔧' }).icon;
 // کد دیتاشیت: 25 + شماره‌ی قطعه در فهرست، مثلاً 250007
-const partDS = p => '25' + String(PARTS.list ? PARTS.list.indexOf(p) + 1 : 0).padStart(4, '0');
+// indexOf روی ۶۶۵ قطعه بود و در هر بار ساختن کارت فهرست تکرار می‌شد؛ نگاشت شماره یک‌بار ساخته می‌شود.
+const partIdx = new WeakMap();
+const partDS = p => {
+  if (!PARTS.list) return '250000';
+  let i = partIdx.get(p);
+  if (i === undefined) { i = PARTS.list.indexOf(p); partIdx.set(p, i); }
+  return '25' + String(i + 1).padStart(4, '0');
+};
 
 // تصویر قطعه‌های پاور (TO-220 / TO-252 / ماژول / سلف قدرت / شنت) — از روی نام و پکیج
 function powerArt(p) {
@@ -91,17 +104,25 @@ function partArt(p) {
 
 // ---------- صفحه‌ی فهرست قطعات ----------
 async function partsPage() {
+  const seq = window.__partPageSeq = (window.__partPageSeq || 0) + 1;
   app.innerHTML = skeleton(6);
   const list = await partsLoad();
-  if (!list.length) return (app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty">فهرست قطعات بارگذاری نشد. اتصال اینترنت یا سرور را بررسی کنید.</div>');
+  if (seq !== window.__partPageSeq) return;
+  if (!list.length) return PARTS.failed ? partsFail() : (app.innerHTML = '<h1>🔩 قطعات الکترونیکی</h1><div class="empty">فهرست قطعات بارگذاری نشد. اتصال اینترنت یا سرور را بررسی کنید.</div>');
   setTitle('قطعات الکترونیکی');
   const F = PARTS.F;
+  // شمارش یک‌باره‌ی هر دسته و هر برد (قبلاً برای هر چیپ کل فهرست ۶۶۵تایی گشته می‌شد)
+  const catCount = {}, boardCount = {};
+  list.forEach(p => {
+    catCount[p.cat] = (catCount[p.cat] || 0) + 1;
+    (p.board || []).forEach(b => { boardCount[b] = (boardCount[b] || 0) + 1; });
+  });
   app.innerHTML = `<h1>🔩 قطعات الکترونیکی</h1>
   <p class="lead">${list.length} قطعه‌ی واقعی از بردهای موبایل، کامپیوتر، بردهای شبکه و کانورترها؛ با آموزش متحرک، پایه‌ها، جایگزین‌ها و دیتاشیت.</p>
   <div class="pbar"><input id="pq" class="search" type="search" placeholder="نام قطعه، کد روی برد یا کاربرد…" aria-label="جستجوی قطعه" autocomplete="off" value="${esc(F.q)}">
   <button class="copy" id="prnd" title="یک قطعه‌ی تصادفی">🎲 تصادفی</button></div>
-  <div class="chipbar" role="group" aria-label="دسته‌بندی">${PCAT.map(c => `<button class="cchip" data-pc="${c.id}" aria-pressed="${F.cat === c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(p => p.cat === c.id).length}</small></button>`).join('')}</div>
-  <div class="chipbar" role="group" aria-label="نوع برد">${PBOARDS.map(b => `<button class="cchip" data-pb="${b.id}" aria-pressed="${F.board === b.id}">${b.icon} ${esc(b.t)} <small>${b.id === 'all' ? list.length : list.filter(p => (p.board || []).includes(b.id)).length}</small></button>`).join('')}</div>
+  <div class="chipbar" role="group" aria-label="دسته‌بندی">${PCAT.map(c => `<button class="cchip" data-pc="${c.id}" aria-pressed="${F.cat === c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : (catCount[c.id] || 0)}</small></button>`).join('')}</div>
+  <div class="chipbar" role="group" aria-label="نوع برد">${PBOARDS.map(b => `<button class="cchip" data-pb="${b.id}" aria-pressed="${F.board === b.id}">${b.icon} ${esc(b.t)} <small>${b.id === 'all' ? list.length : (boardCount[b.id] || 0)}</small></button>`).join('')}</div>
   <p class="muted" id="pcount" role="status"></p>
   <div class="pgrid" id="pgrid"></div>`;
   const grid = document.getElementById('pgrid'), cnt = document.getElementById('pcount');
@@ -115,7 +136,7 @@ async function partsPage() {
       <span class="ptags">${(p.board || []).map(b => `<i>${esc(b)}</i>`).join('')}</span></span><span class="pgo">›</span></a>`).join('')
       : '<div class="empty">قطعه‌ای با این فیلتر پیدا نشد. <button class="copy" id="preset">پاک کردن فیلترها</button></div>';
     const rs = document.getElementById('preset');
-    if (rs) rs.onclick = () => { F.q = ''; F.cat = 'all'; F.board = 'all'; document.getElementById('pq').value = ''; draw(); };
+    if (rs) rs.onclick = () => { F.q = ''; F.cat = 'all'; F.board = 'all'; const qq = document.getElementById('pq'); if (qq) qq.value = ''; draw(); };
   };
   const q = document.getElementById('pq');
   q.oninput = e => { F.q = e.target.value; draw(); };
@@ -130,9 +151,12 @@ async function partsPage() {
 
 // ---------- صفحه‌ی یک قطعه ----------
 async function partPage(en) {
+  const seq = window.__partPageSeq = (window.__partPageSeq || 0) + 1;
   await loadPinmap();
   app.innerHTML = skeleton(4);
   const list = await partsLoad();
+  // اگر کاربر در این فاصله به مسیر دیگری رفته، این صفحه نباید جای آن را بگیرد
+  if (seq !== window.__partPageSeq) return;
   const p = list.find(x => x.en === en);
   if (!p) { app.innerHTML = '<h1>🔩 قطعه</h1><div class="empty">این قطعه پیدا نشد. <a href="#/parts">فهرست قطعه‌ها</a></div>'; return; }
   setTitle(p.fa);
@@ -172,10 +196,14 @@ async function partPage(en) {
   document.getElementById('pquiz').onclick = () => { location.hash = '#/exam'; };
   document.getElementById('pds').onclick = () => {
     const t = `${p.fa}\n${p.en}\n\n${p.desc}\n\nپکیج: ${p.pack}\nکد روی برد: ${p.code}\nنقش: ${p.sym}\n\nپایه‌ها:\n${(p.pins || []).map(x => `- ${x[0]}: ${x[1]}`).join('\n')}\n\nمشخصات:\n${(p.rating || []).map(r => `- ${r[0]}: ${r[1]}`).join('\n')}\n\nپرسش‌ها:\n${(p.faq || []).map(f => `- ${f[0]}\n  ${f[1]}`).join('\n')}\n`;
+    const url = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' }));
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' }));
+    a.href = url;
     a.download = (p.en || 'part').replace(/[^\w.-]+/g, '_') + '.txt';
+    a.style.display = 'none';
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(a.href);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   };
 }

@@ -86,13 +86,40 @@ app.use((req, res, next) => {
   if (sec.crossOrigin(req, host)) return res.status(403).json({ error: 'درخواست از مبدأ نامعتبر رد شد.' });
   next();
 });
+// CORS: فقط دامنه‌های فهرست‌شده در CORS_ORIGINS (کاما جدا) پاسخ Access-Control-Allow-Origin می‌گیرند.
+// پیش‌فرض خالی است یعنی هیچ دامنه‌ی بیرونی اجازه‌ی صدا زدن API را ندارد (هم‌مبدأ بودن کافی است).
+const CORS_ORIGINS = String(process.env.CORS_ORIGINS || '');
+app.use((req, res, next) => {
+  const o = sec.corsOrigin(req, CORS_ORIGINS);
+  if (!o) return next();
+  res.set('Access-Control-Allow-Origin', o);
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.set('Access-Control-Max-Age', '600');
+  res.set('Vary', 'Origin');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
 // محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
 // سقف پایدار: شمارنده در MongoDB است (نه در حافظه‌ی پروسه)؛ با ری‌استارت صفر نمی‌شود و
 // بین چند نمونه/پروسه هم مشترک است. پنجره‌ی ثابت با یک دستور اتمیک.
 const hits = new Map();                     // پشتیبانِ در-حافظه وقتی MongoDB جواب نمی‌دهد (و سقف کلی)
+// سقف کلیدهای حافظه: بدون آن، هر IP تازه یک کلید دائمی می‌سازد و با پخش آدرس‌ها حافظه بی‌مرز رشد می‌کند
+// (حمله‌ی DoS حافظه). با رسیدن به سقف، کلیدهای کهنه (پنجره‌شان تمام شده) پاک می‌شوند.
+const MEM_KEYS_MAX = Number(process.env.RATE_MEM_KEYS) > 0 ? Number(process.env.RATE_MEM_KEYS) : 5000;
+const pruneHits = (now, keep = MEM_KEYS_MAX) => {
+  for (const [k, v] of hits) {
+    if (!v.length || now - v[v.length - 1] > 15 * 60e3) hits.delete(k);
+  }
+  // اگر باز هم بیش از سقف بود: قدیمی‌ترین کلیدها (به ترتیب درج) حذف می‌شوند.
+  // (پاک‌سازی کامل نه: آن شمارنده‌ها را یک‌جا صفر می‌کرد و محدودیت را بی‌اثر می‌ساخت.)
+  while (hits.size > keep) { const k = hits.keys().next().value; hits.delete(k); }
+};
 const memHit = (key, max, windowMs) => {
-  const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
+  const now = Date.now();
+  const h = (hits.get(key) || []).filter(t => now - t < windowMs);
   hits.set(key, h.concat(now));
+  if (hits.size > MEM_KEYS_MAX) pruneHits(now);
   return h.length < max;
 };
 const rateHit = async (key, max, windowMs) => {
@@ -112,26 +139,50 @@ const rateHit = async (key, max, windowMs) => {
 const countHit = async (key, max, windowMs) => {
   try { return await rateHit(key, max, windowMs); } catch { return memHit(key, max, windowMs); }
 };
-// محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
-const limit = (max, ms) => async (req, res, next) => {
-  if (!(await countHit('lim:' + req.ip + req.path, max, ms))) {
-    res.set('Retry-After', String(Math.ceil(ms / 1000)));
-    return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
-  }
-  next();
+// محدودیت درخواست‌های گران‌قیمت (بازخورد ۸ و تصحیح آزمون ۴۰ و …): پنجره‌ی ثابت در حافظه‌ی پروسه.
+// پیش‌تر در MongoDB شمرده می‌شد و هر درخواست یک findOneAndUpdate اضافه می‌خورد (حتی وقتی
+// درخواست بعدی ۴۲۹ می‌گرفت). حالا O(1) در حافظه با سقف کلید ثابت — بدون رفت‌وبرگشت دیتابیس.
+// این سقف‌ها جدا از سقف کلی API_RPM هستند (بازخورد و تصحیح آزمون سقف خودشان را دارند).
+const limit = (max, ms) => {
+  const limiter = sec.makeLimiter({ max, windowMs: ms, maxKeys: MEM_KEYS_MAX });
+  return (req, res, next) => {
+    const r = limiter(req.ip + req.path);
+    if (!r.ok) {
+      res.set('Retry-After', String(r.retryAfter || Math.ceil(ms / 1000)));
+      return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+    }
+    next();
+  };
 };
 // سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
 const API_RPM = Number(process.env.API_RPM) > 0 ? Number(process.env.API_RPM) : 300;   // با API_RPM قابل تنظیم (۰ یا منفی = بی‌سقف)
-app.use('/api', async (req, res, next) => {
+// این سقف در حافظه‌ی پروسه شمرده می‌شود (makeLimiter)، نه در MongoDB:
+// ۱) هر بازدید صفحه چند درخواست API می‌زند (/api/me، /api/faults، /api/parts، /api/counts، /api/syllabus)؛
+//    شمارش در دیتابیس یعنی یک findOneAndUpdate اضافه برای هر درخواست، حتی وقتی پاسخ از کش می‌آید (۳۰۴).
+// ۲) سقفِ ضدحمله‌ی DoS خودش نباید به دیتابیس وابسته باشد: اگر دیتابیس بخوابد، محدودکننده هم از کار می‌افتد.
+// ۳) الگوریتم پنجره‌ی ثابتِ O(1) با سقف کلید ثابت (۵۰۰۰) — رشد حافظه‌ی بی‌مرز ندارد.
+const apiLim = sec.makeLimiter({ max: API_RPM > 0 ? API_RPM : 1, windowMs: 60e3, maxKeys: MEM_KEYS_MAX });
+app.use('/api', (req, res, next) => {
   if (!(API_RPM > 0)) return next();
-  if (!(await countHit('api:' + req.ip, API_RPM, 60e3))) {
-    res.set('Retry-After', '60');
+  const r = apiLim(req.ip);
+  if (!r.ok) {
+    res.set('Retry-After', String(r.retryAfter || 60));
     return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' });
   }
   next();
 });
 // بدنه‌ی جیسون: سقف ۲۰۰ کیلوبایت و پاک‌سازی عمیق (حذف کلیدهای خطرناک مثل __proto__ و نویسه‌های کنترلی)
+// رد سریع بدنه‌ی بزرگ پیش از پارس کامل (DoS): اگر Content-Length از سقف بیشتر باشد، ۴۱۳ بی‌درنگ
+app.use((req, res, next) => {
+  if (sec.tooLarge(req, 200 * 1024)) return res.status(413).json({ error: 'حجم درخواست بیش از حد مجاز است.' });
+  next();
+});
 app.use(express.json({ limit: '200kb' }));
+// خطای JSON خراب یا بدنه‌ی بزرگ: پاسخ روشن و کد درست (۴۰۰/۴۱۳) به‌جای رسیدن به هندلر عمومی
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'بدنه‌ی JSON نامعتبر است.' });
+  next(err);
+});
 app.use((req, res, next) => {
   if (req.body && typeof req.body === 'object') req.body = sec.sanitizeBody(req.body);
   next();
@@ -188,7 +239,8 @@ app.use((req, res, next) => {
   const enc = pickEncoding(String(req.headers['accept-encoding'] || ''));
   if (!enc) return next();
   const fs = require('fs'), path = require('path');
-  const filePath = path.join(__dirname, 'public', decodeURIComponent(req.path));
+  let decPath; try { decPath = decodeURIComponent(req.path); } catch { return next(); }   // درصدِ ناقص در نشانی: ۴۰۰/۴۰۴، نه ۵۰۰
+  const filePath = path.join(__dirname, 'public', decPath);
   if (!filePath.startsWith(path.join(__dirname, 'public'))) return next();
   let st;
   try { st = fs.statSync(filePath); } catch { return next(); }
@@ -255,7 +307,7 @@ const FAULTS_BY_TRACK = t => {
   if (!trackListCache.has(t)) trackListCache.set(t, FAULTS.filter(f => trackOf(f) === t));
   return trackListCache.get(t);
 };
-app.get('/api/parts', (req, res) => sendCached(req, res, PARTS));
+app.get('/api/parts', limit(120, 60e3), (req, res) => sendCached(req, res, PARTS));
 // درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
 // درس‌های خطایابی: همه‌ی فایل‌های content/parts/faults*.js خودکار بارگذاری می‌شوند
 // (قبلاً هر فایل دستی require می‌شد و افزودن فایل تازه یادآوری دستی لازم داشت)
@@ -406,7 +458,15 @@ const originOf = req => {
   return proto + '://' + host;
 };
 app.get('/robots.txt', (req, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots(originOf(req))); });
-app.get('/sitemap.xml', (req, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap(originOf(req))); });
+// sitemap برای ۱۵۰۰ نشانی روی هر درخواست ساخته می‌شد؛ حالا به ازای هر مبنای دامنه ۵ دقیقه کش می‌شود
+// (مبنای دامنه بخشی از کلید است تا چند دامنه/پورت نشانی درست خودشان را بگیرند)
+const sitemapCache = new Map();
+app.get('/sitemap.xml', (req, res) => {
+  const base = originOf(req), now = Date.now();
+  let hit = sitemapCache.get(base);
+  if (!hit || now - hit.at > 300e3) { hit = { at: now, xml: SEO.sitemap(base) }; sitemapCache.set(base, hit); if (sitemapCache.size > 8) sitemapCache.delete(sitemapCache.keys().next().value); }
+  res.type('application/xml; charset=utf-8').set('Cache-Control', 'public, max-age=300').send(hit.xml);
+});
 app.get(['/favicon.ico', '/apple-touch-icon.png'], (_, res) => res.sendFile(require('path').join(__dirname, 'public/icon-192.png')));
 // فایل‌های سئوی کمکی: فهرست پروژه‌های IoT به‌صورت JSON (ساده برای خزنده‌ها و ابزارها) و
 // نقشه‌ی سایت بخش‌ها (sitemap-index) که هر بخش را جدا معرفی می‌کند تا خزنده‌ها راحت‌تر بخوانند
@@ -436,6 +496,12 @@ app.get(/^\/[A-Za-z][A-Za-z0-9/ %-]*$/, (req, res, next) => {
   const q = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
   res.redirect(301, low + q);
 });
+// نشانی با درصدِ ناقص (مثل /faults/%e0%a4%a): express در decode_param خطای ۴۰۰ می‌دهد ولی
+// هندلر خطای پایانی آن را ۵۰۰ برمی‌گرداند. اینجا زودتر پاسخ درست (۴۰۰) را می‌دهیم.
+app.use((req, res, next) => {
+  if (/%(?![0-9a-fA-F]{2})/.test(req.path)) return res.status(400).set('Cache-Control', 'no-cache').type('html').send('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>درخواست نامعتبر · آکادمی الکترونیک</title><meta name="robots" content="noindex"></head><body><main id="app"><h1>۴۰۰</h1><p>نشانی درخواست نامعتبر است. <a href="/">بازگشت به خانه</a></p></main></body></html>');
+  next();
+});
 // هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
 app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/upsmap', '/iot', '/iot/:id', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
@@ -443,12 +509,12 @@ app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/
   const m = SEO.metaFor(p);
   if (!m) return next();   // مسیر ناشناخته: ادامه به فایل‌های ثابت/۴۰۴
   if (isCrawler(req)) {
-    const html = SEO.renderPage(p);
+    const html = SEO.renderPage(p, originOf(req));
     if (html) { res.set('Cache-Control', 'public, max-age=300'); res.type('html').send(html); return; }
   }
   // کاربر عادی: همان index.html (با متاتگ‌های درست همین مسیر تا قبل از اجرای اسکریپت هم درست باشد)
   res.set('Cache-Control', 'no-cache');
-  const shell = SEO.renderShell(p);
+  const shell = SEO.renderShell(p, originOf(req));
   if (shell) return res.type('html').send(shell);
   res.sendFile(require('path').join(__dirname, 'public/index.html'));
 });
@@ -457,7 +523,7 @@ app.get('/api/faults/summary', (req, res) => {
   FAULTS.forEach(f => { const k = trackOf(f); by[k] = (by[k] || 0) + 1; });
   sendCached(req, res, { total: FAULTS.length, tracks: by });
 });
-app.get('/api/faults', (req, res) => {
+app.get('/api/faults', limit(120, 60e3), (req, res) => {
   const t = String(req.query.track || '').trim();
   if (!t || t === 'all') return sendCached(req, res, FAULTS);
   if (!TRACK_META.tracks.includes(t)) return res.status(400).json({ error: 'مسیر نامعتبر' });
@@ -547,7 +613,7 @@ app.post('/api/score', auth, async (req, res) => {
   await User.updateOne({ _id: req.user._id }, { $max: { ['stars.' + slug]: n }, $addToSet: { done: slug } });   // اتمیک، و فقط بهترین نتیجه می‌ماند
   await touch(req.user); res.json({ ok: true, stars: n });
 });
-app.get('/api/leaderboard', async (req, res) => {
+app.get('/api/leaderboard', limit(60, 60e3), async (req, res) => {
   const us = await User.find({}, 'username stars');
   const rows = us.map(u => ({ username: u.username, total: Object.values(u.stars || {}).reduce((a, b) => a + b, 0), missions: Object.keys(u.stars || {}).length }))
     .filter(u => u.total).sort((a, b) => b.total - a.total);
@@ -576,9 +642,31 @@ app.post('/api/feedback', limit(8, 15 * 60e3), async (req, res) => {
 });
 
 // ---- سرفصل‌های دوره (قابل ویرایش از پنل مدیریت؛ در نبود آن، نسخه‌ی پیش‌فرض سایت نشان داده می‌شود) ----
-app.get('/api/syllabus', async (_, res) => { const d = await Setting.findOne({ key: 'syllabus' }); res.json({ value: d ? d.value : null }); });
+// سرفصل‌ها از دیتابیس می‌آید ولی کم عوض می‌شود؛ ۳۰ ثانیه در حافظه کش می‌شود تا هر بازدید
+// یک کوئری MongoDB نخورد (و حمله‌ی پرسش‌گر به دیتابیس نرسد).
+let sylCache = { at: 0, value: null, failed: false };
+app.get('/api/syllabus', limit(120, 60e3), async (req, res) => {
+  if (Date.now() - sylCache.at < 30e3) return sendCached(req, res, { value: sylCache.value });
+  // خطای دیتابیس: سرفصل قابلیت جانبی است، پس ۵۰۳ نه — آخرین نسخه‌ی کش‌شده برمی‌گردد.
+  // failed یادش می‌ماند تا وقتی دیتابیس برگشت، فوراً دوباره تلاش شود (نه ۳۰ ثانیه صبر با نسخه‌ی کهنه).
+  try {
+    const d = await Setting.findOne({ key: 'syllabus' });
+    sylCache = { at: Date.now(), value: d ? d.value : null, failed: false };
+  } catch { sylCache = { at: 0, value: sylCache.value, failed: true }; }
+  sendCached(req, res, { value: sylCache.value });
+});
 // شمارش برای صفحه‌ی «درباره‌ی پروژه» (بدون افشای سؤال‌ها)
-app.get('/api/counts', async (_, res) => { try { res.json({ faults: FAULTS.length, parts: PARTS.length, questions: await Question.countDocuments() }); } catch { res.json({ faults: FAULTS.length, parts: PARTS.length }); } });
+// شمارش سؤال‌ها هم روی هر درخواست کوئری می‌خورد؛ ۳۰ ثانیه کش می‌شود (عدد کم عوض می‌شود)
+let cntCache = { at: 0, questions: null };
+app.get('/api/counts', limit(120, 60e3), async (req, res) => {
+  if (cntCache.questions === null || Date.now() - cntCache.at > 30e3) {
+    try { cntCache = { at: Date.now(), questions: await Question.countDocuments() }; } catch { cntCache = { at: Date.now(), questions: cntCache.questions }; }
+  }
+  const out = { faults: FAULTS.length, parts: PARTS.length };
+  if (cntCache.questions !== null) out.questions = cntCache.questions;
+  // کش کوتاه + ETag: بازدید دوم ۳۰۴ می‌گیرد (هم‌خانه و هم /about این را صدا می‌زنند)
+  sendCached(req, res, out);
+});
 const SYL_ST = ['full', 'part', 'none'];
 async function validateSyllabus(v) {
   if (!Array.isArray(v) || !v.length || v.length > 30) return 'سرفصل‌ها باید آرایه‌ای از ۱ تا ۳۰ بخش باشد.';
@@ -678,7 +766,10 @@ const pickExam = (n = 10, filter = () => true) => {
 };
 app.get('/api/exam', async (req, res) => {
   const track = String(req.query.track || '').trim();
-  const extra = await Question.find({}, '-_id q options topic track').lean().catch(() => []);
+  // مسیر نامعتبر: ۴۰۰ روشن (قبلاً بی‌صدا آزمون همه‌ی مسیرها برمی‌گشت و کاربر گمراه می‌شد)
+  if (track && !EXAM_ALL.includes(track)) return res.status(400).json({ error: 'مسیر آزمون نامعتبر است' });
+  // ترتیب ثابت (_id) تا شناسه‌ی d:i در GET /api/exam و POST /api/exam/grade به یک سؤال یکسان اشاره کند
+  const extra = await Question.find({}, '-_id q options topic track').sort('_id').lean().catch(() => []);
   // سؤال‌های ثبت‌شده در پنل مدیریت: اگر آزمونِ یک مسیر خواسته شده، فقط سؤال‌های همان مسیر (یا بی‌مسیر)
   const pool = track && EXAM_ALL.includes(track) ? extra.filter(q => !q.track || q.track === track) : extra;
   const mine = pool.map((q, i) => ({ _id: 'd:' + i, q: q.q, options: q.options, topic: q.topic || 'عمومی' }));
@@ -691,12 +782,13 @@ app.get('/api/exam', async (req, res) => {
   res.json([...base, ...mine.slice(0, 3)]);
 });
 // آزمونِ یک مسیر از چه سؤال‌هایی ساخته می‌شود؟ (برای صفحه‌ی آزمون و آزمون پایان هر مسیر)
-app.get('/api/exam/tracks', (_, res) => res.json({
+const EXAM_TRACKS_JSON = {
   tracks: EXAM_TRACKS.map(id => ({ id, count: EXAM_BANK.filter(x => x.track === id).length })),
   // سؤال‌های قطعه‌ها با شناسه‌ی p: شروع می‌شوند و مسیرشان «قطعه‌ها» است
   part: EXAM_BANK.filter(x => x.id[0] === 'p').length,
   bank: EXAM_BANK.length
-}));
+};
+app.get('/api/exam/tracks', (req, res) => sendCached(req, res, EXAM_TRACKS_JSON));
 app.get('/api/exam/review', auth, async (req, res) => {
   const ids = new Set(req.user.wrong || []);
   res.json(pickExam(10, x => ids.has(x.id)));
@@ -704,11 +796,14 @@ app.get('/api/exam/review', auth, async (req, res) => {
 app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   const { ids = [], answers = {} } = req.body;
   if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null || Array.isArray(answers)) return res.status(400).json({ error: 'ساختار آزمون نامعتبر است: ids باید فهرست رشته‌ای و answers شیء باشد.' });
-  if (Object.values(answers).some(v => v !== null && !Number.isInteger(v))) return res.status(400).json({ error: 'پاسخ‌ها باید عدد صحیح یا null باشند.' });
+  if (Object.values(answers).some(v => v !== null && (!Number.isInteger(v) || v < 0 || v > 99))) return res.status(400).json({ error: 'پاسخ‌ها باید عدد صحیح بین ۰ و ۹۹ یا null باشند.' });
   const dbIds = ids.filter(id => id.startsWith('d:'));
-  const dbQs = dbIds.length ? await Question.find({}).lean().catch(() => []) : [];
+  // همان ترتیب GET /api/exam (_id صعودی) تا d:i به همان سؤالی اشاره کند که کاربر دیده است
+  const dbQs = dbIds.length ? await Question.find({}).sort('_id').lean().catch(() => []) : [];
   const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
-  const qs = ids.map(id => bank.find(x => x.id === id)).filter(Boolean);
+  // شناسه‌ی تکراری: یک سؤال نباید دو بار در نمره شمرده شود (وگرنه total و pct اشتباه می‌شوند)
+  const uniqIds = [...new Set(ids)];
+  const qs = uniqIds.map(id => bank.find(x => x.id === id)).filter(Boolean);
   if (!qs.length) return res.status(400).json({ error: ids.length === 1 ? 'شناسه‌ی این سؤال پیدا نشد؛ آزمون را دوباره بگیر.' : ids.length ? `هیچ‌کدام از ${ids.length} شناسه‌ی سؤال پیدا نشد؛ آزمون را دوباره بگیر.` : 'فهرست شناسه‌های سؤال خالی است.' });
   const topics = {};
   const review = qs.map(q => {
@@ -778,10 +873,14 @@ app.all('/api/*', (req, res) => {
 
 // مسیرهای ناشناخته‌ی صفحه (نه API و نه فایل): ۴۰۴ واقعی با صفحه‌ی خود اپ و noindex
 app.use((req, res, next) => {
-  if (req.method !== 'GET' || req.path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(req.path)) return next();
+  if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+  // فایل ایستای ناموجود: ۴۰۴ کوتاه متنی (نه صفحه‌ی HTML و نه پاسخ پیش‌فرض express با متن «Cannot GET»)
+  if (/\.[a-z0-9]+$/i.test(req.path)) {
+    return res.status(404).set('Cache-Control', 'no-cache').type('text/plain; charset=utf-8').send('404 Not Found');
+  }
   res.status(404).set('Cache-Control', 'no-cache');
   const m404 = { title: 'صفحه پیدا نشد', desc: 'این صفحه در آکادمی الکترونیک وجود ندارد.', canonical: '/', noindex: true };
-  let html = SEO.renderShellMeta ? SEO.renderShellMeta(m404) : null;
+  let html = SEO.renderShellMeta ? SEO.renderShellMeta(m404, originOf(req)) : null;
   if (!html) html = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>۴۰۴ · آکادمی الکترونیک</title><meta name="robots" content="noindex,follow"></head><body><main id="app"><h1>۴۰۴</h1><p>این صفحه پیدا نشد. <a href="/">بازگشت به خانه</a></p></main></body></html>';
   res.type('html').send(html);
 });
@@ -789,9 +888,16 @@ app.use((req, res, next) => {
 // خطاهای پیش‌بینی‌شده و پیش‌بینی‌نشده: پاسخ JSON تمیز، بدون افشای stack
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  const bad = err.type === 'entity.parse.failed' || err.type === 'entity.too.large';
-  if (!bad) console.error(err);
-  res.status(bad ? (err.status || 400) : 500).json({ error: bad ? 'درخواست نامعتبر' : 'خطای سرور' });
+  // درخواست سنگین‌تر از سقف (۴۱۳): پاسخ روشن‌تر و کد درست به‌جای «درخواست نامعتبر»
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'حجم درخواست بیش از حد مجاز است.' });
+  const bad = err.type === 'entity.parse.failed';
+  // دیتابیس از کار افتاده: ۵۰۳ (سرویس در دسترس نیست) با پیام روشن، نه ۵۰۰ مبهم.
+  // جزئیات خطا فقط در لاگ سرور می‌ماند.
+  const dbDown = err && (err.name === 'MongooseError' || err.name === 'MongoServerSelectionError'
+    || /Mongo(ServerSelection|Network|Timeout|NotConnected|Topology)/.test(String(err.name || '')));
+  if (!bad) console.error(dbDown ? 'خطای دیتابیس: ' + err.message : err);
+  res.status(bad ? (err.status || 400) : dbDown ? 503 : 500)
+    .json({ error: bad ? 'درخواست نامعتبر' : dbDown ? 'دیتابیس در دسترس نیست؛ کمی بعد دوباره امتحان کنید.' : 'خطای سرور' });
 });
 
 const URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/electronic_academy';
@@ -807,7 +913,7 @@ mongoose.connect(URI).then(async () => {
     };
     setTimeout(tick, 60e3).unref(); setInterval(tick, 6 * 3600e3).unref();
   }
-  const srv = app.listen(process.env.PORT || 3000, () => console.log('http://localhost:3000'));
+  const srv = app.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
   // خاموشی تمیز: docker stop یا Ctrl+C اتصال‌ها را می‌بندد و دیتابیس را قطع می‌کند (بدون این، بسته‌شدن با کد ۱ می‌شود)
   const shutdown = sig => { console.log('خاموشی: ' + sig); srv.close(() => mongoose.disconnect().finally(() => process.exit(0))); setTimeout(() => process.exit(0), 5000).unref(); };
   ['SIGTERM', 'SIGINT'].forEach(x => process.on(x, () => shutdown(x)));

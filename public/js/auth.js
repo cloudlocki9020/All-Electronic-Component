@@ -24,27 +24,33 @@ function streakNow() {
 
 async function pushScore(slug, n, extra) {
 
-  if (tok()) fetch('/api/score', { method: 'POST', headers: hdr(), body: JSON.stringify({ slug, stars: n, ...(extra || {}) }) }).catch(() => {});
+  if (!tok()) return;
+  try {
+    await fetch('/api/score', { method: 'POST', headers: hdr(), body: JSON.stringify({ slug, stars: n, ...(extra || {}) }) });
+  } catch { /* بی‌صدا: امتیاز محلی می‌ماند و دفعه‌ی بعد دوباره فرستاده می‌شود */ }
 
 }
 
 async function refreshMe() {
 
   const el = document.getElementById('me');
+  const adm = document.getElementById('adm');
+  const setMe = t => { if (el) el.textContent = t; };
 
-  if (!tok()) return (el.textContent = 'ورود / ثبت‌نام');
+  if (!tok()) return setMe('ورود / ثبت‌نام');
 
   const r = await fetch('/api/me', { headers: hdr() }).catch(() => null);
 
   if (r && r.status === 401) localStorage.removeItem('token');     // فقط توکن نامعتبر یا منقضی؛ خطای موقت سرور کاربر را بیرون نمی‌اندازد
 
-  if (!r || !r.ok) return (el.textContent = r && r.status === 401 ? 'ورود / ثبت‌نام' : '👤 حساب من');
+  if (!r || !r.ok) return setMe(r && r.status === 401 ? 'ورود / ثبت‌نام' : '👤 حساب من');
 
-  const u = await r.json();
+  const u = await r.json().catch(() => null);
+  if (!u || !u.username) return setMe('👤 حساب من');
 
-  el.textContent = '👤 ' + u.username;
+  setMe('👤 ' + u.username);
 
-  document.getElementById('adm').hidden = !u.isAdmin;
+  if (adm) adm.hidden = !u.isAdmin;
 
   // پیشرفت متعلق به حساب است: داده‌ی مانده از حساب دیگر (مثلاً کامپیوتر مشترک کلاس) با این حساب ادغام نمی‌شود
 
@@ -62,7 +68,7 @@ async function refreshMe() {
 
   localStorage.setItem('stars', JSON.stringify(loc));
 
-  for (const [k, v] of Object.entries(loc)) if (v > ((u.stars || {})[k] || 0)) pushScore(k, v);   // «|| 0»: ماموریتی که سرور هنوز ندارد هم باید فرستاده شود (v > undefined همیشه false است)
+  for (const [k, v] of Object.entries(loc)) if (v > ((u.stars || {})[k] || 0)) await pushScore(k, v);   // «|| 0»: ماموریتی که سرور هنوز ندارد هم باید فرستاده شود (v > undefined همیشه false است)
 
   // درس‌های تأییدشده‌ی سرور با درس‌های محلی ادغام می‌شوند؛ ولی فقط تأییدشده‌ها برای گواهی شمرده می‌شوند (ادعای مرورگر به سرور فرستاده نمی‌شود)
 
@@ -104,22 +110,32 @@ function loginPage() {
   const go = path => async () => {
 
     const btns = [...app.querySelectorAll('.authbox .btn')], err = document.getElementById('err');
+    const uEl = document.getElementById('u'), pEl = document.getElementById('p');
+    const say = t => { if (err) err.textContent = t; };
+    if (!uEl || !pEl) return;
+    // اعتبارسنجی ساده در خود مرورگر: پیام روشن‌تر و درخواست بی‌فایده به سرور نمی‌رود
+    if (!uEl.value.trim()) return say('نام کاربری را وارد کنید.');
+    if (!pEl.value) return say('رمز عبور را وارد کنید.');
 
     btns.forEach(b => (b.disabled = true));
 
     try {
 
-      const r = await fetch(path, { method: 'POST', headers: hdr(), body: JSON.stringify({ username: document.getElementById('u').value, password: document.getElementById('p').value }) });
+      const r = await fetch(path, { method: 'POST', headers: hdr(), body: JSON.stringify({ username: uEl.value, password: pEl.value }) });
 
       const d = await r.json().catch(() => ({}));
 
-      if (!r.ok) { err.textContent = d.error || 'خطا؛ دوباره تلاش کنید.'; return; }
+      if (!r.ok) { say(d.error || 'خطا؛ دوباره تلاش کنید.'); return; }
+
+      if (!d.token) { say('پاسخ سرور نامعتبر بود؛ دوباره تلاش کنید.'); return; }
 
       localStorage.setItem('token', d.token); await refreshMe(); location.hash = '#/board';
 
-    } catch { err.textContent = 'اتصال به سرور برقرار نشد.'; }
+      return;   // موفق: دکمه‌ها غیرفعال می‌مانند تا صفحه عوض شود
 
-    finally { btns.forEach(b => (b.disabled = false)); }
+    } catch { say('اتصال به سرور برقرار نشد.'); }
+
+    btns.forEach(b => (b.disabled = false));
 
   };
 
@@ -135,10 +151,11 @@ function loginPage() {
 
 
 async function board() {
-  const [rows, fs] = await Promise.all([
-    fetch('/api/leaderboard').then(r => r.json()).catch(() => []),
-    fetch('/api/faults').then(r => r.json()).catch(() => [])
-  ]);
+  const seq = window.__boardSeq = (window.__boardSeq || 0) + 1;
+  const j = u => fetch(u).then(r => (r.ok ? r.json() : [])).catch(() => []);
+  const [rows, fs] = await Promise.all([j('/api/leaderboard'), j('/api/faults')]);
+  // کاربر در این فاصله به صفحه‌ی دیگری رفته است
+  if (seq !== window.__boardSeq) return;
   const dn = doneFaults(), list = Array.isArray(fs) ? fs : [];
   setTitle('جدول امتیازات');
   app.innerHTML = `<h1>🏆 جدول امتیازات</h1>` + (Array.isArray(rows) && rows.length

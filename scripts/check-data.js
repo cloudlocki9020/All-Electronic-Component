@@ -544,5 +544,49 @@ const jsFiles = [...fs.readdirSync(root).filter(f => f.endsWith('.js')),
 jsFiles.forEach(f => { const r = spawnSync(process.execPath, ['--check', path.join(root, f)], { encoding: 'utf8' }); if (r.status) bad(`${f}: ${r.stderr.split('\n')[0]}`); });
 console.log(`  ${jsFiles.length} فایل`);
 
+
+// ── هم‌خوانی اعداد README با داده ──────────────────────────────────────────
+// جدول «آمار» README عددهای ثابت دارد؛ اگر داده عوض شد و README به‌روز نشد، اینجا گیر می‌افتد.
+{
+  const rd = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const nf = n => Number(n).toLocaleString('fa-IR').replace(/[،,]/g, '');
+  // طول فهرست IoT را از خود iot.js می‌خوانیم (مثل بلوک بالا) تا با آنچه مرورگر می‌بیند یکی باشد
+  let iotCount = 0;
+  try {
+    const sb2 = vm.createContext({});
+    vm.runInContext(iotSrcForTags + ';globalThis.__N = IOT_PROJECTS.length;', sb2, { timeout: 4000 });
+    iotCount = sb2.__N || 0;
+  } catch { /* بی‌اثر */ }
+  const checks = [
+    ['قطعه‌ی الکترونیکی', nf(parts.length), 'تعداد قطعه‌ها'],
+    ['درس رفع عیب بورد', nf(faults.length), 'تعداد درس‌های رفع عیب'],
+    ['پروژه‌ی اینترنت اشیا', nf(iotCount), 'تعداد پروژه‌های IoT']
+  ];
+  // ترتیب نسخه‌های CHANGELOG باید نزولی باشد (تازه‌ترین بالا) — یک بار بخش‌های
+  // 1.6.1 تا 1.6.7 اشتباهاً به انتهای فایل اضافه شدند و کسی ندید.
+  {
+    const ch = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+    const vs = [...ch.matchAll(/^## \[([\d.]+)\]/gm)].map(m => m[1].split('.').map(Number));
+    let sorted = true;
+    for (let i = 1; i < vs.length; i++) {
+      const a = vs[i - 1], b = vs[i];
+      if (a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])))) { sorted = false; break; }
+    }
+    ok(sorted, 'CHANGELOG: ترتیب نسخه‌ها نزولی نیست — تازه‌ترین باید بالا باشد');
+  }
+  // شمارش کل بررسی‌ها در README باید با واقعیت یکی باشد (اگر بررسی تازه‌ای اضافه شد و
+  // README به‌روز نشد، همین‌جا گیر می‌افتد)
+  const checksNum = rd.match(/از ([۰-۹,]+) بررسی `npm run check`/);
+  const total = Number.isFinite(checks) ? checks + 5 : null;
+  // +۵: همین بررسی‌ها (۳ عدد جدول + ۱ وجود ردیف + ۱ شمارش کل) که بعد از این خط شمرده می‌شوند
+  if (checksNum && total) ok(checksNum[1] === nf(total), 'README: تعداد بررسی‌های check کهنه است — «' + checksNum[1] + '» اما واقعیت ' + nf(total));
+  for (const [row, num, label] of checks) {
+    const line = rd.split('\n').find(l => l.includes('| 🔩 ' + row) || l.includes('| 🔌 ' + row) || l.includes('| 🧰 ' + row));
+    if (!line) { ok(false, 'README ردیف «' + label + '» را ندارد'); continue; }
+    ok(line.includes(num), 'README: ' + label + ' — جدول «' + num + '» را نمی‌گوید: ' + line.slice(0, 90));
+  }
+  console.log('  اعداد کلیدی README با داده هم‌خوان است');
+}
+
 console.log(`\n${errors ? '✗' : '✓'} ${checks} بررسی مستقیم، ${errors} خطا`);
 process.exit(errors ? 1 : 0);

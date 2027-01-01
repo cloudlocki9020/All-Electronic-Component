@@ -2611,6 +2611,10 @@ void loop() {
 // هر سیم از پایه‌ی خودش روی لبه‌ی چپ برد بیرون می‌آید، در «راهرو»ی مخصوص خودش پایین می‌رود و به
 // پایه‌ی ماژول می‌رسد. رنگ سیم‌ها استاندارد است: قرمز=تغذیه، خاکستری=GND، بقیه سیگنال.
 function iotWireSVG(p) {
+  // ایندکس پایه‌های ماژول: پیش‌تر برای هر سیم یک filter روی کل فهرست می‌رفت (O(n²))
+  // و کلید «ماژول|پایه#شماره» دو جا از نو ساخته می‌شد؛ حالا یک بار.
+  const pinIndex = new Map();
+  p.wires.forEach((w, i) => { const a = pinIndex.get(w.to) || []; a.push(i); pinIndex.set(w.to, a); });
   const mods = [...new Set(p.wires.map(w => w.to))];
   const MW = 128, W = 420;
   // عرض جعبه‌ی برد به بلندترین نام پایه بستگی دارد تا برچسب‌ها از لبه‌ی چپ بیرون نزنند
@@ -2638,8 +2642,10 @@ function iotWireSVG(p) {
 
   // نقطه‌ی ورود هر سیم روی لبه‌ی راست ماژول
   const mPins = {};
+  // کلید یکتای هر سیم در نقشه: ماژول|پایه#شماره‌ی همین سیم در میان سیم‌های آن ماژول
+  const mKey = new Array(p.wires.length);
   mods.forEach(m => {
-    const ws = p.wires.filter(w => w.to === m);
+    const ws = (pinIndex.get(m) || []).map(i => p.wires[i]);
     const h = modBox[m].h;
     // حداقل ۱۲ واحد فاصله تا پلاک برچسب‌ها روی هم نیفتند
     const step = ws.length > 1 ? Math.min(14, Math.max(12, (h - 18) / (ws.length - 1))) : 0;
@@ -2648,6 +2654,7 @@ function iotWireSVG(p) {
     ws.forEach((w, k) => {
       const key = m + '|' + w.toPin + '#' + k;
       mPins[key] = { x: modBox[m].x + MW, y: modBox[m].y + h / 2 + (k - (ws.length - 1) / 2) * step };
+      mKey[pinIndex.get(m)[k]] = key;
     });
   });
 
@@ -2658,7 +2665,7 @@ function iotWireSVG(p) {
 
   // رنگ سیم را از خود داده می‌گیریم ولی برای خط‌های مشابه، رنگ متن روشن‌تر می‌شود
   const paths = p.wires.map((w, i) => {
-    const a = bPins[i], b = mPins[w.to + '|' + w.toPin + '#' + p.wires.filter(q => q.to === w.to).indexOf(w)];
+    const a = bPins[i], b = mPins[mKey[i]];
     if (!a || !b) return '';
     const lx = laneX(i);
     const r = 6;
@@ -2684,15 +2691,15 @@ function iotWireSVG(p) {
   // برچسب نام پایه‌ی برد: داخل جعبه، راست‌چین به لبه‌ی چپ، با پلاک کوچک
   const bLabels = bPins.map(a => {
     const t = IOT_ESC(a.key);
-    const wpl = Math.max(15, t.length * 4.6 + 7);
+    const wpl = Math.max(15, t.length * 4.6 + 7);   // طول رشته‌ی نهایی (با موجودیت‌های &lt;) تا پلاک کوچک نشود
     const px = a.x + 4;                // پلاک از لبه‌ی چپ جعبه به داخل (سمت راست) می‌رود
     return `<g><rect x="${px.toFixed(1)}" y="${(a.y - 5.4).toFixed(1)}" width="${wpl.toFixed(1)}" height="10.8" rx="3" fill="#0b111c" opacity=".55"/>
       <text x="${a.x + 7}" y="${a.y + 2.6}" text-anchor="start" font-size="7" font-weight="700" fill="#c7d8f5" direction="ltr" style="unicode-bidi:isolate">${t}</text></g>`;
   }).join('');
 
   // برچسب نام پایه‌ی ماژول: بیرون جعبه، سمت راست نقطه‌ی اتصال (روی پلاک تیره تا روی سیم نیفتد)
-  const mLabels = p.wires.map(w => {
-    const b = mPins[w.to + '|' + w.toPin + '#' + p.wires.filter(q => q.to === w.to).indexOf(w)];
+  const mLabels = p.wires.map((w, i) => {
+    const b = mPins[mKey[i]];
     if (!b) return '';
     const t = IOT_ESC(w.toPin);
     const wpl = Math.max(15, t.length * 4.6 + 7);
@@ -2816,12 +2823,16 @@ async function iotPage() {
     .replace(/[\u200c\u200f\u200e]/g, '').replace(/[\u064B-\u0652]/g, '')
     .toLowerCase().trim();
   const hay = IOT_PROJECTS.map(p => norm([p.t, p.desc, p.board, p.level, p.modules.join(' ')].join(' ')));
+  // تگ هر پروژه یک بار حساب می‌شود (پیش‌تر در هر فیلتر و هر حرف تایپ‌شده از نو ساخته می‌شد)
+  const tagsOf = IOT_PROJECTS.map(p => tagOf(p));
+  let qn = norm(q);
+  const setQ = v => { q = v; qn = norm(q); };
 
   const matches = (p, i) =>
     (lv === 'همه' || p.level === lv) &&
     (bd === 'همه' || boardGroup(p.board) === bd) &&
-    (tg === 'همه' || tagOf(p).includes(tg)) &&
-    (!norm(q) || hay[i].includes(norm(q)));
+    (tg === 'همه' || tagsOf[i].includes(tg)) &&
+    (!qn || hay[i].includes(qn));
   const render = () => {
     const list = IOT_PROJECTS.filter(matches);
     app.innerHTML = `<h1>🔌 پروژه‌های اینترنت اشیا (IoT)</h1>
@@ -2849,7 +2860,7 @@ async function iotPage() {
     const inp = app.querySelector('[data-iot-q]');
     if (inp) {
       inp.addEventListener('input', () => {
-        q = inp.value; syncHash();
+        setQ(inp.value); syncHash();
         // بدون رندر کامل: فقط گرید و شمارنده را به‌روز کن تا فوکوس و متن تایپ‌شده نپرد
         const l = IOT_PROJECTS.filter(matches);
         const grid = app.querySelector('.iot-grid');
@@ -2871,17 +2882,29 @@ async function iotPage() {
           d.setAttribute('aria-live', 'polite');
           d.innerHTML = 'پروژه‌ای با این فیلترها پیدا نشد. <button class="iot-chip" data-iot-reset>پاک‌کردن فیلترها</button>';
           grid.parentNode.insertBefore(d, grid.nextSibling);
-          d.querySelector('[data-iot-reset]').addEventListener('click', () => { q = ''; lv = 'همه'; bd = 'همه'; tg = 'همه'; syncHash(); render(); const qi = app.querySelector('[data-iot-q]'); if (qi) qi.value = ''; });
+          d.querySelector('[data-iot-reset]').addEventListener('click', () => { setQ(''); lv = 'همه'; bd = 'همه'; tg = 'همه'; syncHash(); render(); const qi = app.querySelector('[data-iot-q]'); if (qi) qi.value = ''; });
         } else if (l.length && empty) empty.remove();
       });
     }
     const rst = app.querySelector('[data-iot-reset]');
-    if (rst) rst.addEventListener('click', () => { q = ''; lv = 'همه'; bd = 'همه'; tg = 'همه'; syncHash(); render(); const qi = app.querySelector('[data-iot-q]'); if (qi) qi.value = ''; });
+    if (rst) rst.addEventListener('click', () => { setQ(''); lv = 'همه'; bd = 'همه'; tg = 'همه'; syncHash(); render(); const qi = app.querySelector('[data-iot-q]'); if (qi) qi.value = ''; });
   };
   render();
 }
 
 // ---------- صفحه‌ی یک پروژه ----------
+// کش نقشه‌ی SVG: ساخت نقشه برای پروژه‌های ۱۳ سیمه هم ارزان نیست و با هر بار رفت‌وبرگشت
+// بین پروژه‌ها از نو ساخته می‌شد؛ حالا یک بار در هر نشست.
+const iotSvgCache = new Map();
+const iotSvgOf = p => {
+  let v = iotSvgCache.get(p.id);
+  if (v == null) {
+    v = iotWireSVG(p);
+    if (iotSvgCache.size > 40) iotSvgCache.delete(iotSvgCache.keys().next().value);
+    iotSvgCache.set(p.id, v);
+  }
+  return v;
+};
 async function iotProjectPage(id) {
   const p = IOT_PROJECTS.find(x => x.id === id);
   if (!p) {
@@ -2910,7 +2933,7 @@ async function iotProjectPage(id) {
     <h2>🧩 ماژول‌های به‌کاررفته</h2>
     <ul class="iot-mods">${p.modules.map(m => `<li>${IOT_ESC(m)}</li>`).join('')}</ul>
     <h2>🔗 نقشه‌ی اتصال</h2>
-    <div class="iot-wire" id="iot-sec-wire">${iotWireSVG(p)}</div>
+    <div class="iot-wire" id="iot-sec-wire">${iotSvgOf(p)}</div>
     ${iotWireLegend()}
     ${iotWireTable(p)}
     <div class="iot-safety"><b>⚠️ نکته‌ی ایمنی</b><ul>${iotSafety(p).map(x => `<li>${IOT_ESC(x)}</li>`).join('')}</ul></div>

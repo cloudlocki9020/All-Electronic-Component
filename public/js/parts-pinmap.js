@@ -1256,7 +1256,11 @@ const PINMAPS = SPEC.map(([key, kind, specRaw]) => {
 });
 
 const PINMAP_LIST = PINMAPS.filter(m => m.pins.length);
-const pinMapOf = key => PINMAP_LIST.find(m => m.key === key) || null;
+// ایندکس کلید→نقشه: پیش‌تر هر نگاه (و هر رندر صفحه‌ی قطعه) یک جست‌وجوی خطی روی ۶۷۰ نقشه بود.
+// ترتیب اولویت مثل PINMAP_LIST.find قبلی است: تعریف اول برنده می‌شود (۵ کلید دو بار در SPEC آمده‌اند).
+const PM_INDEX = new Map();
+for (const m of PINMAP_LIST) if (!PM_INDEX.has(m.key)) PM_INDEX.set(m.key, m);
+const pinMapOf = key => PM_INDEX.get(key) || null;
 
 // ---- رسم SVG ----
 const PM_ESC = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1317,23 +1321,39 @@ function pmLead(m, x, y) {
   return '';
 }
 
+// کش SVG: رندر یک نقشه ارزان است ولی صفحه‌ی قطعه با هر بازگشت از نو ساخته می‌شود
+const PM_SVG_CACHE = new Map();
 function pinMapSVG(p) {
   if (!p) return '';
   const m = pinMapOf(p.en);
   if (!m) return '';
+  const cacheKey = m.key + '|' + (p.fa || '');
+  const hit = PM_SVG_CACHE.get(cacheKey);
+  if (hit !== undefined) return hit;
   const { W, H } = CANVAS;
   const b = m.body;
   // در موبایل قاب ۴۷۰pxی صفحه‌ی نقشه‌ی پایه‌ها را با فضای خالی زیاد نشان می‌داد:
   // viewBox روی خودِ نقشه بُریده می‌شود و حاشیه‌ی اضافه‌ی بالا/پایین حذف می‌گردد.
   const pad = 26;
+  // حاشیه‌ی افقی برای برچسب‌های بلند: «VPH_PWR» و «VBUS_DET» با font-size ۹ حدود ۹px از کادر
+  // بیرون می‌زدند؛ عرض تقریبی هر برچسب (۵.۴px برای هر نویسه) به حاشیه اضافه می‌شود.
+  const labelW = (txt) => Math.ceil(String(txt).length * 5.4 + 16);
   let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
   const take = (x, y, r) => { minX = Math.min(minX, x - r); maxX = Math.max(maxX, x + r); minY = Math.min(minY, y - r); maxY = Math.max(maxY, y + r); };
   take(b.x, b.y, 0); take(b.x + b.w, b.y + b.h, 0);
-  m.pins.forEach(([x, y]) => take(x, y, 22));
+  m.pins.forEach(([x, y, label]) => {
+    take(x, y, 22);
+    // برچسب سمت چپ/راست: x-14 یا x+14 به‌اضافه‌ی عرض متن
+    if (x < b.x) minX = Math.min(minX, x - 14 - labelW(label));
+    else if (x > b.x + b.w) maxX = Math.max(maxX, x + 14 + labelW(label));
+  });
   const vbX = Math.max(0, Math.floor(minX - pad));
   const vbY = Math.max(0, Math.floor(minY - pad - 14));
-  const vbW = Math.min(W, Math.ceil(maxX - vbX + pad));
-  const vbH = Math.min(H, Math.ceil(maxY - vbY + pad + 26));
+  // عرض/ارتفاع را به قاب ۳۲۰×۴۷۰ محدود نمی‌کنیم: برچسب بلند باید جا شود و svg با viewBox بزرگ‌تر کوچک می‌شود.
+  // کمبود سمت چپ (وقتی vbX به ۰ چسبیده) به عرض اضافه می‌شود تا متن از کادر بیرون نزند.
+  const leftNeed = Math.max(0, Math.ceil((minX - pad) * -1));
+  const vbW = Math.max(1, Math.ceil(maxX - vbX + pad + leftNeed));
+  const vbH = Math.max(1, Math.ceil(maxY - vbY + pad + 26));
 
   const leads = m.pins.map(([x, y]) => { const d = pmLead(m, x, y); return d ? `<path d="${d}" stroke="#9aa7b2" stroke-width="5" stroke-linecap="round"/>` : ''; }).join('');
 
@@ -1348,11 +1368,14 @@ function pinMapSVG(p) {
       ${sub ? `<text x="${tx}" y="${subY}" text-anchor="${anchor}" direction="${/^[\u0600-\u06FF]/.test(sub) ? 'rtl' : 'ltr'}" font-size="7" fill="var(--soft)">${PM_ESC(sub)}</text>` : ''}`;
   }).join('');
 
-  return `<svg viewBox="${vbX} ${vbY} ${vbW} ${vbH}" class="pinmap" role="img" aria-label="نقشه‌ی پایه‌های ${PM_ESC(p.fa)}">
+  const out = `<svg viewBox="${vbX} ${vbY} ${vbW} ${vbH}" class="pinmap" role="img" aria-label="نقشه‌ی پایه‌های ${PM_ESC(p.fa)}">
     <rect x="${vbX + 4}" y="${vbY + 4}" width="${vbW - 8}" height="${vbH - 8}" rx="16" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 6"/>
     ${leads}${pmBody(m)}${dots}
     <text x="${vbX + vbW / 2}" y="${vbY + vbH - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--soft)">دید از بالا · نقشه‌ی پایه‌ها</text>
   </svg>`;
+  if (PM_SVG_CACHE.size > 80) PM_SVG_CACHE.delete(PM_SVG_CACHE.keys().next().value);
+  PM_SVG_CACHE.set(cacheKey, out);
+  return out;
 }
 
 if (typeof module !== 'undefined' && module.exports) module.exports = { PINMAPS, PINMAP_LIST, pinMapOf, pinMapSVG, pmBody, pmLead };
