@@ -64,7 +64,7 @@ async function homePage(track) {
   </section>
 
   <h2>🗺️ مسیر یادگیری</h2>
-  <div class="chips" id="trackbar">${[{ id: 'all', t: 'همه', icon: '🌍' }, ...TRACKS].map(t => `<button class="pchip ${F.track === t.id ? 'on' : ''}" data-track="${t.id}">${t.icon} <b>${esc(t.t)}</b> <small class="muted">${t.id === 'all' ? list.length : list.filter(x => trackOfFault(x) === t.id).length} درس</small></button>`).join('')}</div>
+  <div class="chips" id="trackbar">${[{ id: 'all', t: 'همه', icon: '🌍' }, ...TRACKS].map(t => `<button class="pchip ${F.track === t.id ? 'on' : ''}" data-track="${t.id}" aria-pressed="${F.track === t.id}">${t.icon} <b>${esc(t.t)}</b> <small class="muted">${t.id === 'all' ? list.length : list.filter(x => trackOfFault(x) === t.id).length} درس</small></button>`).join('')}</div>
   <p class="muted" id="trackdesc"></p>
 
   <h2>🧰 درس‌های رفع عیب</h2>
@@ -102,14 +102,14 @@ async function homePage(track) {
       <span class="mstar">${dn.includes(f.id) ? '✓' : '○'}</span></a>`).join('')
       : '<div class="empty">درسی با این فیلتر پیدا نشد. <button class="copy" id="freset">پاک کردن فیلترها</button></div>';
     const rs = document.getElementById('freset');
-    if (rs) rs.onclick = () => { F.q = ''; F.st = 'all'; F.cat = 'all'; F.track = 'all'; const q0 = document.getElementById('fq'); if (q0) q0.value = ''; app.querySelectorAll('[data-track]').forEach(b => b.classList.toggle('on', b.dataset.track === 'all')); draw(); };
+    if (rs) rs.onclick = () => { F.q = ''; F.st = 'all'; F.cat = 'all'; F.track = 'all'; const q0 = document.getElementById('fq'); if (q0) q0.value = ''; app.querySelectorAll('[data-track]').forEach(b => { b.classList.toggle('on', b.dataset.track === 'all'); b.setAttribute('aria-pressed', String(b.dataset.track === 'all')); }); draw(); };
   };
   fq.oninput = e => { F.q = e.target.value; draw(); };
   app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { F.st = b.dataset.st; draw(); });
   app.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { F.cat = b.dataset.cat; draw(); });
   app.querySelectorAll('[data-track]').forEach(b => b.onclick = () => {
     F.track = b.dataset.track;
-    app.querySelectorAll('[data-track]').forEach(x => x.classList.toggle('on', x === b));
+    app.querySelectorAll('[data-track]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     draw();
   });
   draw();

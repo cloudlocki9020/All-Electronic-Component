@@ -2,6 +2,31 @@
 
 قالب بر پایه‌ی [Keep a Changelog](https://keepachangelog.com/fa/1.1.0/) و نسخه‌گذاری معنایی.
 
+## [1.5.10] — 2027-01-14
+
+### 🩹 خطایابی و پاک‌سازی کد مرده
+
+- **`public/js/bench.js`**: بلوک تکراری «ماشین‌حساب اهم» (`benchNum`، `benchOhm`، `benchVolt`،
+  `benchAmp`، `benchWatt`، `benchOhmLaw`، `benchDivider`) دو بار تعریف شده بود؛ در مرورگر
+  `SyntaxError: Identifier 'benchVolt' has already been declared` می‌داد و کل صفحه‌ی کارگاه را
+  از کار می‌انداخت. نسخه‌ی تکراری (۴۳ خط) حذف شد و بلوک بی‌استفاده‌ی `benchColorCode`/`BENCH_TOL`/
+  `BENCH_COLOR_ORDER` (۱٬۳۲۸ نویسه) هم رفت.
+- **`public/js/auth.js`**: `copyText` بی‌استفاده حذف شد (کپی‌کردن حالا در `esc.js`/`bench.js` است).
+- **`public/js/parts-pinmap.js`**: `pmSplitSlashes` بی‌استفاده حذف شد.
+- **`public/js/scenes.js`**: `loadSceneFiles` بی‌استفاده حذف شد.
+
+### ♿ دسترس‌پذیری (تکمیل آخرین چیپ‌های بدون ARIA)
+
+- **کدخوان قطعه (`#/bench/code`)**: سه چیپ «مقاومت/خازن/سلف» `aria-pressed` گرفتند و با کلیک به‌روز می‌شوند.
+- **نوار مسیر درس‌ها (`#/`)**: هفت چیپ `data-track` `aria-pressed` گرفتند؛ دکمه‌ی «پاک‌کردن فیلتر» هم
+  مقدار `aria-pressed` را به حالت «همه» برمی‌گرداند.
+- **`scripts/a11y.test.js`** از ۱۱ به ۱۲ آزمون رسید: قفل کردن ARIA کدخوان و نوار مسیر.
+- کاوش مرورگر واقعی: کدخوان ۳ چیپ / ۳ `aria-pressed` و پس از کلیک درست یکی فعال؛ نوار مسیر
+  ۷ چیپ / ۷ `aria-pressed` و پس از کلیک روی «برق» درست یکی فعال.
+
+### ✅ نتیجه
+- `npm test` **۶۸/۶۸** · `npm run check` ۱۴۶۱۱/۰ · `npm run live` ۲۹/۲۹ · کش PWA `mk-v410`.
+
 ## [1.5.9] — 2027-01-14
 
 ### دسترس‌پذیری صفحه‌ی آزمون (`#/exam`)

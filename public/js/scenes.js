@@ -313,10 +313,7 @@ function loadSceneFile(file) {
   if (!file) return Promise.resolve();
   return loadScriptOnce('scene:' + file, '/js/' + file + '.js');
 }
-// سازگاری: کدهای قدیمی‌تر که همه‌ی صحنه‌ها را یکجا می‌خواستند
-function loadSceneFiles() {
-  return Promise.all(SCENE_FILES.map(f => loadSceneFile(f.replace(/^js\//, '').replace(/\.js$/, ''))));
-}
+
 const fltScene = kind => (SCENES[kind] || scPending)();
 
 // نوار پیشرفت رنگی داخل صحنه: مسیر خالی، بخش پرشده و برچسب درصد (۳۲۰ واحد عرض صحنه)

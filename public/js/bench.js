@@ -418,29 +418,6 @@ function benchDivider(Vin, R1, R2) {
   return { Vout: Vin * R2 / (R1 + R2), I, P1: I * I * R1, P2: I * I * R2 };
 }
 
-// کد رنگ مقاومت: ۳ یا ۴ نوار (نوار آخر = ضریب خطا) ← مقدار اهم
-const BENCH_TOL = { 'طلایی': 5, 'نقره‌ای': 10, 'بدون': 20 };
-const BENCH_COLOR_ORDER = ['مشکی', 'قهوه‌ای', 'قرمز', 'نارنجی', 'زرد', 'سبز', 'آبی', 'بنفش', 'خاکستری', 'سفید'];
-// ضریب: مقاومت ۴ نوار «سه رقم + ضریب + خطا» است، پس نوار چهارم ضریب است.
-// جدول خطا با نام‌های فارسی نوشته شده؛ نویسه‌های هم‌شکل عربی/فارسی را یکسان می‌کنیم.
-function benchColorCode(bands) {
-  if (!Array.isArray(bands) || bands.length < 3) return null;
-  const n = bands.length;
-  const isThree = n === 3;
-  const digitCount = isThree ? 2 : n === 4 ? 2 : 3;   // ۴ نوار: دو رقم + ضریب + خطا
-  const multAt = isThree ? 2 : n === 4 ? 2 : 3;   // ۴ نوار: سه رقم + ضریب + خطا
-  const nm = b => String(b || "").replace(/ي/g, "ی").replace(/ك/g, "ک").trim();
-  const order = BENCH_COLOR_ORDER.map(nm);
-  const digitIdx = bands.slice(0, digitCount).map(b => order.indexOf(nm(b)));
-  if (digitIdx.some(x => x < 0)) return null;
-  const multIdx = order.indexOf(nm(bands[multAt]));
-  if (multIdx < 0) return null;
-  const v = Number(digitIdx.join("")) * Math.pow(10, multIdx);
-  const tolKey = nm(bands[n - 1]);
-  const tolTable = Object.fromEntries(Object.keys(BENCH_TOL).map(k => [nm(k), BENCH_TOL[k]]));
-  return { v, tol: isThree ? null : (tolTable[tolKey] || null) };
-}
-
 // ---------- مقاومت LED و خازن ----------
 // جریان امن LED: ۲ میلی‌آمپر برای LED کوچک، ۲۰ میلی‌آمپر برای LED معمولی
 const BENCH_LED_I = { small: 2e-3, std: 20e-3 };
@@ -815,7 +792,7 @@ function benchCode(host) {
       <div class="jobform">
         <input id="cinput" class="search" type="text" placeholder="مثلاً 472 یا 4R7 یا 104" aria-label="کد قطعه" autocomplete="off">
         <div class="seg" role="group" aria-label="نوع قطعه">
-          <button data-ct="r" class="on">مقاومت</button><button data-ct="c">خازن</button><button data-ct="l">سلف</button>
+          <button data-ct="r" class="on" aria-pressed="true">مقاومت</button><button data-ct="c" aria-pressed="false">خازن</button><button data-ct="l" aria-pressed="false">سلف</button>
         </div>
       </div>
       <div id="cout" class="codeout"></div>
@@ -842,7 +819,7 @@ function benchCode(host) {
   inp.oninput = draw;
   host.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => {
     type = b.dataset.ct;
-    host.querySelectorAll('[data-ct]').forEach(x => x.classList.toggle('on', x === b));
+    host.querySelectorAll('[data-ct]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
     draw();
   });
   draw();

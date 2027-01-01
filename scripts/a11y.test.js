@@ -115,3 +115,16 @@ test('صفحه‌ی آزمون (exam): aria-pressed گزینه‌ها، گروه
   assert.ok(/class="timer" id="t" aria-hidden="true"/.test(examSrc), 'تایمر تزئینی aria-hidden نیست');
   assert.ok(/class="bar" aria-hidden="true"/.test(examSrc), 'میله‌ی پیشرفت تزئینی aria-hidden نیست');
 });
+
+test('کدخوان قطعه (bench) و نوار مسیر درس‌ها: aria-pressed', () => {
+  const benchSrc = fs.readFileSync(path.join(root, 'public/js/bench.js'), 'utf8');
+  ['r', 'c', 'l'].forEach(k => {
+    assert.ok(new RegExp(`data-ct="${k}"[^>]*aria-pressed="(true|false)"`).test(benchSrc), 'چیپ نوع قطعه بدون aria-pressed: ' + k);
+  });
+  assert.ok(/x\.setAttribute\('aria-pressed', String\(x === b\)\)/.test(benchSrc), 'aria-pressed کدخوان با کلیک به‌روز نمی‌شود');
+  assert.ok(/role="group" aria-label="نوع قطعه"/.test(benchSrc), 'گروه نوع قطعه برچسب ندارد');
+  const appSrc = fs.readFileSync(path.join(root, 'public/js/app.js'), 'utf8');
+  assert.ok(/data-track="\$\{t\.id\}" aria-pressed="\$\{F\.track === t\.id\}"/.test(appSrc), 'چیپ نوار مسیر aria-pressed اولیه ندارد');
+  assert.ok(/b\.setAttribute\('aria-pressed', String\(b\.dataset\.track === 'all'\)\)/.test(appSrc), 'بازنشانی نوار مسیر aria-pressed را برنمی‌گرداند');
+  assert.ok(/x\.setAttribute\('aria-pressed', String\(x === b\)\)/.test(appSrc), 'aria-pressed نوار مسیر با کلیک به‌روز نمی‌شود');
+});

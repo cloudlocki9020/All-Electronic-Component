@@ -1153,18 +1153,6 @@ function pmSplitGroup(num) {
   return null;
 }
 
-// چند نام در یک خانه مثل «SDA/SCL» یا «D+/D-» یا «OUT+/OUT-» یا «TX/RX»
-function pmSplitSlashes(num) {
-  const s = String(num).trim();
-  if (!s.includes('/')) return null;
-  const parts = s.split('/').map(x => x.trim()).filter(Boolean);
-  if (parts.length < 2) return null;
-  // هر بخش باید نام یک پایه باشد: حروف/ارقام با + یا -
-  if (!parts.every(x => /^[A-Za-z][A-Za-z0-9]*[+-]?$/.test(x))) return null;
-  if (new Set(parts).size !== parts.length) return null;
-  return parts;
-}
-
 // یک خانه‌ی SPEC را به یک یا چند پایه باز می‌کند
 function pmExpandRow(row) {
   const [num, sub, side] = row;

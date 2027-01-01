@@ -11,19 +11,6 @@ const jget = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); re
 const getDone = () => jget('done', []);
 const getFaultDone = () => jget('faultDone', []);
 
-// کپی در کلیپ‌بورد؛ روی http (غیر localhost) که navigator.clipboard ندارد هم کار می‌کند
-
-function copyText(t) {
-
-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
-
-  const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(x); x.select();
-
-  try { document.execCommand('copy'); } finally { x.remove(); }
-
-  return Promise.resolve();
-
-}
 
 const tehranDay = (ms = Date.now()) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Tehran' });
 
