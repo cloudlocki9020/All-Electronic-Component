@@ -70,7 +70,7 @@ function failedLines(text) {
 
   // مستقیم با node (روی ویندوز npm.cmd است و spawn بدون shell آن را پیدا نمی‌کند)
   add('npm run check', process.execPath, ['scripts/check-data.js'], {});
-  add('npm test', process.execPath, ['--test', 'scripts/data.test.js', 'scripts/seo.test.js', 'scripts/api-methods.test.js', 'scripts/route.test.js', 'scripts/security.test.js', 'scripts/a11y.test.js', 'scripts/regression.test.js', 'scripts/exam-grade.test.js'], {});
+  add('npm test', process.execPath, ['--test', 'scripts/data.test.js', 'scripts/seo.test.js', 'scripts/api-methods.test.js', 'scripts/route.test.js', 'scripts/security.test.js', 'scripts/a11y.test.js', 'scripts/regression.test.js', 'scripts/exam-grade.test.js', 'scripts/frontend-errors.test.js'], {});
 
   if (!FAST) {
     // سرور آزمون روی پورت آزاد و دیتابیس آزمون (نه دیتابیس اصلی) تا داده‌ی واقعی دست نخورد
