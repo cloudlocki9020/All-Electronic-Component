@@ -39,6 +39,16 @@ async function targets() {
 }
 
 (async () => {
+  // اگر سروری روی BASE گوش نمی‌دهد، به‌جای شکست‌های آبشاری «رد شد» با کد خروج ۲ برمی‌گردیم؛
+  // CI با همین کد، آزمون زنده را «رد شد» می‌شمارد نه شکست (مثل وقتی Chrome نصب نیست).
+  try {
+    const h = await fetch(BASE + '/healthz', { signal: AbortSignal.timeout(8000) });
+    if (!h.ok) throw new Error('HTTP ' + h.status);
+  } catch (e) {
+    console.log('سرور در ' + BASE + ' در دسترس نیست — آزمون زنده رد شد (' + e.message + ')');
+    try { killAll(); } catch {}
+    process.exit(2);
+  }
   let list = [];
   for (let i = 0; i < 40; i++) {
     try { list = await targets(); if (list.some(x => x.type === 'page')) break; } catch {}
@@ -47,6 +57,12 @@ async function targets() {
   const page = list.find(x => x.type === 'page');
   if (!page) throw new Error('صفحه‌ی مرورگر باز نشد');
 
+  // WebSocket بومی Node ۲۲ به بعد؛ روی Node ۲۰ (رانر CI) وجود ندارد
+  if (typeof WebSocket !== 'function') {
+    console.log('WebSocket بومی Node در دسترس نیست (Node ۲۲+ لازم است) — آزمون زنده رد شد');
+    try { killAll(); } catch {}
+    process.exit(2);
+  }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   let id = 0;
   const pending = new Map();

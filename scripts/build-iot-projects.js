@@ -132,7 +132,9 @@ function main() {
   let iot = fs.readFileSync(iotPath, 'utf8');
   const eol = iot.includes('\r\n') ? '\r\n' : '\n';
   const block = buildBlock().split('\n').join(eol);
-  const re = /\/\/ IOT_EXTRA_BEGIN[\s\S]*?\/\/ IOT_EXTRA_END\r?\n?/;
+  // نشانه‌ی شروع از خط کامنتِ بالای IOT_EXTRA_BEGIN هم گرفته می‌شود تا اجرای دوباره‌ی این اسکریپت
+  // خط کامنت تکراری جا نگذارد (قبلاً هر بار یکی اضافه می‌شد).
+  const re = /(?:\/\/ ---------- پروژه‌های تازه‌ی اینترنت اشیا \(ساخته‌شده با scripts\/build-iot-projects\.js\) ----------\r?\n)?\/\/ IOT_EXTRA_BEGIN[\s\S]*?\/\/ IOT_EXTRA_END\r?\n?/;
   if (re.test(iot)) iot = iot.replace(re, block);
   else iot = iot.replace(/\r?\n?$/, '') + eol + eol + block;
   if (!DRY) fs.writeFileSync(iotPath, iot);

@@ -19,6 +19,8 @@ jobs:
         run: npm run check
       - name: تست‌های واحد
         run: npm test
+      - name: بررسی پوشش فهرست صحنه‌ها و داده‌ی IoT
+        run: node scripts/check-data.js | tail -25
 
   smoke:
     runs-on: ubuntu-latest
@@ -59,7 +61,7 @@ jobs:
           set +e
           npm run live
           code=$?
-          if [ "$code" = "2" ]; then echo "مرورگر در دسترس نبود — آزمون زنده رد شد"; exit 0; fi
+          if [ "$code" = "2" ]; then echo "مرورگر یا WebSocket بومی Node در دسترس نبود — آزمون زنده رد شد"; exit 0; fi
           exit $code
       - name: لاگ سرور در صورت خطا
         if: failure()

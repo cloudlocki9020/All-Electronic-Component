@@ -3020,17 +3020,6 @@ async function iotRouter(arg) {
 }
 
 // ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
-// ---------- پروژه‌های تازه‌ی اینترنت اشیا (ساخته‌شده با scripts/build-iot-projects.js) ----------
 // IOT_EXTRA_BEGIN
 IOT_PROJECTS.push(
   {
