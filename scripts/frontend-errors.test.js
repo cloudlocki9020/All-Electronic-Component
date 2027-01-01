@@ -5,7 +5,7 @@
 // حذف کرد، همین آزمون بشکند.
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const faults = fs.readFileSync(path.join(root, 'public/js/faults.js'), 'utf8');
 const parts = fs.readFileSync(path.join(root, 'public/js/parts.js'), 'utf8');
@@ -90,4 +90,57 @@ test('هیچ‌کدام از سه فایل fetch بی‌catch ندارند', () 
       }
     });
   }
+});
+
+// ── کارگاه: کدخوان قطعه و واحدها (bench.js) ─────────────────────────────
+test('bench: کد مقاومت ۴رقمی با R و کد بی‌معنا', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/bench.js'), 'utf8');
+  const cut = src.indexOf('function benchCalc');
+  const sb = vm.createContext({ console });
+  vm.runInContext(src.slice(0, cut) + ';globalThis.__B={benchResCode,benchCapCode,benchIndCode,benchNum};', sb, { timeout: 4000 });
+  const B = sb.__B;
+  // 4R70 پیش‌تر به شاخه‌ی سه‌رقمی می‌افتاد و ۰.۷ را دور می‌ریخت
+  assert.strictEqual(B.benchResCode('4R70').v, 4.7);
+  assert.strictEqual(B.benchResCode('10R5').v, 10.5);
+  assert.strictEqual(B.benchResCode('4R7').v, 4.7);
+  assert.strictEqual(B.benchResCode('R47').v, 0.47);
+  // «12345» کد مقاومت نیست
+  assert.strictEqual(B.benchResCode('12345'), null);
+  // کد خازن صفر بی‌معناست
+  assert.strictEqual(B.benchCapCode('000'), null);
+  // سلف با متن غیرعددی
+  assert.strictEqual(B.benchIndCode('abc'), null);
+});
+
+test('bench: واحد زمان و توان در benchNum', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/bench.js'), 'utf8');
+  const cut = src.indexOf('function benchCalc');
+  const sb = vm.createContext({ console });
+  vm.runInContext(src.slice(0, cut) + ';globalThis.__B={benchNum};', sb, { timeout: 4000 });
+  const B = sb.__B;
+  // «ms» نشانه‌ی کامل است نه m + s
+  assert.strictEqual(B.benchNum('500ms'), 0.5);
+  assert.strictEqual(B.benchNum('2s'), 2);
+  assert.strictEqual(B.benchNum('10m'), 0.01);
+  assert.strictEqual(B.benchNum('10M'), 10000000);
+  assert.strictEqual(B.benchNum('4.7k'), 4700);
+});
+
+// ── نقشه‌ی اتصال IoT: یکتایی نقاط و ایندکس‌سازی ───────────────────────────
+test('iot: نقشه‌ی اتصال برای پروژه‌های با پایه‌ی تکراری نقطه‌ی اتصال جدا می‌دهد', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/iot.js'), 'utf8');
+  const cut = src.indexOf('// ---------- صفحه‌ی فهرست پروژه‌ها');
+  const sb = vm.createContext({ console });
+  vm.runInContext(src.slice(0, cut) + ';globalThis.__I={iotWireSVG,IOT_PROJECTS};', sb, { timeout: 8000 });
+  const I = sb.__I;
+  assert.ok(I.IOT_PROJECTS.length >= 20, 'فهرست پروژه‌ها خوانده نشد: ' + I.IOT_PROJECTS.length);
+  // smart-led دو سیم به یک ماژول با نام پایه‌ی یکسان دارد (GND) — باید دو نقطه‌ی جدا بگیرند
+  const p = I.IOT_PROJECTS.find(x => x.id === 'smart-led');
+  const svg = I.iotWireSVG(p);
+  const circles = [...svg.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="3"/g)].map(m => m[1] + ',' + m[2]);
+  assert.strictEqual(circles.length, p.wires.length * 2, 'هر سیم باید دو سر داشته باشد');
+  assert.strictEqual(new Set(circles).size, circles.length, 'نقاط اتصال نباید روی هم بیفتند');
+  // همه‌ی پروژه‌ها باید نقشه‌ی سالم بدهند (نه undefined/خطا)
+  const bad = I.IOT_PROJECTS.filter(x => { try { return I.iotWireSVG(x).length < 200; } catch { return true; } }).map(x => x.id);
+  assert.strictEqual(bad.length, 0, 'پروژه‌های با نقشه‌ی خراب: ' + bad.slice(0, 5).join(', '));
 });
