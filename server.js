@@ -86,6 +86,20 @@ app.use((req, res, next) => {
   if (sec.crossOrigin(req, host)) return res.status(403).json({ error: 'درخواست از مبدأ نامعتبر رد شد.' });
   next();
 });
+// CORS: فقط دامنه‌های فهرست‌شده در CORS_ORIGINS (کاما جدا) پاسخ Access-Control-Allow-Origin می‌گیرند.
+// پیش‌فرض خالی است یعنی هیچ دامنه‌ی بیرونی اجازه‌ی صدا زدن API را ندارد (هم‌مبدأ بودن کافی است).
+const CORS_ORIGINS = String(process.env.CORS_ORIGINS || '');
+app.use((req, res, next) => {
+  const o = sec.corsOrigin(req, CORS_ORIGINS);
+  if (!o) return next();
+  res.set('Access-Control-Allow-Origin', o);
+  res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.set('Access-Control-Max-Age', '600');
+  res.set('Vary', 'Origin');
+  if (req.method === 'OPTIONS') return res.status(204).end();
+  next();
+});
 // محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
 // سقف پایدار: شمارنده در MongoDB است (نه در حافظه‌ی پروسه)؛ با ری‌استارت صفر نمی‌شود و
 // بین چند نمونه/پروسه هم مشترک است. پنجره‌ی ثابت با یک دستور اتمیک.
@@ -131,7 +145,17 @@ app.use('/api', async (req, res, next) => {
   next();
 });
 // بدنه‌ی جیسون: سقف ۲۰۰ کیلوبایت و پاک‌سازی عمیق (حذف کلیدهای خطرناک مثل __proto__ و نویسه‌های کنترلی)
+// رد سریع بدنه‌ی بزرگ پیش از پارس کامل (DoS): اگر Content-Length از سقف بیشتر باشد، ۴۱۳ بی‌درنگ
+app.use((req, res, next) => {
+  if (sec.tooLarge(req, 200 * 1024)) return res.status(413).json({ error: 'حجم درخواست بیش از حد مجاز است.' });
+  next();
+});
 app.use(express.json({ limit: '200kb' }));
+// خطای JSON خراب یا بدنه‌ی بزرگ: پاسخ روشن و کد درست (۴۰۰/۴۱۳) به‌جای رسیدن به هندلر عمومی
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'بدنه‌ی JSON نامعتبر است.' });
+  next(err);
+});
 app.use((req, res, next) => {
   if (req.body && typeof req.body === 'object') req.body = sec.sanitizeBody(req.body);
   next();
@@ -256,7 +280,7 @@ const FAULTS_BY_TRACK = t => {
   if (!trackListCache.has(t)) trackListCache.set(t, FAULTS.filter(f => trackOf(f) === t));
   return trackListCache.get(t);
 };
-app.get('/api/parts', (req, res) => sendCached(req, res, PARTS));
+app.get('/api/parts', limit(120, 60e3), (req, res) => sendCached(req, res, PARTS));
 // درس‌های خطایابی: faults.js (پایه) + faults2.js (رفع عیب بوردها)
 // درس‌های خطایابی: همه‌ی فایل‌های content/parts/faults*.js خودکار بارگذاری می‌شوند
 // (قبلاً هر فایل دستی require می‌شد و افزودن فایل تازه یادآوری دستی لازم داشت)
@@ -464,7 +488,7 @@ app.get('/api/faults/summary', (req, res) => {
   FAULTS.forEach(f => { const k = trackOf(f); by[k] = (by[k] || 0) + 1; });
   sendCached(req, res, { total: FAULTS.length, tracks: by });
 });
-app.get('/api/faults', (req, res) => {
+app.get('/api/faults', limit(120, 60e3), (req, res) => {
   const t = String(req.query.track || '').trim();
   if (!t || t === 'all') return sendCached(req, res, FAULTS);
   if (!TRACK_META.tracks.includes(t)) return res.status(400).json({ error: 'مسیر نامعتبر' });
@@ -554,7 +578,7 @@ app.post('/api/score', auth, async (req, res) => {
   await User.updateOne({ _id: req.user._id }, { $max: { ['stars.' + slug]: n }, $addToSet: { done: slug } });   // اتمیک، و فقط بهترین نتیجه می‌ماند
   await touch(req.user); res.json({ ok: true, stars: n });
 });
-app.get('/api/leaderboard', async (req, res) => {
+app.get('/api/leaderboard', limit(60, 60e3), async (req, res) => {
   const us = await User.find({}, 'username stars');
   const rows = us.map(u => ({ username: u.username, total: Object.values(u.stars || {}).reduce((a, b) => a + b, 0), missions: Object.keys(u.stars || {}).length }))
     .filter(u => u.total).sort((a, b) => b.total - a.total);
@@ -585,7 +609,7 @@ app.post('/api/feedback', limit(8, 15 * 60e3), async (req, res) => {
 // ---- سرفصل‌های دوره (قابل ویرایش از پنل مدیریت؛ در نبود آن، نسخه‌ی پیش‌فرض سایت نشان داده می‌شود) ----
 app.get('/api/syllabus', async (_, res) => { const d = await Setting.findOne({ key: 'syllabus' }); res.json({ value: d ? d.value : null }); });
 // شمارش برای صفحه‌ی «درباره‌ی پروژه» (بدون افشای سؤال‌ها)
-app.get('/api/counts', async (_, res) => { try { res.json({ faults: FAULTS.length, parts: PARTS.length, questions: await Question.countDocuments() }); } catch { res.json({ faults: FAULTS.length, parts: PARTS.length }); } });
+app.get('/api/counts', limit(120, 60e3), async (_, res) => { try { res.json({ faults: FAULTS.length, parts: PARTS.length, questions: await Question.countDocuments() }); } catch { res.json({ faults: FAULTS.length, parts: PARTS.length }); } });
 const SYL_ST = ['full', 'part', 'none'];
 async function validateSyllabus(v) {
   if (!Array.isArray(v) || !v.length || v.length > 30) return 'سرفصل‌ها باید آرایه‌ای از ۱ تا ۳۰ بخش باشد.';
@@ -798,7 +822,9 @@ app.use((req, res, next) => {
 // خطاهای پیش‌بینی‌شده و پیش‌بینی‌نشده: پاسخ JSON تمیز، بدون افشای stack
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  const bad = err.type === 'entity.parse.failed' || err.type === 'entity.too.large';
+  // درخواست سنگین‌تر از سقف (۴۱۳): پاسخ روشن‌تر و کد درست به‌جای «درخواست نامعتبر»
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'حجم درخواست بیش از حد مجاز است.' });
+  const bad = err.type === 'entity.parse.failed';
   // دیتابیس از کار افتاده: ۵۰۳ (سرویس در دسترس نیست) با پیام روشن، نه ۵۰۰ مبهم.
   // جزئیات خطا فقط در لاگ سرور می‌ماند.
   const dbDown = err && (err.name === 'MongooseError' || err.name === 'MongoServerSelectionError'
