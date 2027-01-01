@@ -205,6 +205,42 @@ HTML با متن `Cannot GET /js/nope.js` می‌داد (نشت اطلاعات �
   و نصب‌یک‌باره‌ی قلاب صحنه.
 - `npm run check` → **۱۴۶۱۷ بررسی، ۰ خطا** · `smoke` ۷۶/۰ · `live` ۲۹/۰.
 
+### 🧰 فهرست درس‌ها و قطعه‌ها (faults.js / parts.js / parts-core.js)
+
+**۱) شمارش چیپ‌های دسته/برد/سطح در هر رندر کل فهرست را می‌گشت.** در `faultsPage` برای هر ۶ چیپ
+دسته `list.filter(f => catOfFault(f).id === c.id)` و در `repairPage` برای ۷ چیپ پله و ۱۰ چیپ مهارت
+`mine.filter(...)` با `REPAIR_GROUPS.find` داخلش اجرا می‌شد — اندازه‌گیری: **۲۵۱ms** برای یک رندر
+شمارش دسته. حالا `catCount` / `gCount` / `stairCount` / `skillCount` یک‌بار ساخته می‌شوند.
+همین کار در `partsPage` برای ۱۲ چیپ دسته و ۵ چیپ برد (`catCount`, `boardCount`).
+
+**۲) `dn.includes(f.id)` در هر کارت** (روی ۶۶۲ درس و ۶۴ گروه) → `Set`. در `repairPage` این Set
+باید بالای تابع ساخته شود؛ نسخه‌ی اول داخل `drawRG` بود و رندر اولیه با
+`ReferenceError: Cannot access 'dnSet' before initialization` می‌شکست (آزمون زنده گرفتش).
+
+**۳) `searchParts` متن نرمال‌شده‌ی هر ۶۶۵ قطعه را در هر کلید جستجو دوباره می‌ساخت**
+(`pnorm` روی fa/en/code/desc/tags/alt + `tight` + چهار `pnorm` دیگر برای هر قطعه).
+اندازه‌گیری: ۲۰ بار جستجوی «خازن» **۲۸۱ms** → **۳۹ms** با کش `WeakMap` روی خود شیء قطعه
+(با فهرست تازه خودش دور می‌ریزد). نتیجه بایت‌به‌بایت همان قبلی است (آزمون هم‌ارزی اضافه شد).
+
+**۴) محافظ ترتیب بارگذاری در `faultPage` / `faultsPage` / `repairPage` / `partPage` / `partsPage`**
+با `window.__fltPageSeq` / `__partPageSeq` (همان باگی که در `upsmap` بسته شد: رفتن به مسیر
+دیگر در میانه‌ی `await faultsLoad()` صفحه را بازنویسی می‌کرد).
+
+**۵) `fltQuiz`: تایمر ۹۰۰ms بین سؤال‌ها** اگر کاربر از صفحه می‌رفت روی جعبه‌ی جداشده می‌نوشت و با
+برگشت سریع دو تایمر هم‌زمان می‌شدند — حالا `clearTimeout` + بررسی `isConnected`.
+
+**۶) دانلود دیتاشیت (`#pds`)**: `a.click()` روی لینکی که به سند اضافه نشده بود و
+`revokeObjectURL` بلافاصله پس از کلیک (در فایرفاکس/Safari دانلود را قطع می‌کند). حالا لینک
+موقتاً به `body` می‌چسبد، `remove()` می‌شود و `revoke` با تأخیر ۴ ثانیه است.
+
+**۷) `document.getElementById('fq')` / `('pq')` در دکمه‌ی «پاک کردن فیلترها»** بدون بررسی null —
+اگر رندر دوباره شده بود `TypeError` می‌داد. محافظت شد.
+
+### ✅ آزمون‌های این دور
+- `npm test` از ۱۱۱ به **۱۱۴**: هم‌ارزی `searchParts` با نسخه‌ی بی‌کش، شمارش یک‌باره و ترتیب
+  تعریف `dnSet`، و چسبیدن لینک دانلود به سند.
+- `npm run check` → **۱۴۶۱۷ بررسی، ۰ خطا** · `smoke` ۷۶/۰ · `live` ۲۹/۰ · `postdeploy` ۴۳/۴۳.
+
 ### 🚦 تأیید پس از دیپلوی
 - `scripts/postdeploy.js` + `npm run postdeploy -- https://example.com`: نسخه‌ی زنده را از بیرون
   در **۴۳ بررسی / ۸ دسته** چک می‌کند — زنده بودن (`/healthz`، `/api/health`، `uptime`، شمارش
