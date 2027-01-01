@@ -13,7 +13,8 @@
     "backup": "node scripts/backup.js backup",
     "restore": "node scripts/backup.js restore",
     "backup:list": "node scripts/backup.js list",
-    "backup:verify": "node scripts/backup.js verify"
+    "backup:verify": "node scripts/backup.js verify",
+    "test:nightly": "node scripts/nightly-tests.js"
   },
   "dependencies": {
     "express": "^4.19.2",
