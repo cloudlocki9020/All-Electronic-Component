@@ -474,12 +474,12 @@ app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/
   const m = SEO.metaFor(p);
   if (!m) return next();   // مسیر ناشناخته: ادامه به فایل‌های ثابت/۴۰۴
   if (isCrawler(req)) {
-    const html = SEO.renderPage(p);
+    const html = SEO.renderPage(p, originOf(req));
     if (html) { res.set('Cache-Control', 'public, max-age=300'); res.type('html').send(html); return; }
   }
   // کاربر عادی: همان index.html (با متاتگ‌های درست همین مسیر تا قبل از اجرای اسکریپت هم درست باشد)
   res.set('Cache-Control', 'no-cache');
-  const shell = SEO.renderShell(p);
+  const shell = SEO.renderShell(p, originOf(req));
   if (shell) return res.type('html').send(shell);
   res.sendFile(require('path').join(__dirname, 'public/index.html'));
 });
@@ -831,7 +831,7 @@ app.use((req, res, next) => {
   if (req.method !== 'GET' || req.path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(req.path)) return next();
   res.status(404).set('Cache-Control', 'no-cache');
   const m404 = { title: 'صفحه پیدا نشد', desc: 'این صفحه در آکادمی الکترونیک وجود ندارد.', canonical: '/', noindex: true };
-  let html = SEO.renderShellMeta ? SEO.renderShellMeta(m404) : null;
+  let html = SEO.renderShellMeta ? SEO.renderShellMeta(m404, originOf(req)) : null;
   if (!html) html = '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>۴۰۴ · آکادمی الکترونیک</title><meta name="robots" content="noindex,follow"></head><body><main id="app"><h1>۴۰۴</h1><p>این صفحه پیدا نشد. <a href="/">بازگشت به خانه</a></p></main></body></html>';
   res.type('html').send(html);
 });
