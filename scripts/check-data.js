@@ -562,6 +562,18 @@ console.log(`  ${jsFiles.length} فایل`);
     ['درس رفع عیب بورد', nf(faults.length), 'تعداد درس‌های رفع عیب'],
     ['پروژه‌ی اینترنت اشیا', nf(iotCount), 'تعداد پروژه‌های IoT']
   ];
+  // ترتیب نسخه‌های CHANGELOG باید نزولی باشد (تازه‌ترین بالا) — یک بار بخش‌های
+  // 1.6.1 تا 1.6.7 اشتباهاً به انتهای فایل اضافه شدند و کسی ندید.
+  {
+    const ch = fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8');
+    const vs = [...ch.matchAll(/^## \[([\d.]+)\]/gm)].map(m => m[1].split('.').map(Number));
+    let sorted = true;
+    for (let i = 1; i < vs.length; i++) {
+      const a = vs[i - 1], b = vs[i];
+      if (a[0] < b[0] || (a[0] === b[0] && (a[1] < b[1] || (a[1] === b[1] && a[2] < b[2])))) { sorted = false; break; }
+    }
+    ok(sorted, 'CHANGELOG: ترتیب نسخه‌ها نزولی نیست — تازه‌ترین باید بالا باشد');
+  }
   // شمارش کل بررسی‌ها در README باید با واقعیت یکی باشد (اگر بررسی تازه‌ای اضافه شد و
   // README به‌روز نشد، همین‌جا گیر می‌افتد)
   const checksNum = rd.match(/از ([۰-۹,]+) بررسی `npm run check`/);
