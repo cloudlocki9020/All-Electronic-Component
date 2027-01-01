@@ -139,20 +139,34 @@ const rateHit = async (key, max, windowMs) => {
 const countHit = async (key, max, windowMs) => {
   try { return await rateHit(key, max, windowMs); } catch { return memHit(key, max, windowMs); }
 };
-// محدودیت درخواست‌ها: ۱۰ تلاش ناموفق ورود/ثبت‌نام در ۱۵ دقیقه برای هر IP (بازخورد ۸ و تصحیح آزمون ۴۰)
-const limit = (max, ms) => async (req, res, next) => {
-  if (!(await countHit('lim:' + req.ip + req.path, max, ms))) {
-    res.set('Retry-After', String(Math.ceil(ms / 1000)));
-    return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
-  }
-  next();
+// محدودیت درخواست‌های گران‌قیمت (بازخورد ۸ و تصحیح آزمون ۴۰ و …): پنجره‌ی ثابت در حافظه‌ی پروسه.
+// پیش‌تر در MongoDB شمرده می‌شد و هر درخواست یک findOneAndUpdate اضافه می‌خورد (حتی وقتی
+// درخواست بعدی ۴۲۹ می‌گرفت). حالا O(1) در حافظه با سقف کلید ثابت — بدون رفت‌وبرگشت دیتابیس.
+// این سقف‌ها جدا از سقف کلی API_RPM هستند (بازخورد و تصحیح آزمون سقف خودشان را دارند).
+const limit = (max, ms) => {
+  const limiter = sec.makeLimiter({ max, windowMs: ms, maxKeys: MEM_KEYS_MAX });
+  return (req, res, next) => {
+    const r = limiter(req.ip + req.path);
+    if (!r.ok) {
+      res.set('Retry-After', String(r.retryAfter || Math.ceil(ms / 1000)));
+      return res.status(429).json({ error: 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' });
+    }
+    next();
+  };
 };
 // سقف کلی: هر IP حداکثر ۳۰۰ درخواست API در دقیقه؛ جلوی اسکریپت‌های سؤال‌پیچ و مصرف بی‌رویه‌ی دیتابیس را می‌گیرد
 const API_RPM = Number(process.env.API_RPM) > 0 ? Number(process.env.API_RPM) : 300;   // با API_RPM قابل تنظیم (۰ یا منفی = بی‌سقف)
-app.use('/api', async (req, res, next) => {
+// این سقف در حافظه‌ی پروسه شمرده می‌شود (makeLimiter)، نه در MongoDB:
+// ۱) هر بازدید صفحه چند درخواست API می‌زند (/api/me، /api/faults، /api/parts، /api/counts، /api/syllabus)؛
+//    شمارش در دیتابیس یعنی یک findOneAndUpdate اضافه برای هر درخواست، حتی وقتی پاسخ از کش می‌آید (۳۰۴).
+// ۲) سقفِ ضدحمله‌ی DoS خودش نباید به دیتابیس وابسته باشد: اگر دیتابیس بخوابد، محدودکننده هم از کار می‌افتد.
+// ۳) الگوریتم پنجره‌ی ثابتِ O(1) با سقف کلید ثابت (۵۰۰۰) — رشد حافظه‌ی بی‌مرز ندارد.
+const apiLim = sec.makeLimiter({ max: API_RPM > 0 ? API_RPM : 1, windowMs: 60e3, maxKeys: MEM_KEYS_MAX });
+app.use('/api', (req, res, next) => {
   if (!(API_RPM > 0)) return next();
-  if (!(await countHit('api:' + req.ip, API_RPM, 60e3))) {
-    res.set('Retry-After', '60');
+  const r = apiLim(req.ip);
+  if (!r.ok) {
+    res.set('Retry-After', String(r.retryAfter || 60));
     return res.status(429).json({ error: 'درخواست‌های زیاد؛ کمی بعد دوباره امتحان کنید.' });
   }
   next();
@@ -444,7 +458,15 @@ const originOf = req => {
   return proto + '://' + host;
 };
 app.get('/robots.txt', (req, res) => { res.type('text/plain; charset=utf-8'); res.send(SEO.robots(originOf(req))); });
-app.get('/sitemap.xml', (req, res) => { res.type('application/xml; charset=utf-8'); res.send(SEO.sitemap(originOf(req))); });
+// sitemap برای ۱۵۰۰ نشانی روی هر درخواست ساخته می‌شد؛ حالا به ازای هر مبنای دامنه ۵ دقیقه کش می‌شود
+// (مبنای دامنه بخشی از کلید است تا چند دامنه/پورت نشانی درست خودشان را بگیرند)
+const sitemapCache = new Map();
+app.get('/sitemap.xml', (req, res) => {
+  const base = originOf(req), now = Date.now();
+  let hit = sitemapCache.get(base);
+  if (!hit || now - hit.at > 300e3) { hit = { at: now, xml: SEO.sitemap(base) }; sitemapCache.set(base, hit); if (sitemapCache.size > 8) sitemapCache.delete(sitemapCache.keys().next().value); }
+  res.type('application/xml; charset=utf-8').set('Cache-Control', 'public, max-age=300').send(hit.xml);
+});
 app.get(['/favicon.ico', '/apple-touch-icon.png'], (_, res) => res.sendFile(require('path').join(__dirname, 'public/icon-192.png')));
 // فایل‌های سئوی کمکی: فهرست پروژه‌های IoT به‌صورت JSON (ساده برای خزنده‌ها و ابزارها) و
 // نقشه‌ی سایت بخش‌ها (sitemap-index) که هر بخش را جدا معرفی می‌کند تا خزنده‌ها راحت‌تر بخوانند
@@ -622,23 +644,28 @@ app.post('/api/feedback', limit(8, 15 * 60e3), async (req, res) => {
 // ---- سرفصل‌های دوره (قابل ویرایش از پنل مدیریت؛ در نبود آن، نسخه‌ی پیش‌فرض سایت نشان داده می‌شود) ----
 // سرفصل‌ها از دیتابیس می‌آید ولی کم عوض می‌شود؛ ۳۰ ثانیه در حافظه کش می‌شود تا هر بازدید
 // یک کوئری MongoDB نخورد (و حمله‌ی پرسش‌گر به دیتابیس نرسد).
-let sylCache = { at: 0, value: null };
+let sylCache = { at: 0, value: null, failed: false };
 app.get('/api/syllabus', limit(120, 60e3), async (req, res) => {
   if (Date.now() - sylCache.at < 30e3) return sendCached(req, res, { value: sylCache.value });
-  const d = await Setting.findOne({ key: 'syllabus' });
-  sylCache = { at: Date.now(), value: d ? d.value : null };
+  // خطای دیتابیس: سرفصل قابلیت جانبی است، پس ۵۰۳ نه — آخرین نسخه‌ی کش‌شده برمی‌گردد.
+  // failed یادش می‌ماند تا وقتی دیتابیس برگشت، فوراً دوباره تلاش شود (نه ۳۰ ثانیه صبر با نسخه‌ی کهنه).
+  try {
+    const d = await Setting.findOne({ key: 'syllabus' });
+    sylCache = { at: Date.now(), value: d ? d.value : null, failed: false };
+  } catch { sylCache = { at: 0, value: sylCache.value, failed: true }; }
   sendCached(req, res, { value: sylCache.value });
 });
 // شمارش برای صفحه‌ی «درباره‌ی پروژه» (بدون افشای سؤال‌ها)
 // شمارش سؤال‌ها هم روی هر درخواست کوئری می‌خورد؛ ۳۰ ثانیه کش می‌شود (عدد کم عوض می‌شود)
 let cntCache = { at: 0, questions: null };
-app.get('/api/counts', limit(120, 60e3), async (_, res) => {
+app.get('/api/counts', limit(120, 60e3), async (req, res) => {
   if (cntCache.questions === null || Date.now() - cntCache.at > 30e3) {
     try { cntCache = { at: Date.now(), questions: await Question.countDocuments() }; } catch { cntCache = { at: Date.now(), questions: cntCache.questions }; }
   }
   const out = { faults: FAULTS.length, parts: PARTS.length };
   if (cntCache.questions !== null) out.questions = cntCache.questions;
-  res.json(out);
+  // کش کوتاه + ETag: بازدید دوم ۳۰۴ می‌گیرد (هم‌خانه و هم /about این را صدا می‌زنند)
+  sendCached(req, res, out);
 });
 const SYL_ST = ['full', 'part', 'none'];
 async function validateSyllabus(v) {
@@ -755,12 +782,13 @@ app.get('/api/exam', async (req, res) => {
   res.json([...base, ...mine.slice(0, 3)]);
 });
 // آزمونِ یک مسیر از چه سؤال‌هایی ساخته می‌شود؟ (برای صفحه‌ی آزمون و آزمون پایان هر مسیر)
-app.get('/api/exam/tracks', (_, res) => res.json({
+const EXAM_TRACKS_JSON = {
   tracks: EXAM_TRACKS.map(id => ({ id, count: EXAM_BANK.filter(x => x.track === id).length })),
   // سؤال‌های قطعه‌ها با شناسه‌ی p: شروع می‌شوند و مسیرشان «قطعه‌ها» است
   part: EXAM_BANK.filter(x => x.id[0] === 'p').length,
   bank: EXAM_BANK.length
-}));
+};
+app.get('/api/exam/tracks', (req, res) => sendCached(req, res, EXAM_TRACKS_JSON));
 app.get('/api/exam/review', auth, async (req, res) => {
   const ids = new Set(req.user.wrong || []);
   res.json(pickExam(10, x => ids.has(x.id)));
