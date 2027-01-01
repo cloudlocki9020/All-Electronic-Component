@@ -1,5 +1,23 @@
+# وابستگی‌ها در تصویر نصب می‌شوند، نه از میزبان کپی
 node_modules
+npm-debug.log*
+
+# مخزن و فایل‌های محیطی/رمز
 .git
+.gitignore
 .env
+.env.*
+!.env.example
+
+# CI و پیش‌نمایش در تصویر لازم نیستند
+# (scripts لازم است: server.js در CONTENT_DATES فایل‌های scripts/iot-extra-N.js را می‌خواند)
+.github
+preview
+
+# مستندات و فایل‌های کاری
 *.zip
 *.log
+*.txt
+AUDIT-*.md
+RELEASE-NOTES-FA.md
+CHANGELOG.md
