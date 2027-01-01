@@ -1010,6 +1010,20 @@ HTML با متن `Cannot GET /js/nope.js` می‌داد (نشت اطلاعات �
   - هیچ `await fetch` بی‌`catch` در این سه فایل نماند
 - `npm test` از ۹۱ به **۱۰۴** آزمون رسید.
 
+### 🚦 تأیید پس از دیپلوی
+- `scripts/postdeploy.js` + `npm run postdeploy -- https://example.com`: نسخه‌ی زنده را از بیرون
+  در **۴۳ بررسی / ۸ دسته** چک می‌کند — زنده بودن (`/healthz`، `/api/health`، `uptime`، شمارش
+  درس‌ها/قطعه‌ها)، ۷ صفحه‌ی اصلی با `<title>`، هدرهای امنیتی (CSP، `frame-ancestors`،
+  `script-src 'self'` بدون `unsafe-eval`، `worker-src`، `Permissions-Policy`، HSTS فقط روی https،
+  نبودِ `X-Powered-By`)، سئو (`canonical` مطلق، `meta description`، `og:title`، `robots.txt`
+  با `/api/` بسته، `sitemap.xml`)، فشرده‌سازی gzip/br و `Cache-Control`، PWA (`sw.js` با نسخه،
+  `manifest.json`، آیکون)، API (`/api/counts`، `/api/exam` ۱۰ سؤال و **نبودِ پاسخ درست**،
+  ۴۰۰ مسیر نامعتبر، ۴۰۴ متنی فایل ناموجود، ۴۰۵ با `Allow`) و صفحه‌ی ۴۰۴ واقعی با `noindex`.
+- اگر سرور اصلاً جواب ندهد، پیش از ۴۱ بررسی دیگر با یک خط پیام روشن تمام می‌شود و کد خروج ۱ می‌دهد؛
+  اگر `/api/health` ۵۰۳ بدهد، راهنمای «اتصال `MONGO_URI` را بررسی کنید» چاپ می‌شود.
+- متغیرها: `TIMEOUT` (پیش‌فرض ۱۵۰۰۰ms)، `QUIET=1`.
+- نتیجه‌ی اجرا روی سرور محلی: **۴۳/۴۳ سبز در ۲۰۹ میلی‌ثانیه**.
+
 ### ✅ آزمون‌های پایانی (روی سرور واقعی، MongoDB واقعی)
 | آزمون | نتیجه |
 |---|---|
