@@ -161,6 +161,22 @@ function seoForRoute(r) {
       };
     }
   }
+  if (n === 'iot') {
+    const base = { title: 'پروژه‌های اینترنت اشیا (IoT)', desc: 'پروژه‌های کامل اینترنت اشیا با آردوینو، ESP32 و رزبری پای: نقشه‌ی اتصال، ماژول‌ها، سورس کد و مراحل ساخت.', type: 'website' };
+    if (!arg) return { ...base, canonical: '/iot', crumbs: [['خانه', '/'], ['پروژه‌های IoT', '/iot']], jsonld: null };
+    const P = (typeof IOT_PROJECTS !== 'undefined') ? IOT_PROJECTS.find(x => x.id === arg) : null;
+    if (!P) return { ...base, canonical: '/iot', noindex: true };
+    return {
+      title: P.t, desc: seoClip(P.desc, 160), canonical: '/iot/' + P.id, type: 'article',
+      crumbs: [['پروژه‌های IoT', '/iot'], [P.t, '/iot/' + P.id]],
+      jsonld: [{
+        '@context': 'https://schema.org', '@type': 'HowTo', name: P.t, description: seoClip(P.desc, 300), inLanguage: 'fa-IR',
+        tool: P.modules.map(m => ({ '@type': 'HowToTool', name: m })),
+        step: P.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.t, text: s.d })),
+        totalTime: 'PT45M', url: seoAbs('/iot/' + P.id)
+      }]
+    };
+  }
   if (n === 'cert') return { title: SEO.static['/cert'].title, desc: SEO.static['/cert'].desc, canonical: '/cert', noindex: true };
   // مسیر ناشناخته یا آرگومان ناموجود (مثلاً /faults/no-such-lesson) همان صفحه‌ی ۴۰۴ است:
   // سرور noindex می‌دهد، پس بعد از render هم نباید به index,follow برگردد (soft 404)

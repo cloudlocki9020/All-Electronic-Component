@@ -158,7 +158,8 @@ app.use((req, res, next) => {
       gzCache.set(key, rec);
     } catch { return next(); }
   }
-  res.set('Cache-Control', /\.json$/i.test(req.path) ? 'public, max-age=3600' : 'public, max-age=3600');
+  // js/css: همیشه با سرور دوباره چک می‌شود (must-revalidate) تا بعد از هر تغییر کد، کاربر نسخه‌ی کهنه نبیند
+  res.set('Cache-Control', 'no-cache');
   res.set('Content-Type', /\.css$/i.test(req.path) ? 'text/css; charset=utf-8' : /\.json$/i.test(req.path) ? 'application/json; charset=utf-8' : 'application/javascript; charset=utf-8');
   res.set('Content-Encoding', 'gzip');
   res.set('Vary', 'Accept-Encoding');
@@ -173,7 +174,8 @@ app.use(express.static('public', {
     if (filePath.endsWith('index.html')) { res.set('Cache-Control', 'no-cache'); return; }
     // فونت‌ها و آیکن‌ها سال‌ها ثابت‌اند: کش طولانی تا برگشت بازدیدکننده‌ی بعدی بدون دانلود دوباره باشد
     if (/\.(woff2|png|ico|svg)$/i.test(filePath)) { res.set('Cache-Control', 'public, max-age=31536000, immutable'); return; }
-    if (/\.(css|js|json)$/i.test(filePath)) res.set('Cache-Control', 'public, max-age=3600');
+    // کد و استایل و داده‌ی آکادمی با هر انتشار عوض می‌شود؛ ETag می‌آید و مرورگر نسخه‌ی تازه را می‌گیرد
+    if (/\.(css|js|json)$/i.test(filePath)) res.set('Cache-Control', 'no-cache');
   }
 }));
 
@@ -272,9 +274,31 @@ const CONTENT_DATES = (() => {
   } catch { /* بی‌اثر: sitemap به امروز برمی‌گردد */ }
   return out;
 })();
+// فهرست سبک پروژه‌های IoT (فقط شناسه/عنوان/توضیح) برای متای صفحه‌ها و sitemap
+const IOT_META = (() => {
+  try {
+    // همان ماژول در sandbox اجرا می‌شود تا فیلدهای کامل (گام‌ها، ماژول‌ها، سورس) برای پیش‌رندر خزنده در دست باشد
+    const vm = require('vm');
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'public/js/iot.js'), 'utf8');
+    if (!/^const IOT_PROJECTS = \[/m.test(src)) return [];
+    const noop = () => ({ style: {}, setAttribute() {}, select() {}, appendChild() {}, addEventListener() {} });
+    const sandbox = {
+      console,
+      document: { createElement: noop, body: { appendChild() {}, removeChild() {} }, execCommand: () => true, querySelector: () => null, querySelectorAll: () => [] },
+      app: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [] },
+      navigator: {}, window: {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }
+    };
+    vm.createContext(sandbox);
+    vm.runInContext(src + ';globalThis.__IOT = IOT_PROJECTS;', sandbox, { timeout: 4000 });
+    const list = sandbox.__IOT;
+    if (!Array.isArray(list)) return [];
+    return list.map(p => ({ id: p.id, t: p.t, desc: p.desc || '', board: p.board || '', level: p.level || '', time: p.time || '', modules: p.modules || [], steps: p.steps || [], code: p.code || '' }));
+  } catch { return []; }
+})();
 const SEO = seoLib.createSeo({
   faults: FAULTS, parts: PARTS, partCats: PART_CATS, levels: LEVEL_INFO, dates: CONTENT_DATES,
-  tracks: { w: TRACK_META.w, board: TRACK_META.board, repair: TRACK_META.repair, meta: TRACK_INFO }
+  tracks: { w: TRACK_META.w, board: TRACK_META.board, repair: TRACK_META.repair, meta: TRACK_INFO },
+  iotProjects: IOT_META
 });
 // فقط خزنده‌های موتور جستجو محتوای پیش‌رندر را می‌گیرند؛ کاربر مرورگر همان اپ را می‌بیند
 const CRAWLER_RE = /(googlebot|bingbot|yandexbot|duckduckbot|baiduspider|applebot|slurp|yeti|sogou|exabot|seznambot|petalbot|gptbot|oai-searchbot|claudebot|perplexitybot|twitterbot|facebookexternalhit|linkedinbot|slackbot|telegrambot|discordbot|whatsapp|embedly|pinterestbot|redditbot|skypeuripreview|vkshare|w3c_validator|lighthouse|pagespeed)/i;
@@ -308,7 +332,7 @@ app.get(/^\/[A-Za-z][A-Za-z0-9/ %-]*$/, (req, res, next) => {
   res.redirect(301, low + q);
 });
 // هر مسیر صفحه (مسیرهای بدون هش): برای خزنده پیش‌رندر، برای کاربر همان index.html با اسکریپت‌های اپ
-app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/upsmap', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
+app.get(['/', '/faults', '/faults/:id', '/parts', '/parts/:en', '/track/:id', '/exam', '/repair', '/about', '/upsmap', '/iot', '/iot/:id', '/board', '/bench', '/project', '/profile', '/login', '/cert', '/admin'], (req, res, next) => {
   if (req.path.startsWith('/api/')) return next();
   const p = partPathOf(req) || SEO.normalize(req.path);
   const m = SEO.metaFor(p);

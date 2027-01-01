@@ -453,7 +453,7 @@ kbd{font:inherit;font-size:.75rem;border:1px solid var(--line);border-bottom-wid
 .flscene .fltscene { border-radius: 0; }
 .flscene .fltscene { width: 320px; max-width: 100%; height: auto; display: block; margin: 0 auto; border-radius: 14px; }
 .flart .fltscene { border-radius: 0; }
-.fltscene text { font-family: Vazirmatn, system-ui, sans-serif; }
+.fltscene text { font-family: Vazirmatn, system-ui, sans-serif; text-align: center; }
 .fltscene [class*="sc-"] { transform-box: fill-box; }
 
 /* پایه‌های مشترک انیمیشن */
@@ -970,7 +970,7 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
 .fltscene .sc-cap-i { opacity: 0; transition: opacity .35s ease; }
 .fltscene .sc-cap-i.sc-on { opacity: 1; }
 .fltscene .sc-cap-i text { direction: rtl; unicode-bidi: plaintext; }
-.fltscene .sc-cap-i .sc-captxt { text-anchor: start; }
+.fltscene .sc-cap-i .sc-captxt { text-anchor: middle; }
 /* در حالت کم‌حرکت فریم‌های خاموش کمی روشن‌تر می‌مانند تا محتوا گم نشود */
 @media (prefers-reduced-motion: reduce) {
   .fltscene .sc-fr.sc-off { opacity: .22; filter: none; }
@@ -1819,3 +1819,69 @@ nav a.cur::before{content:'';position:absolute;right:-16px;top:50%;translate:0 -
   .pchips i { font-size: .7rem; }
   .pbar #prnd { min-height: 44px; }
 }
+
+/* ---------- پروژه‌های اینترنت اشیا (IoT) ---------- */
+.iot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:14px 0}
+.iot-card{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:14px;background:#111a2b;border:1px solid #22314d;text-decoration:none;color:#eef4ff;transition:transform .15s,border-color .15s}
+.iot-card:hover{transform:translateY(-2px);border-color:#4361ee}
+.iot-ic{font-size:22px}
+.iot-card b{font-size:14px;line-height:1.6}
+.iot-meta{font-size:11px;color:#8fa3c4}
+.iot-desc{font-size:12px;color:#b9c8e2;line-height:1.7}
+.iot-tags{display:flex;flex-wrap:wrap;gap:5px}
+.iot-tags i{font-style:normal;font-size:10px;padding:2px 6px;border-radius:6px;background:#1b2740;color:#9db4d8}
+.iot-note{font-size:12px;color:#ffd23f;margin-top:10px}
+.iot-head{margin-bottom:12px}
+.iot-back{font-size:12px;color:#7f96bd;text-decoration:none}
+.iot-badges{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.iot-badges span{font-size:11px;padding:3px 9px;border-radius:8px;background:#1b2740;color:#a9bcdd}
+.iot-mods{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:8px 0 16px}
+.iot-mods li{font-size:12px;padding:4px 9px;border-radius:8px;background:#16203a;border:1px solid #24344f;color:#cfe0ff}
+.iot-wire{background:#0b111c;border-radius:14px;padding:8px;margin:10px 0;overflow-x:auto}
+.iot-svg{width:100%;height:auto;display:block;max-width:560px;margin:0 auto}
+.iot-wire{transition:stroke-width .15s,opacity .15s}
+.iot-svg:hover .iot-wire{opacity:.7}
+.iot-svg:hover .iot-wire:hover{opacity:1;stroke-width:3.2}
+.iot-wt{overflow-x:auto;margin-bottom:16px}
+.iot-dot{display:inline-block;width:14px;height:14px;border-radius:4px}
+.iot-steps{padding-inline-start:18px}
+.iot-steps li{margin-bottom:10px;font-size:13px;line-height:1.8}
+.iot-steps li p{margin:4px 0 0;color:#b9c8e2;font-size:12.5px}
+.iot-code{position:relative;margin:10px 0 18px}
+.iot-code pre{background:#0b111c;border:1px solid #22314d;border-radius:12px;padding:14px;overflow-x:auto;font-size:12px;line-height:1.7;direction:ltr;text-align:left}
+.iot-code code{font-family:ui-monospace,Consolas,monospace;color:#d6e4ff}
+.iot-copy{position:absolute;top:8px;inset-inline-end:8px;font-size:11px;padding:4px 9px;border-radius:8px;background:#1b2740;color:#cfe0ff;border:1px solid #2c3f61;cursor:pointer}
+.iot-copy:hover{background:#24344f}
+.iot-nav{display:flex;justify-content:space-between;gap:10px;margin:16px 0;font-size:12.5px}
+.iot-nav a{color:#8fb0ff;text-decoration:none}
+.iot-legend{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 4px;font-size:11px;color:#8fa3c4}
+.iot-legend span{display:inline-flex;align-items:center;gap:5px}
+.iot-legend i{display:inline-block;width:11px;height:11px;border-radius:3px}
+.iot-safety{margin:6px 0 16px;padding:12px 14px;border-radius:12px;background:#231a10;border:1px solid #5a3f16}
+.iot-safety b{display:block;font-size:12.5px;color:#ffd23f;margin-bottom:6px}
+.iot-safety ul{margin:0;padding-inline-start:18px}
+.iot-safety li{font-size:12px;line-height:1.8;color:#e0cfa8}
+.iot-search{display:flex;align-items:center;gap:10px;margin:12px 0 2px;flex-wrap:wrap}
+.iot-q{flex:1 1 240px;font:inherit;font-size:13px;padding:9px 12px;border-radius:10px;background:#0e1626;border:1px solid #24344f;color:#e8eefc;outline:none}
+.iot-q:focus{border-color:#4361ee;box-shadow:0 0 0 3px rgba(67,97,238,.18)}
+.iot-count{font-size:11.5px;color:#8fa3c4;white-space:nowrap}
+.iot-acts{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 4px}
+.iot-acts a.iot-chip{text-decoration:none;display:inline-block}
+.iot-filter{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 4px}
+.iot-chip{font:inherit;font-size:11.5px;padding:4px 11px;border-radius:8px;background:#16203a;border:1px solid #24344f;color:#a9bcdd;cursor:pointer}
+.iot-chip.cur{background:#4361ee;border-color:#4361ee;color:#fff}
+
+/* ---------- انیمیشن مرحله‌به‌مرحله‌ی پروژه‌های IoT ---------- */
+.iot-steps{display:flex;flex-direction:column;gap:8px;margin:8px 0 14px;padding:0;list-style:none}
+.iot-st{background:#0e1626;border:1px solid #1d2a42;border-left:3px solid #2a3a58;border-radius:10px;padding:9px 12px;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.iot-st:hover{background:#12203a}
+.iot-st.on{border-left-color:#ffd23f;background:#141f36}
+.iot-st b{display:block;font-size:.95rem;color:#e8eefc;margin-bottom:3px}
+.iot-st p{margin:0;color:#93a5c4;font-size:.86rem;line-height:1.75}
+.iot-scene{max-width:420px;margin:6px auto 0;background:#0b111c;border-radius:14px;padding:6px}
+.iot-scene .fltscene{width:100%;max-width:100%;height:auto;display:block;border-radius:10px}
+.iot-scnav{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 4px}
+.iot-scbtn{background:#16233a;color:#cfe0ff;border:1px solid #24365a;border-radius:9px;padding:7px 14px;font-family:inherit;font-size:.85rem;cursor:pointer}
+.iot-scbtn.accent{background:#1f3a6b;border-color:#3a5fa8;color:#fff}
+.iot-scbtn:disabled{opacity:.4;cursor:default}
+.iot-scdots{color:#ffd23f;letter-spacing:2px;font-size:.8rem}

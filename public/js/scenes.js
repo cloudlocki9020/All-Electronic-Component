@@ -135,7 +135,7 @@ function scSVG(aria, frames, caps, top) {
     <rect x="8" y="176" width="304" height="20" rx="10" fill="#0b111c" opacity=".92"/>
     <circle cx="305" cy="186" r="7.5" fill="url(#scaBar)"/>
     <text x="305" y="189.6" text-anchor="middle" font-size="8.6" font-weight="800" fill="#fff">${i + 1}</text>
-    <text class="sc-captxt" x="292" y="186.6" text-anchor="start" font-size="10.2" font-weight="700" fill="#e8eefc">${c}</text>
+    <text class="sc-captxt" x="158" y="186.6" text-anchor="middle" font-size="10.2" font-weight="700" fill="#e8eefc">${c}</text>
   </g>`).join('')}</g>
   ${scBar()}
 </svg>`;
@@ -250,6 +250,17 @@ const SCENE_FILE = {
   adpnp:'scenes48', adpcap:'scenes48', adpmos:'scenes48', adpdio:'scenes48', adpfb:'scenes48', adpcab:'scenes48', adcusb:'scenes48', adppr:'scenes48', adpth:'scenes48', pdneg:'scenes46', pbprot:'scenes47', pbbst:'scenes47', pbchgic:'scenes47', pbcell:'scenes47', mtrhbr:'scenes47', mtrfly:'scenes47', mtrsen:'scenes47', mtrenc:'scenes47', pdbus:'scenes46', pdbus2:'scenes46', bucksw:'scenes46', bucksw2:'scenes46',
   watclean:'scenes46', watclean2:'scenes46', solarchg:'scenes46', thermcam:'scenes46',
   weldfb:'scenes4', weldigbt4:'scenes4', welddrv4:'scenes4', weldout4:'scenes4', pbusb47:'scenes47',
+  // صحنه‌های بخش ۵۶ (اینترنت اشیا) در scenes49.js
+  iotsen:'scenes49', iotrl:'scenes49', iotwf:'scenes49', iotbrown:'scenes49', iotadc:'scenes49', iotmqtt:'scenes49', iotpi:'scenes49', iotota:'scenes49',
+  // صحنه‌های بخش ۵۷ (پروژه‌های IoT: سنسور محیطی و ورودی لمسی) در scenes50.js
+  iotgas:'scenes50', iotair:'scenes50', iotstrip:'scenes50', iotrain:'scenes50', iotlamp:'scenes50', iotflow:'scenes50', iotsms:'scenes50', iotfp:'scenes50', iotpulse:'scenes50',
+  // صحنه‌های بخش ۵۸ (پروژه‌های ۱ تا ۱۳ اینترنت اشیا) در scenes51.js
+  iotdash:'scenes51', iotswitch:'scenes51', iotpir:'scenes51', iotplant:'scenes51', iotrfid:'scenes51', iotpark:'scenes51',
+  iotweather:'scenes51', iotcam:'scenes51', iotcamstream:'scenes51', iotlora:'scenes51', iotenergy:'scenes51', iotweb:'scenes51', iotnodered:'scenes51',
+  // صحنه‌های بخش ۵۸ (رله‌ی چهار کاناله و لینک ESP-NOW) در scenes52.js
+  iotrelay4:'scenes52', iotnow:'scenes52',
+  // صحنه‌های بخش ۵۹ (LCD I2C، سطح مخزن، شیر برقی، مگنت درب) در scenes53.js
+  iotlcd:'scenes53', iottank:'scenes53', iotvalve:'scenes53', iotdoor:'scenes53', iotmeter:'scenes53', iotparcel:'scenes53',
   // صحنه‌های این ۲۳ درس در scenes3.js ثبت می‌شوند (فایل همیشه در index.html بار می‌شود؛ نگاشت‌شان هم اینجاست
   // تا بارگذاری تنبل دنبال فایل ناموجود نرود و صحنه‌ی درس بدون هشدار نمایش داده شود)
   mbpower:'scenes3', mbvrm:'scenes3', mb12v:'scenes3', mbram:'scenes3', mbpost:'scenes3', mbpcie:'scenes3', lapchg:'scenes3', lapkb:'scenes3', lapbl:'scenes3', phwater:'scenes3', phnand:'scenes3', phtouch:'scenes3', phsignal:'scenes3', tvpsu:'scenes3', tvbl:'scenes3', inverter:'scenes3', psuatx:'scenes3', psuout:'scenes3', smpsfb:'scenes3', indload:'scenes3', arduino:'scenes3', motordrv:'scenes3', plcio:'scenes3'
@@ -259,7 +270,7 @@ const SCENE_FILE = {
 const SCENE_FILES = (() => {
   const out = [];
   out.push('js/scenes-core1.js', 'js/scenes-core2.js');
-  for (let i = 4; i <= 48; i++) out.push('js/scenes' + i + '.js');
+  for (let i = 4; i <= 53; i++) out.push('js/scenes' + i + '.js');
   return out;
 })();
 // بارگذاری تنبل «تک‌فایلی»: هر کلید صحنه فقط فایل خودش را می‌گیرد (SCENE_FILE)، نه هر ۳۰ فایل را.

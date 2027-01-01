@@ -15,6 +15,17 @@ const faults = require(path.join(root, 'content/parts/faults.js')).FAULTS_ALL;
 const METERS = ['short', 'fuse', 'diode', 'cap', 'sw', 'reg', 'chip', 'trace', 'solder', 'supply', 'order', 'boot',
   'coldjoint', 'corrosion', 'noise', 'switch', 'spiflash', 'jtag', 'ledstrip', 'pump', 'mosfet', 'decision',
   'mminro', 'mmvolt', 'mmohm', 'mmamp', 'mmprobe', 'scopeintro', 'scoperipple', 'scopeclock', 'scopepwm', 'rework', 'wick', 'prog', 'injection', 'rosin', 'esr', 'half', 'siginj', 'curr', 'water', 'cracked', 'surge', 'padlift', 'tempfix', 'modular', 'lcrcap', 'lcrind', 'testtran', 'testunknown',
+  // صحنه‌های بخش ۵۶: اینترنت اشیا (public/js/scenes49.js)
+  'iotsen', 'iotrl', 'iotwf', 'iotbrown', 'iotadc', 'iotmqtt', 'iotpi', 'iotota',
+  // صحنه‌های بخش ۵۷: پروژه‌های IoT (public/js/scenes50.js)
+  'iotgas', 'iotair', 'iotstrip', 'iotrain', 'iotlamp', 'iotflow', 'iotsms', 'iotfp', 'iotpulse',
+  // صحنه‌های بخش ۵۸: پروژه‌های ۱ تا ۱۳ IoT (public/js/scenes51.js)
+  'iotdash', 'iotswitch', 'iotpir', 'iotplant', 'iotrfid', 'iotpark', 'iotweather', 'iotcam', 'iotcamstream',
+  'iotlora', 'iotenergy', 'iotweb', 'iotnodered',
+  // صحنه‌های بخش ۵۸: رله‌ی چهار کاناله و لینک ESP-NOW (public/js/scenes52.js)
+  'iotrelay4', 'iotnow',
+  // صحنه‌های بخش ۵۹: LCD I2C، سطح مخزن، شیر برقی، مگنت درب (public/js/scenes53.js)
+  'iotlcd', 'iottank', 'iotvalve', 'iotdoor', 'iotmeter', 'iotparcel',
   // صحنه‌های بخش «تعمیرات انواع بورد» (public/js/scenes3.js)
   'mbpower', 'mbvrm', 'mb12v', 'mbram', 'mbpost', 'mbpcie', 'lapchg', 'lapkb', 'lapbl',
   'phwater', 'phnand', 'phtouch', 'phsignal', 'tvpsu', 'tvbl', 'inverter',
@@ -297,7 +308,7 @@ try { JSON.parse(fs.readFileSync(path.join(root, 'public/manifest.json'), 'utf8'
 
 section('صحنه‌های متحرک (js/scenes.js)');
 const scMain = fs.readFileSync(path.join(root, 'public/js/scenes.js'), 'utf8');
-const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js', 'scenes32.js', 'scenes33.js', 'scenes34.js', 'scenes35.js', 'scenes36.js', 'scenes37.js', 'scenes38.js', 'scenes39.js', 'scenes40.js', 'scenes41.js', 'scenes42.js', 'scenes43.js', 'scenes44.js', 'scenes45.js', 'scenes46.js', 'scenes47.js', 'scenes48.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
+const scExtra = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js', 'scenes4.js', 'scenes5.js', 'scenes6.js', 'scenes7.js', 'scenes8.js', 'scenes9.js', 'scenes10.js', 'scenes11.js', 'scenes12.js', 'scenes13.js', 'scenes14.js', 'scenes15.js', 'scenes16.js', 'scenes17.js', 'scenes18.js', 'scenes19.js', 'scenes20.js', 'scenes21.js', 'scenes22.js', 'scenes23.js', 'scenes24.js', 'scenes25.js', 'scenes26.js', 'scenes27.js', 'scenes28.js', 'scenes29.js', 'scenes30.js', 'scenes31.js', 'scenes32.js', 'scenes33.js', 'scenes34.js', 'scenes35.js', 'scenes36.js', 'scenes37.js', 'scenes38.js', 'scenes39.js', 'scenes40.js', 'scenes41.js', 'scenes42.js', 'scenes43.js', 'scenes44.js', 'scenes45.js', 'scenes46.js', 'scenes47.js', 'scenes48.js', 'scenes49.js', 'scenes50.js', 'scenes51.js', 'scenes52.js'].map(f => { const q = path.join(root, 'public/js/' + f); return fs.existsSync(q) ? fs.readFileSync(q, 'utf8') : ''; }).join('\n');
 const scSrc = scMain + '\n' + scExtra;
 const scCss = fs.readFileSync(path.join(root, 'public/style.css'), 'utf8');
 const scArt = fs.readFileSync(path.join(root, 'public/js/scenes-art.js'), 'utf8');
@@ -349,7 +360,7 @@ Object.entries(sceneFileMap).forEach(([k, file]) => {
 // این فهرست همان فایل‌هایی است که index.html بار می‌کند (به‌علاوه‌ی فایل‌های صحنه‌ی نگاشت‌شده در SCENE_FILE).
 const loadedSceneFiles = ['scenes-core1.js', 'scenes-core2.js', 'scenes3.js',
   ...Array.from({ length: 45 }, (_, i) => 'scenes' + (i + 4) + '.js'),
-  'scenes46.js', 'scenes47.js', 'scenes48.js'].filter(f => fs.existsSync(path.join(root, 'public/js/' + f)));
+  'scenes46.js', 'scenes47.js', 'scenes48.js', 'scenes49.js', 'scenes50.js', 'scenes51.js', 'scenes52.js'].filter(f => fs.existsSync(path.join(root, 'public/js/' + f)));
 const sceneOwner = {};
 loadedSceneFiles.forEach(f => {
   const t = fs.readFileSync(path.join(root, 'public/js/' + f), 'utf8');

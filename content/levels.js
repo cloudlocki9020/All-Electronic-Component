@@ -463,6 +463,12 @@ Object.assign(LEVELS, {
   'f-adp-cable': 'i', 'f-adp-usbc': 'i', 'f-adp-protect': 'a', 'f-adp-thermal': 'i'
 });
 
+// ---------- بخش ۵۶: اینترنت اشیا (IoT) ----------
+Object.assign(LEVELS, {
+  'f-iot-sensor-nan': 'b', 'f-iot-relay-chatter': 'i', 'f-iot-wifi-drop': 'b', 'f-iot-esp-brownout': 'i',
+  'f-iot-adc-level': 'i', 'f-iot-mqtt-down': 'i', 'f-iot-raspi-gpio': 'b', 'f-iot-ota-fail': 'a'
+});
+
 module.exports = { LEVELS, LEVEL_INFO, levelOf };
 // ---------- بخش ۵۳: تعمیرگاه پیشرفته (USB-C PD، مبدل‌ها، آب‌خوردگی، خورشیدی، ترمال) ----------
 Object.assign(LEVELS, {

@@ -652,3 +652,11 @@ f-adp-cable
 f-adp-usbc
 f-adp-protect
 f-adp-thermal
+f-iot-sensor-nan
+f-iot-relay-chatter
+f-iot-wifi-drop
+f-iot-esp-brownout
+f-iot-adc-level
+f-iot-mqtt-down
+f-iot-raspi-gpio
+f-iot-ota-fail

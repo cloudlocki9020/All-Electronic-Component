@@ -644,6 +644,46 @@ const SPEC = [
   ['H-Bridge Gate Resistor 10R', 'sip2', [['1', 'از درایور', 'L'], ['2', 'به گیت', 'R']]],
   ['Motor Brush Assembly', 'sip2', [['1', 'به کموتاتور', 'L'], ['2', 'به کموتاتور', 'R']]],
   ['Flyback Diode SS34 Motor', 'sip2', [['1', 'آند', 'L'], ['2', 'کاتد', 'R']]],
+  // ---------- بخش ۲۴: ماژول‌ها و قطعات اینترنت اشیا (IoT) ----------
+  ['ESP32 DevKit V1', 'devkit', [['3V3','۳.۳ ولت','L'],['GND','زمین','L'],['VIN','ورودی ۵ ولت','L'],['EN','ریست','L'],['GPIO34','ورودی فقط','L'],['GPIO35','ورودی فقط','L'],['TX0','سریال TX','L'],['RX0','سریال RX','L'],['GPIO23','SPI MOSI','R'],['GPIO19','SPI MISO','R'],['GPIO18','SPI SCK','R'],['GPIO5','CS','R'],['GPIO21','I2C SDA','R'],['GPIO22','I2C SCL','R'],['GPIO2','LED داخلی','R'],['BOOT','حالت فلش','R']]],
+  ['ESP8266 NodeMCU V3', 'devkit', [['3V3','۳.۳ ولت','L'],['GND','زمین','L'],['VIN','ورودی ۵ ولت','L'],['RST','ریست','L'],['EN','فعال','L'],['A0','آنالوگ ۰-۱V','L'],['D0','GPIO16','L'],['D1','GPIO5 / SCL','L'],['D2','GPIO4 / SDA','R'],['D3','GPIO0','R'],['D4','GPIO2','R'],['D5','GPIO14 SCK','R'],['D6','GPIO12 MISO','R'],['D7','GPIO13 MOSI','R'],['D8','GPIO15 CS','R'],['RX','سریال RX','R']]],
+  ['Raspberry Pi 4 Model B', 'sbc', [['3V3','پایه ۱','L'],['GPIO2','SDA1','L'],['GPIO3','SCL1','L'],['GPIO4','پایه ۷','L'],['GND','زمین','L'],['GPIO17','پایه ۱۱','L'],['GPIO27','پایه ۱۳','L'],['GPIO22','پایه ۱۵','L'],['GPIO10','SPI MOSI','R'],['GPIO9','SPI MISO','R'],['GPIO11','SPI SCK','R'],['GPIO8','SPI CE0','R'],['GPIO7','SPI CE1','R'],['GPIO5','پایه ۲۹','R'],['GPIO6','پایه ۳۱','R'],['5V','پایه ۲/۴','B'],['GND2','زمین','B']]],
+  ['Raspberry Pi Pico W', 'devkit', [['GP0','UART0 TX','L'],['GP1','UART0 RX','L'],['GP2','PWM','L'],['GP3','ADC','L'],['GND','زمین','L'],['GP4','I2C SDA','L'],['GP5','I2C SCL','L'],['GP6','PWM','L'],['GP16','SPI MISO','R'],['GP17','SPI CS','R'],['GP18','SPI SCK','R'],['GP19','SPI MOSI','R'],['GP20','PWM','R'],['GP21','PWM','R'],['VBUS','۵ ولت USB','R'],['3V3','۳.۳ ولت','R']]],
+  ['DHT22 Temperature Humidity Sensor', 'mod3', [['1','VCC','L'],['2','DATA','B'],['3','NC','R'],['4','GND','R']]],
+  ['BME280 Environmental Sensor', 'mod6', [['1','VIN','L'],['2','GND','L'],['3','SCL','L'],['4','SDA','R'],['5','CSB','R'],['6','SDO','R']]],
+  ['PIR Motion Sensor HC-SR501', 'mod3', [['1','VCC','L'],['2','OUT','B'],['3','GND','R']]],
+  ['Photoresistor LDR 5528', 'mod2', [['1','سر اول','L'],['2','سر دوم','R']]],
+  ['MQ-2 Gas Sensor', 'mod4', [['1','VCC','L'],['2','GND','L'],['3','DOUT','R'],['4','AOUT','R']]],
+  ['MQ-135 Air Quality Sensor', 'mod4', [['1','VCC','L'],['2','GND','L'],['3','DOUT','R'],['4','AOUT','R']]],
+  ['DS18B20 Temperature Sensor', 'mod3', [['1','GND','L'],['2','DQ','B'],['3','VDD','R']]],
+  ['RFID Reader RC522', 'mod8', [['1','SDA','L'],['2','SCK','L'],['3','MOSI','L'],['4','MISO','L'],['5','IRQ','R'],['6','GND','R'],['7','RST','R'],['8','3.3V','R']]],
+  ['Fingerprint Sensor R307', 'mod4', [['1','VCC','L'],['2','TX','L'],['3','RX','R'],['4','GND','R']]],
+  ['Pulse Oximeter MAX30102', 'mod8', [['1','VIN','L'],['2','GND','L'],['3','SCL','L'],['4','SDA','L'],['5','INT','R'],['6','IRD','R'],['7','RD','R'],['8','NC','R']]],
+  ['Relay Module 1 Channel 5V', 'mod3', [['1','VCC','L'],['2','GND','L'],['3','IN','B'],['4','COM','R'],['5','NO','R'],['6','NC','R']]],
+  ['MOSFET Module IRF520', 'mod3', [['1','VCC','L'],['2','GND','L'],['3','SIG','B'],['4','V+','R'],['5','V-','R']]],
+  ['Opto-Isolated Relay Board 4 Channel', 'mod8', [['1','VCC','L'],['2','GND','L'],['3','IN1','L'],['4','IN2','L'],['5','IN3','R'],['6','IN4','R'],['7','GND2','R'],['8','VCC2','R']]],
+  ['Solid State Relay SSR-25DA', 'mod4', [['1','DC +','L'],['2','DC -','L'],['3','AC ۱','R'],['4','AC ۲','R']]],
+  ['Servo Motor SG90', 'mod3', [['1','VCC ۵V','L'],['2','GND','L'],['3','SIG','B']]],
+  ['Stepper Motor 28BYJ-48', 'mod5', [['1','IN1','L'],['2','IN2','L'],['3','IN3','L'],['4','IN4','R'],['5','VCC','R']]],
+  ['OLED Display SSD1306 0.96 inch', 'mod4', [['1','GND','L'],['2','VCC','L'],['3','SCL','R'],['4','SDA','R']]],
+  ['LCD 16x2 I2C Display', 'mod4', [['1','GND','L'],['2','VCC','L'],['3','SDA','R'],['4','SCL','R']]],
+  ['Rotary Encoder KY-040', 'mod5', [['1','CLK','L'],['2','DT','L'],['3','SW','B'],['4','+','R'],['5','GND','R']]],
+  ['Tactile Switch 6x6', 'mod4', [['1','پایه ۱','L'],['2','پایه ۲','L'],['3','پایه ۳','R'],['4','پایه ۴','R']]],
+  ['Touch Sensor Module TTP223', 'mod3', [['1','VCC','L'],['2','GND','L'],['3','IO','B']]],
+  ['LoRa Module SX1278 433MHz', 'mod8', [['1','GND','L'],['2','3.3V','L'],['3','RESET','L'],['4','DIO0','L'],['5','NSS','R'],['6','MOSI','R'],['7','MISO','R'],['8','SCK','R']]],
+  ['NRF24L01+ 2.4GHz Transceiver', 'mod8', [['1','GND','L'],['2','VCC','L'],['3','CE','L'],['4','CSN','L'],['5','SCK','R'],['6','MOSI','R'],['7','MISO','R'],['8','IRQ','R']]],
+  ['SIM800L GSM Module', 'mod8', [['1','VCC 4V','L'],['2','GND','L'],['3','TXD','L'],['4','RXD','L'],['5','RST','R'],['6','NET','R'],['7','MIC +','R'],['8','MIC -','R']]],
+  ['MicroSD Card Module', 'mod6', [['1','CS','L'],['2','MOSI','L'],['3','MISO','L'],['4','SCK','R'],['5','VCC','R'],['6','GND','R']]],
+  ['SD Card Module', 'mod6', [['1','CS','L'],['2','MOSI','L'],['3','MISO','L'],['4','SCK','R'],['5','VCC','R'],['6','GND','R']]],
+  ['Hall Effect Sensor A3144', 'mod3', [['1','VCC','L'],['2','OUT','B'],['3','GND','R']]],
+  ['Voltage Sensor Module 25V', 'mod2', [['1','VCC (سنجش)','L'],['2','GND','R']]],
+  ['Current Sensor ACS712 20A', 'mod3', [['1','VCC','L'],['2','GND','L'],['3','OUT','B'],['4','IP+','R'],['5','IP-','R']]],
+  ['Current Sensor SCT-013-030', 'mod2', [['1','OUT','L'],['2','GND','R']]],
+  ['Water Flow Sensor YF-S201', 'mod3', [['1','VCC','L'],['2','GND','L'],['3','SIG','B']]],
+  ['Power Supply Module HLK-PM01', 'mod5', [['1','AC L','L'],['2','AC N','L'],['3','GND','B'],['4','+5V','R'],['5','-V','R']]],
+  ['Buzzer Active 5V', 'mod3', [['1','+','L'],['2','-','L'],['3','SIG','B']]],
+  ['LED Strip WS2812B', 'mod3', [['1','VCC','L'],['2','GND','L'],['3','DIN','B'],['4','DOUT','R']]],
+
 ];
 
 // ---- راهنمای خواندن هر نقشه ----
@@ -1062,7 +1102,16 @@ const BODY = {
   dip24: { x: 96, y: 46, w: 128, h: 380 },
   sip4: { x: 108, y: 150, w: 104, h: 90 },
   smc: { x: 70, y: 158, w: 180, h: 66 },
-  sod882: { x: 84, y: 170, w: 152, h: 44 }
+  sod882: { x: 84, y: 170, w: 152, h: 44 },
+  // ماژول‌های توسعه و ماژول‌های IoT (بخش ۲۴)
+  devkit: { x: 88, y: 96, w: 144, h: 240 },
+  sbc: { x: 80, y: 96, w: 160, h: 250 },
+  mod2: { x: 96, y: 130, w: 128, h: 120 },
+  mod3: { x: 96, y: 120, w: 128, h: 150 },
+  mod4: { x: 96, y: 116, w: 128, h: 160 },
+  mod5: { x: 92, y: 112, w: 136, h: 176 },
+  mod6: { x: 92, y: 108, w: 136, h: 188 },
+  mod8: { x: 92, y: 100, w: 136, h: 210 },
 };
 
 const CANVAS = { W: 320, H: 470 };
@@ -1249,6 +1298,21 @@ function pmBody(m) {
   if (k === 'radial2') return `<circle cx="${b.x + b.w / 2}" cy="${b.y + b.h / 2}" r="${Math.min(b.w, b.h) / 2}" fill="#2b3242" stroke="#1d2331" stroke-width="3"/><rect x="${b.x + b.w / 2 - 30}" y="${b.y + b.h / 2 - 8}" width="24" height="16" rx="4" fill="#e8eefb"/>`;
   if (k === 'tht2') return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="#2b3242" stroke="#1d2331" stroke-width="3"/>`;
   if (k === 'module4' || k === 'module6') return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12" fill="#1f6f5c" stroke="#0d3d33" stroke-width="3"/><rect x="${b.x + 14}" y="${b.y + 14}" width="${b.w - 28}" height="${b.h - 28}" rx="8" fill="none" stroke="#7fe3c8" stroke-width="2" stroke-dasharray="6 5"/>`;
+  if (k === 'devkit' || k === 'sbc' || k === 'mod2' || k === 'mod3' || k === 'mod4' || k === 'mod5' || k === 'mod6' || k === 'mod8') {
+    const dark = k === 'devkit' || k === 'sbc';
+    const edge = dark ? '#0b2f57' : '#0d3d33';
+    const fill = dark ? '#123f73' : '#1f6f5c';
+    const inner = dark ? '#7fc4ff' : '#7fe3c8';
+    const pad = k === 'mod2' ? 22 : 18;
+    const ic = dark
+      ? `<rect x="${b.x + b.w * .28}" y="${b.y + b.h * .22}" width="${b.w * .44}" height="${b.h * .26}" rx="6" fill="#0b2f57" stroke="${inner}" stroke-width="1.6"/>
+         <text x="${b.x + b.w / 2}" y="${b.y + b.h * .37}" text-anchor="middle" font-size="9" font-weight="800" fill="${inner}" direction="ltr">${k === 'devkit' ? 'ESP32' : 'GPIO'}</text>`
+      : `<rect x="${b.x + b.w * .22}" y="${b.y + b.h * .26}" width="${b.w * .56}" height="${b.h * .24}" rx="6" fill="#0d3d33" stroke="${inner}" stroke-width="1.6"/>
+         <circle cx="${b.x + b.w * .3}" cy="${b.y + b.h * .16}" r="5" fill="#ffd23f"/>`;
+    return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="12" fill="${fill}" stroke="${edge}" stroke-width="3"/>
+      <rect x="${b.x + pad}" y="${b.y + pad}" width="${b.w - pad * 2}" height="${b.h - pad * 2}" rx="8" fill="none" stroke="${inner}" stroke-width="2" stroke-dasharray="6 5"/>
+      ${ic}`;
+  }
   if (k === 'mech1' || k === 'mech2') return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="#8b93a3" stroke="#1d2331" stroke-width="3"/>`;
   if (k === 'chip2' || k === 'sod123' || k === 'sma' || k === 'led5050') return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="7" fill="#c9b98f" stroke="#7a6a45" stroke-width="3"/><rect x="${b.x}" y="${b.y}" width="18" height="${b.h}" rx="4" fill="#8b93a3"/><rect x="${b.x + b.w - 18}" y="${b.y}" width="18" height="${b.h}" rx="4" fill="#8b93a3"/>`;
   if (k === 'hc49') return `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="14" fill="#c9d2e0" stroke="#7d8ba1" stroke-width="3"/>`;

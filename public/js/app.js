@@ -117,7 +117,7 @@ async function homePage(track) {
 
 // بارگذاری تنبل اسکریپت صفحه‌ها: bench.js، about.js، project.js و admin.js فقط وقتی آن صفحه باز شود
 // دانلود می‌شوند (پیش‌تر هر چهار تا در بار اول صفحه، حتی برای بازدیدکننده‌ی خانه، گرفته می‌شدند)
-const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js', upsmap: 'js/upsmap.js' };
+const PAGE_SCRIPTS = { bench: 'js/bench.js', about: 'js/about.js', project: 'js/project.js', admin: 'js/admin.js', upsmap: 'js/upsmap.js', iot: 'js/iot.js' };
 function loadPageScript(name) {
   const src = PAGE_SCRIPTS[name];
   if (!src) return Promise.resolve();
@@ -146,6 +146,23 @@ async function render() {
     else if (r.name === 'board') await board();
     else if (r.name === 'about') { await loadPageScript('about'); await aboutPage(); }
     else if (r.name === 'upsmap') { await loadPageScript('upsmap'); await upsMapPage(); }
+    else if (r.name === 'iot') {
+      // اسکریپت iot.js در بار اول با تگ <script> می‌آید؛ اگر آن درخواست خطا بدهد
+      // (لغو در ناوبری سریع یا قطعی لحظه‌ای) نتیجه false است و iotRouter تعریف نشده می‌ماند.
+      // یک بار دیگر با همان بارگذار تلاش می‌کنیم و اگر باز هم نیامد، خودمان با import می‌آوریم.
+      let ok = await loadPageScript('iot');
+      if (typeof iotRouter !== 'function') {
+        ok = await loadPageScript('iot');
+        if (typeof iotRouter !== 'function') {
+          try { await import('./iot.js'); } catch { /* همان پیام خطای پایین */ }
+        }
+      }
+      if (typeof iotRouter !== 'function') throw new Error('iot.js بارگذاری نشد');
+      // نشانی واقعی (/iot/relay-4ch) بخش مسیر را یک تکه می‌دهد، ولی id پروژه می‌تواند «/» داشته باشد؛
+      // پس هر بخش را جدا رمزگشایی می‌کنیم (مثل parseRoute) تا arg با id پروژه یکی شود
+      const iotArg = String(r.arg || '').split('/').map(x => { try { return decodeURIComponent(x); } catch { return x; } }).join('/');
+      await iotRouter(iotArg);
+    }
     else if (r.name === 'project') { await loadPageScript('project'); await projectPage(); }
     else if (r.name === 'login') await loginPage();
     else if (r.name === 'admin') { await loadPageScript('admin'); await adminPage(); }
@@ -153,6 +170,11 @@ async function render() {
   } catch (e) {
     console.error(e);
     app.innerHTML = '<h1>خطا</h1><div class="empty">این صفحه بارگذاری نشد. <a href="#/">بازگشت به خانه</a></div>';
+    // راهنمای کوتاه برای کاربر: خطای بارگذاری معمولاً با یک بار تازه‌کردن درست می‌شود
+    const hint = document.createElement('p');
+    hint.className = 'empty';
+    hint.textContent = 'اگر چند بار پشت سر هم این پیام آمد، صفحه را دوباره بارگذاری کنید (F5).';
+    app.appendChild(hint);
   }
   window.scrollTo(0, 0);
   // سئو: عنوان، توضیح متا، canonical و JSON-LD این مسیر (بعد از render تا داده‌ی درس/قطعه بارگذاری شده باشد)

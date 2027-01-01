@@ -7,11 +7,15 @@
 // چیدمان افقی از راست به چپ (RTL) تا با متن فارسی هم‌خوان باشد.
 const scHint = (pairs) => {
   const n = pairs.length, w = Math.min(98, (300 - (n - 1) * 4) / n), gap = (300 - n * w) / Math.max(1, n - 1);
+  // متن کوتاه‌شده تا در کادر جا شود (فارسی پهن‌تر است): ۸.۲px برای سرخط، ۷.۲px برای مقدار
+  const fit = (t, fs) => { t = String(t); const max = Math.max(3, Math.floor((w - 8) / (fs * 0.58)));
+    return t.length > max ? t.slice(0, Math.max(1, max - 1)).trim() + '…' : t; };
   return `<g class="sc-hint">${pairs.map(([k, v], i) => {
     const x = 300 - (i + 1) * w - i * gap;
+    k = fit(k, 8.2); v = fit(v, 7.2);
     return `<g class="sc-hint-i"><rect x="${x}" y="4" width="${w}" height="24" rx="8" fill="#0a1220" opacity=".88" stroke="#5b8cff" stroke-width=".7" stroke-opacity=".55"/>
-      <text x="${x + w / 2}" y="15" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffe27a" direction="ltr" style="unicode-bidi:isolate">${k}</text>
-      <text x="${x + w / 2}" y="25" text-anchor="middle" font-size="7.2" font-weight="700" fill="#bcd0f0" direction="rtl" style="unicode-bidi:plaintext">${v}</text></g>`;
+      <text x="${x + w / 2}" y="15" text-anchor="middle" style="text-anchor:middle" font-size="8.2" font-weight="800" fill="#ffe27a" direction="ltr" style="unicode-bidi:isolate">${k}</text>
+      <text x="${x + w / 2}" y="25" text-anchor="middle" style="text-anchor:middle" font-size="7.2" font-weight="700" fill="#bcd0f0" direction="rtl" style="unicode-bidi:plaintext">${v}</text></g>`;
   }).join('')}</g>`;
 };
 
