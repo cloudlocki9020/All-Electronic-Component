@@ -67,7 +67,8 @@ test('صفحه‌ی IoT فقط با iot.js کار می‌کند: روتر و م�
   assert.ok(/if \(arg\) return iotProjectPage\(arg\);/.test(src), 'iotRouter صفحه‌ی یک پروژه را مسیریابی نمی‌کند');
   assert.ok(/return iotPage\(\);/.test(src), 'iotRouter فهرست پروژه‌ها را مسیریابی نمی‌کند');
   // بارگذاری دوباره‌ی ماژول تگ با loadScriptOnce (اگر اسکریپت اولیه دیر یا خراب رسیده باشد)
-  assert.ok(/loadScriptOnce\('iot-tags', 'js\/iot-tags\.js'\)/.test(src), 'بارگذاری پشتیبان ماژول تگ نیست');
+  // بارگذاری پشتیبان با loadScriptOnce؛ مسیر از scriptUrl می‌آید تا در /iot/<id> هم درست باشد
+  assert.ok(/loadScriptOnce\('iot-tags', \(typeof scriptUrl === 'function' \? scriptUrl\('js\/iot-tags\.js'\) : '\/js\/iot-tags\.js'\)\)/.test(src), 'بارگذاری پشتیبان ماژول تگ نیست');
 });
 
 test('ناحیه‌های صفحه‌ی پروژه نقش و برچسب دارند', () => {

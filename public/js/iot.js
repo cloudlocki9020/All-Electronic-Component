@@ -3040,7 +3040,7 @@ function iotMountScene(p) {
 // اگر دیر رسیده باشد یا خطا داده باشد، همین‌جا یک بار دیگر با loadScriptOnce می‌آوریم
 async function iotEnsureTags() {
   if (typeof IOT_TAGS !== 'undefined' && IOT_TAGS && IOT_TAGS.iotTags) return;
-  if (typeof loadScriptOnce === 'function') { try { await loadScriptOnce('iot-tags', 'js/iot-tags.js'); } catch (e) { /* بی‌اثر */ } }
+  if (typeof loadScriptOnce === 'function') { try { await loadScriptOnce('iot-tags', (typeof scriptUrl === 'function' ? scriptUrl('js/iot-tags.js') : '/js/iot-tags.js')); } catch (e) { /* بی‌اثر */ } }
 }
 async function iotRouter(arg) {
   await iotEnsureTags();

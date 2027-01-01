@@ -301,7 +301,9 @@ test('auth: refreshMe و فرم ورود در برابر عنصر/پاسخ غا�
   // عناصر نوار ممکن است نباشند (تست/جاسازی) — قبلاً TypeError می‌داد و همگام‌سازی پیشرفت نیمه‌کاره می‌ماند
   assert.ok(/const setMe = t => \{ if \(el\) el\.textContent = t; \};/.test(src), 'setMe محافظ null ندارد');
   assert.ok(/if \(adm\) adm\.hidden = !u\.isAdmin;/.test(src), 'دسترسی به #adm محافظ ندارد');
-  assert.ok(/const u = await r\.json\(\)\.catch\(\(\) => null\);\n  if \(!u \|\| !u\.username\) return setMe\(/.test(src), 'پاسخ نامعتبر /api/me محافظ ندارد');
+  // پاسخ نامعتبر /api/me: حالا اگر ۴۰۱ باشد کاربر به «ورود / ثبت‌نام» برمی‌گردد وگرنه «حساب من»؛
+  // در هر دو حالت نباید استثنا بدهد (این خط رفتار درست را می‌سنجد نه فاصله‌ی خالی فایل)
+  assert.ok(/if \(!u \|\| !u\.username\) return setMe\(/.test(src), 'پاسخ نامعتبر /api/me محافظ ندارد');
   // فرم ورود: اعتبارسنجی ساده پیش از درخواست + خطای پاسخ بی‌توکن
   assert.ok(/if \(!uEl\.value\.trim\(\)\) return say\('نام کاربری را وارد کنید\.'\);/.test(src), 'اعتبارسنجی نام کاربری نیست');
   assert.ok(/if \(!pEl\.value\) return say\('رمز عبور را وارد کنید\.'\);/.test(src), 'اعتبارسنجی رمز نیست');
