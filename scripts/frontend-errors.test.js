@@ -216,3 +216,62 @@ test('upsmap: قلاب صحنه‌ی تنبل یک‌بار نصب می‌شود
   // و از نقشه‌ی ظرف→کارت استفاده می‌کند
   assert.ok(/hostToCard\.get\(h\)/.test(src), 'قلاب ظرف را از hostToCard پیدا نمی‌کند');
 });
+
+// ── کش جست‌وجوی قطعه‌ها و شمارش یک‌باره‌ی چیپ‌ها ─────────────────────────
+test('parts-core: searchParts با کش همان نتیجه‌ی بی‌کش را می‌دهد', () => {
+  const core = require(path.join(root, 'public/js/parts-core.js'));
+  const P = [
+    { fa: 'مقاومت ۱۰ کیلواهم', en: 'SMD Resistor 0603', code: '103', desc: 'مقاومت', tags: ['مقاومت', 'SMD'], alt: [{ fa: 'مقاومت ۱۰ک', en: '10k resistor' }], cat: 'r' },
+    { fa: 'خازن ۱۰ میکروفاراد', en: 'Capacitor 10uF 0805', code: '106', desc: 'خازن سرامیکی', tags: ['خازن'], alt: [], cat: 'k' }
+  ];
+  // پیاده‌سازی بی‌کش (نسخه‌ی قدیمی) برای مقایسه
+  const pnorm = core.norm, tight = core.tight, PN = core.PN;
+  const old = (list, q) => {
+    const t = pnorm(q); if (!t) return list.slice();
+    const terms = t.split(' ').filter(Boolean), tt = tight(t);
+    return list.map(p => {
+      const hay = pnorm([p.fa, p.en, p.code, p.desc, p.tags.join(' '), p.alt.map(a => a.fa + ' ' + a.en).join(' '), PN[p.cat] || ''].join(' '));
+      const hayT = tight(hay);
+      let sc = 0;
+      for (const w of terms) { if (!hay.includes(w)) { sc = -1; break; } sc += hay.startsWith(w) ? 6 : 2; }
+      if (sc >= 0 && tt && hayT.includes(tt)) sc += 5;
+      if (sc >= 0 && pnorm(p.en) === t) sc += 20;
+      if (sc >= 0 && pnorm(p.fa) === t) sc += 20;
+      if (sc >= 0 && p.tags.some(x => pnorm(x) === t)) sc += 10;
+      return sc < 0 ? null : { p, sc };
+    }).filter(Boolean).sort((a, b) => b.sc - a.sc || a.p.en.localeCompare(b.p.en)).map(x => x.p);
+  };
+  for (const q of ['مقاومت', 'خازن', 'resistor', '103', 'SMD', '10uF', 'هیچ‌چیز', '  ']) {
+    const a = core.searchParts(P, q).map(x => x.en).join('|');
+    const b = old(P, q).map(x => x.en).join('|');
+    assert.strictEqual(a, b, 'تفاوت برای «' + q + '»');
+  }
+  // کش روی خود قطعه است: فهرست تازه با قطعه‌ی تازه هم درست کار می‌کند
+  const P2 = [{ fa: 'دیود', en: 'Diode 1N4148', code: '4148', desc: '', tags: [], alt: [], cat: 'd' }];
+  assert.strictEqual(core.searchParts(P2, 'دیود').length, 1);
+});
+
+test('faults: شمارش چیپ‌ها یک‌باره است، نه فیلتر کل فهرست در هر چیپ', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/faults.js'), 'utf8');
+  // الگوی قدیمی: list.filter(f => catOfFault(f).id === c.id) داخل map چیپ‌ها
+  assert.ok(!/list\.filter\(f => catOfFault\(f\)\.id === c\.id\)/.test(src), 'شمارش دسته هنوز در هر چیپ کل فهرست را می‌گردد');
+  assert.ok(/const catCount = \{\};/.test(src), 'شمارش یک‌باره‌ی catCount نیست');
+  // شمارش پله/مهارت هم نباید mine.filter داخل map چیپ‌ها باشد
+  assert.ok(!/mine\.filter\(f => st\.groups\.some/.test(src), 'شمارش پله هنوز O(n²) است');
+  assert.ok(!/mine\.filter\(f => REPAIR_GROUPS\.some/.test(src), 'شمارش مهارت هنوز O(n²) است');
+  // dnSet نباید فقط داخل drawRG تعریف شود (خطای «Cannot access before initialization»)
+  const rp = src.slice(src.indexOf('async function repairPage'), src.indexOf('// ---------- صفحه‌ی یک درس خطایابی'));
+  const firstDnSet = rp.indexOf('const dnSet = new Set(dn)');
+  const firstUse = rp.indexOf('dnSet.has(');
+  assert.ok(firstDnSet > 0 && firstDnSet < firstUse, 'dnSet پیش از اولین استفاده تعریف نشده');
+});
+
+test('parts: شمارش دسته/برد یک‌باره و دانلود دیتاشیت به سند می‌چسبد', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/parts.js'), 'utf8');
+  assert.ok(!/list\.filter\(p => p\.cat === c\.id\)\.length/.test(src), 'شمارش دسته در هر چیپ');
+  assert.ok(!/list\.filter\(p => \(p\.board \|\| \[\]\)\.includes\(b\.id\)\)\.length/.test(src), 'شمارش برد در هر چیپ');
+  assert.ok(/const catCount = \{\}, boardCount = \{\};/.test(src));
+  // لینک دانلود باید موقتاً به body اضافه و revoke با تأخیر باشد
+  assert.ok(/document\.body\.appendChild\(a\)/.test(src), 'لینک دانلود به سند اضافه نمی‌شود');
+  assert.ok(/setTimeout\(\(\) => URL\.revokeObjectURL\(url\), 4000\)/.test(src), 'revokeObjectURL بلافاصله است');
+});
