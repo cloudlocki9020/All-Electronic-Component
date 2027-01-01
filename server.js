@@ -768,7 +768,7 @@ app.get('/api/exam/review', auth, async (req, res) => {
 app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   const { ids = [], answers = {} } = req.body;
   if (!Array.isArray(ids) || ids.length > 20 || ids.some(i => typeof i !== 'string') || typeof answers !== 'object' || answers === null || Array.isArray(answers)) return res.status(400).json({ error: 'ساختار آزمون نامعتبر است: ids باید فهرست رشته‌ای و answers شیء باشد.' });
-  if (Object.values(answers).some(v => v !== null && !Number.isInteger(v))) return res.status(400).json({ error: 'پاسخ‌ها باید عدد صحیح یا null باشند.' });
+  if (Object.values(answers).some(v => v !== null && (!Number.isInteger(v) || v < 0 || v > 99))) return res.status(400).json({ error: 'پاسخ‌ها باید عدد صحیح بین ۰ و ۹۹ یا null باشند.' });
   const dbIds = ids.filter(id => id.startsWith('d:'));
   // همان ترتیب GET /api/exam (_id صعودی) تا d:i به همان سؤالی اشاره کند که کاربر دیده است
   const dbQs = dbIds.length ? await Question.find({}).sort('_id').lean().catch(() => []) : [];
