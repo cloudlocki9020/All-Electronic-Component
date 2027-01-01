@@ -184,3 +184,35 @@ test('pinmap: کلید تکراری در SPEC اولویت اول را نگه م
   }).map(m => m.key);
   assert.strictEqual(bad.length, 0, 'viewBox خراب: ' + bad.slice(0, 5).join(', '));
 });
+
+// ── نقشه‌ی تعمیر یو‌پی‌اس (upsmap.js) ────────────────────────────────────
+test('upsmap: هر درس بخش ۵۲ در نقشه هست و ایندکس گام درست است', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/upsmap.js'), 'utf8');
+  const cut = src.indexOf('// ---------- صفحه ----------');
+  const sb = vm.createContext({ console });
+  vm.runInContext(src.slice(0, cut) + ';globalThis.__U={UPS_STAGES,UPS_ALL_IDS,upsStageOf};', sb, { timeout: 4000 });
+  const U = sb.__U;
+  const F52 = require(path.join(root, 'content/parts/faults52.js')).FAULTS52;
+  assert.strictEqual(U.UPS_STAGES.length, 5);
+  // همه‌ی درس‌های بخش ۵۲ در نقشه هستند و برعکس
+  const missing = F52.map(x => x.id).filter(id => !U.UPS_ALL_IDS.includes(id));
+  assert.strictEqual(missing.length, 0, 'درس بیرون از نقشه: ' + missing.join(', '));
+  const extra = U.UPS_ALL_IDS.filter(id => !F52.some(x => x.id === id));
+  assert.strictEqual(extra.length, 0, 'شناسه‌ی ناموجود در نقشه: ' + extra.join(', '));
+  // هیچ درسی در دو گام نیست
+  const dup = U.UPS_ALL_IDS.filter(id => U.UPS_STAGES.filter(st => st.ids.includes(id)).length > 1);
+  assert.strictEqual(dup.length, 0, 'درس در دو گام: ' + dup.join(', '));
+  // ایندکس گام
+  assert.strictEqual(U.upsStageOf('f-ups-safe-open').id, 'safe');
+  assert.strictEqual(U.upsStageOf('f-ups-bench-log').id, 'log');
+  assert.strictEqual(U.upsStageOf('هیچ-چیز'), null);
+});
+
+test('upsmap: قلاب صحنه‌ی تنبل یک‌بار نصب می‌شود نه در هر کارت', () => {
+  const src = fs.readFileSync(path.join(root, 'public/js/upsmap.js'), 'utf8');
+  // پیش‌تر __fltSceneReady داخل put (یعنی برای هر ۹ کارت) بازنویسی می‌شد
+  const puts = (src.match(/window\.__fltSceneReady\s*=/g) || []).length;
+  assert.strictEqual(puts, 1, 'قلاب باید فقط یک بار نصب شود، نه ' + puts + ' بار');
+  // و از نقشه‌ی ظرف→کارت استفاده می‌کند
+  assert.ok(/hostToCard\.get\(h\)/.test(src), 'قلاب ظرف را از hostToCard پیدا نمی‌کند');
+});
