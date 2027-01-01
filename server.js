@@ -104,9 +104,22 @@ app.use((req, res, next) => {
 // سقف پایدار: شمارنده در MongoDB است (نه در حافظه‌ی پروسه)؛ با ری‌استارت صفر نمی‌شود و
 // بین چند نمونه/پروسه هم مشترک است. پنجره‌ی ثابت با یک دستور اتمیک.
 const hits = new Map();                     // پشتیبانِ در-حافظه وقتی MongoDB جواب نمی‌دهد (و سقف کلی)
+// سقف کلیدهای حافظه: بدون آن، هر IP تازه یک کلید دائمی می‌سازد و با پخش آدرس‌ها حافظه بی‌مرز رشد می‌کند
+// (حمله‌ی DoS حافظه). با رسیدن به سقف، کلیدهای کهنه (پنجره‌شان تمام شده) پاک می‌شوند.
+const MEM_KEYS_MAX = Number(process.env.RATE_MEM_KEYS) > 0 ? Number(process.env.RATE_MEM_KEYS) : 5000;
+const pruneHits = (now, keep = MEM_KEYS_MAX) => {
+  for (const [k, v] of hits) {
+    if (!v.length || now - v[v.length - 1] > 15 * 60e3) hits.delete(k);
+  }
+  // اگر باز هم بیش از سقف بود: قدیمی‌ترین کلیدها (به ترتیب درج) حذف می‌شوند.
+  // (پاک‌سازی کامل نه: آن شمارنده‌ها را یک‌جا صفر می‌کرد و محدودیت را بی‌اثر می‌ساخت.)
+  while (hits.size > keep) { const k = hits.keys().next().value; hits.delete(k); }
+};
 const memHit = (key, max, windowMs) => {
-  const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
+  const now = Date.now();
+  const h = (hits.get(key) || []).filter(t => now - t < windowMs);
   hits.set(key, h.concat(now));
+  if (hits.size > MEM_KEYS_MAX) pruneHits(now);
   return h.length < max;
 };
 const rateHit = async (key, max, windowMs) => {
@@ -726,6 +739,8 @@ const pickExam = (n = 10, filter = () => true) => {
 };
 app.get('/api/exam', async (req, res) => {
   const track = String(req.query.track || '').trim();
+  // مسیر نامعتبر: ۴۰۰ روشن (قبلاً بی‌صدا آزمون همه‌ی مسیرها برمی‌گشت و کاربر گمراه می‌شد)
+  if (track && !EXAM_ALL.includes(track)) return res.status(400).json({ error: 'مسیر آزمون نامعتبر است' });
   // ترتیب ثابت (_id) تا شناسه‌ی d:i در GET /api/exam و POST /api/exam/grade به یک سؤال یکسان اشاره کند
   const extra = await Question.find({}, '-_id q options topic track').sort('_id').lean().catch(() => []);
   // سؤال‌های ثبت‌شده در پنل مدیریت: اگر آزمونِ یک مسیر خواسته شده، فقط سؤال‌های همان مسیر (یا بی‌مسیر)
@@ -758,7 +773,9 @@ app.post('/api/exam/grade', limit(40, 15 * 60e3), async (req, res) => {
   // همان ترتیب GET /api/exam (_id صعودی) تا d:i به همان سؤالی اشاره کند که کاربر دیده است
   const dbQs = dbIds.length ? await Question.find({}).sort('_id').lean().catch(() => []) : [];
   const bank = [...EXAM_BANK, ...dbQs.map((q, i) => ({ id: 'd:' + i, topic: q.topic || 'عمومی', q: q.q, options: q.options, answer: q.answer, why: q.why || '' }))];
-  const qs = ids.map(id => bank.find(x => x.id === id)).filter(Boolean);
+  // شناسه‌ی تکراری: یک سؤال نباید دو بار در نمره شمرده شود (وگرنه total و pct اشتباه می‌شوند)
+  const uniqIds = [...new Set(ids)];
+  const qs = uniqIds.map(id => bank.find(x => x.id === id)).filter(Boolean);
   if (!qs.length) return res.status(400).json({ error: ids.length === 1 ? 'شناسه‌ی این سؤال پیدا نشد؛ آزمون را دوباره بگیر.' : ids.length ? `هیچ‌کدام از ${ids.length} شناسه‌ی سؤال پیدا نشد؛ آزمون را دوباره بگیر.` : 'فهرست شناسه‌های سؤال خالی است.' });
   const topics = {};
   const review = qs.map(q => {
@@ -828,7 +845,11 @@ app.all('/api/*', (req, res) => {
 
 // مسیرهای ناشناخته‌ی صفحه (نه API و نه فایل): ۴۰۴ واقعی با صفحه‌ی خود اپ و noindex
 app.use((req, res, next) => {
-  if (req.method !== 'GET' || req.path.startsWith('/api/') || /\.[a-z0-9]+$/i.test(req.path)) return next();
+  if (req.method !== 'GET' || req.path.startsWith('/api/')) return next();
+  // فایل ایستای ناموجود: ۴۰۴ کوتاه متنی (نه صفحه‌ی HTML و نه پاسخ پیش‌فرض express با متن «Cannot GET»)
+  if (/\.[a-z0-9]+$/i.test(req.path)) {
+    return res.status(404).set('Cache-Control', 'no-cache').type('text/plain; charset=utf-8').send('404 Not Found');
+  }
   res.status(404).set('Cache-Control', 'no-cache');
   const m404 = { title: 'صفحه پیدا نشد', desc: 'این صفحه در آکادمی الکترونیک وجود ندارد.', canonical: '/', noindex: true };
   let html = SEO.renderShellMeta ? SEO.renderShellMeta(m404, originOf(req)) : null;
