@@ -1,9 +1,10 @@
 const EXAM_MIN = 15;
 async function examPage() {
   const seq = window.__examSeq = (window.__examSeq || 0) + 1;
+  const nav = window.__navSeq || 0;   // شمارنده‌ی سراسری ناوبری (app.js)
   let wrong = 0, best = {};
   if (tok()) { const r = await fetch('/api/me', { headers: hdr() }).catch(() => null); if (r && r.ok) { const m = await r.json(); wrong = m.wrongCount || 0; best = Object.fromEntries(TRACKS.filter(t => t.id !== 'core' && m.exam && m.exam[t.id]).map(t => [t.id, m.exam[t.id].best])); } }
-  if (seq !== window.__examSeq || (typeof route === 'function' && route().name !== 'exam')) return;
+  if (seq !== window.__examSeq || (window.__navSeq || 0) !== nav) return;
   app.innerHTML = `<h1>📝 آزمون آکادمی الکترونیک</h1>
   <p>۱۰ سؤال تصادفی از درس‌های رفع عیب و قطعه‌ها در ${EXAM_MIN} دقیقه. نمره‌ی قبولی ۷۰٪ است و در پایان کارنامه‌ی هر مبحث را می‌بینید.</p>
   <div class="cta"><button class="btn" id="go">شروع آزمون</button>${wrong ? `<button class="btn ghost" id="rv">🔁 مرور اشتباه‌ها (${wrong})</button>` : ''}</div>
@@ -18,11 +19,12 @@ async function examPage() {
 
 async function startExam(review, track) {
   const seq = window.__examSeq = (window.__examSeq || 0) + 1;
+  const nav = window.__navSeq || 0;
   const url = review ? '/api/exam/review' : '/api/exam' + (track ? '?track=' + encodeURIComponent(track) : '');
   // خطای شبکه/سرور: پیام روشن با دکمه‌ی تلاش دوباره (قبلاً fetch رد می‌شد و صفحه خالی می‌ماند)
   const r0 = await fetch(url, { headers: hdr() }).catch(() => null);
   // اگر کاربر در این فاصله از صفحه‌ی آزمون رفته، این نتیجه نباید جای صفحه‌ی تازه را بگیرد
-  if (seq !== window.__examSeq || (typeof route === 'function' && route().name !== 'exam')) return;
+  if (seq !== window.__examSeq || (window.__navSeq || 0) !== nav) return;
   if (!r0 || !r0.ok) {
     const msg = r0 ? (r0.status === 429 ? 'تلاش‌های زیاد؛ چند دقیقه بعد دوباره امتحان کنید.' : 'سؤال‌ها بارگذاری نشد؛ اتصال یا سرور را بررسی کنید.') : 'سؤال‌ها بارگذاری نشد؛ اتصال یا سرور را بررسی کنید.';
     app.innerHTML = '<h1>خطا</h1><p>' + esc(msg) + '</p><button class="btn" id="ex-retry">تلاش دوباره</button> <a class="btn ghost" href="#/exam">بازگشت</a>';
