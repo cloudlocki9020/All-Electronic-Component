@@ -2,6 +2,20 @@
 
 قالب بر پایه‌ی [Keep a Changelog](https://keepachangelog.com/fa/1.1.0/) و نسخه‌گذاری معنایی.
 
+## [1.5.11] — 2027-01-14
+
+### ⬆️ به‌روزرسانی وابستگی‌ها
+
+- **mongoose** از `^9.13.6` به `^9.14.2` (آخرین نسخه‌ی پایدار شاخه‌ی ۹؛ `npm outdated` دیگر چیزی نشان نمی‌دهد
+  جز `express` ۵ که یک ارتقای شکستن‌ساز (breaking) است و عمداً روی ۴ مانده).
+- `npm install` → ۰ آسیب‌پذیری (`found 0 vulnerabilities`).
+- **فهرست‌های ریشه بازتولید شدند** با `node scripts/rebuild-lists.js`: `all-ids.txt`، `intro-all.txt`،
+  `lesson-index.txt` هر سه ۶۶۲ خط و هم‌اندازه با درس‌های واقعی.
+
+### ✅ بررسی‌ها
+- `npm test` **۶۸/۶۸** · `npm run check` ۱۴۶۱۱/۰ · هیچ تابع بی‌استفاده و هیچ تعریف تکراری در
+  سطح ماژول باقی نمانده (`unused functions: 0`, `real module-level dups: 0`).
+
 ## [1.5.10] — 2027-01-14
 
 ### 🩹 خطایابی و پاک‌سازی کد مرده

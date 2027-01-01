@@ -1,6 +1,6 @@
 {
   "name": "electronic-academy",
-  "version": "1.5.10",
+  "version": "1.5.11",
   "scripts": {
     "start": "node server.js",
     "check": "node scripts/check-data.js",
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "express": "^4.19.2",
-    "mongoose": "^9.13.6"
+    "mongoose": "^9.14.2"
   },
   "optionalDependencies": {
     "nodemailer": "^11.4.1"
