@@ -37,17 +37,23 @@ function faultsFail() {
 
 // ---------- صفحه‌ی فهرست درس‌های خطایابی ----------
 async function faultsPage() {
+  const seq = window.__fltPageSeq = (window.__fltPageSeq || 0) + 1;
   app.innerHTML = skeleton(6);
   const list = await faultsLoad();
+  if (seq !== window.__fltPageSeq) return;
   if (!list.length) return FLT.failed ? faultsFail() : (app.innerHTML = '<h1>🧰 رفع عیب بورد</h1><div class="empty">درس‌های خطایابی بارگذاری نشد.</div>');
   setTitle('رفع عیب بورد');
   const dn = doneFaults();
+  // شمارش درس‌های هر دسته یک‌بار (قبلاً برای هر چیپ دسته، کل فهرست با catOfFault گشته می‌شد)
+  const catCount = {};
+  list.forEach(f => { const c = catOfFault(f); catCount[c.id] = (catCount[c.id] || 0) + 1; });
+  const dnSet = new Set(dn);
   const F = { q: '', st: 'all', cat: 'all', lv: 'all' };
   app.innerHTML = `<h1>🧰 رفع عیب بوردهای الکترونیک</h1>
   <p class="lead">${list.length} درس با صحنه‌ی متحرک: از «برد روشن نمی‌شود» تا «بوت‌لوپ» و «شارژ نمی‌کند». هر درس گام‌به‌گام است، با ابزار لازم و آزمون کوچک.</p>
   <div class="labbar"><input id="fq" class="search" type="search" placeholder="جستجوی درس: شارژ، بوت، USB، خازن…" aria-label="جستجوی درس" autocomplete="off">
     <div class="seg" role="group" aria-label="وضعیت">${[['all', 'همه'], ['todo', 'انجام‌نشده'], ['done', 'تمام‌شده']].map(([v, t]) => `<button data-st="${v}">${t}</button>`).join('')}</div></div>
-  <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : list.filter(f => catOfFault(f).id === c.id).length}</small></button>`).join('')}</div>
+  <div class="chipbar" role="group" aria-label="دسته‌بندی">${[{ id: 'all', t: 'همه', icon: '🧪' }, ...CATS].map(c => `<button class="cchip" data-cat="${c.id}">${c.icon} ${esc(c.t)} <small>${c.id === 'all' ? list.length : catCount[c.id] || 0}</small></button>`).join('')}</div>
   <p class="muted" id="flcount" role="status"></p>
   <div class="chipbar" role="group" aria-label="سطح">${[['all', 'همه‌ی سطح‌ها', '🎯'], ...Object.values(FLT_LEVELS).map(l => [l.id, l.t, l.icon])].map(([v, t, ic]) => `<button class="cchip lvchip ${F.lv === v ? 'on' : ''}" data-lv="${v}">${ic} ${t} <small>${v === 'all' ? list.length : list.filter(f => (f.level || 'i') === v).length}</small></button>`).join('')}</div>
   <div class="flchips" id="flchips" role="group" aria-label="فیلترهای فعال"></div>
@@ -88,14 +94,14 @@ async function faultsPage() {
       more.innerHTML = rest > 0 ? `از <b>${list.length}</b> درس، <b>${out.length}</b> درس با این فیلترها نمایش داده می‌شود و <b>${rest}</b> درس پنهان است.` : '';
       more.hidden = rest <= 0;
     }
-    grid.innerHTML = out.length ? out.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
+    grid.innerHTML = out.length ? out.map(f => `<a class="flcard ${dnSet.has(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
       <span class="flart">${fltSceneThumb(f)}</span>
       <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
-      <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
+      <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dnSet.has(f.id) ? '· ✓ تمام‌شده' : ''}</em>
       <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')
       : '<div class="empty">درسی با این فیلتر پیدا نشد. <button class="copy" id="flreset">پاک کردن فیلترها</button></div>';
     const rs = document.getElementById('flreset');
-    if (rs) rs.onclick = () => { F.q = ''; F.st = 'all'; F.cat = 'all'; F.lv = 'all'; document.getElementById('fq').value = ''; draw(); };
+    if (rs) rs.onclick = () => { F.q = ''; F.st = 'all'; F.cat = 'all'; F.lv = 'all'; const qq = document.getElementById('fq'); if (qq) qq.value = ''; draw(); };
   };
   document.getElementById('fq').oninput = e => { F.q = e.target.value; draw(); };
   app.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { F.st = b.dataset.st; draw(); });
@@ -230,10 +236,11 @@ const REPAIR_PREREQ = {
 
 const repairSkillOf = gid => REPAIR_SKILLS.find(s => s.id === (REPAIR_SKILL_OF[gid] || 'digital')) || REPAIR_SKILLS[0];
 // نوار کوتاه بالای هر گروه: دسته‌ی مهارتی، پله‌ی یادگیری و پیش‌نیازها (لینک‌دار)
-function rgMeta(g) {
+function rgMeta(g, groupOf) {
   const sk = repairSkillOf(g.id), st = repairStairOf(g.id);
+  const byId = groupOf || new Map(REPAIR_GROUPS.map(x => [x.id, x]));
   const pre = (REPAIR_PREREQ[g.id] || []).map(id => {
-    const pg = REPAIR_GROUPS.find(x => x.id === id);
+    const pg = byId.get(id);
     // لینک مستقیم به گروه؛ اگر کاربر فیلتر فعالی روی صفحه‌ی تعمیرات داشته باشد، خود صفحه فیلتر را برمی‌دارد و گروه را نشان می‌دهد
     return pg ? `<a class="rpre" href="#/repair/${encodeURIComponent(pg.id)}">${pg.icon} ${esc(pg.t)}</a>` : '';
   }).join('');
@@ -244,13 +251,21 @@ function rgMeta(g) {
 const repairStairOf = gid => REPAIR_STAIRS.find(s => s.groups.includes(gid)) || null;
 
 async function repairPage(focus) {
+  const seq = window.__fltPageSeq = (window.__fltPageSeq || 0) + 1;
   app.innerHTML = skeleton(6);
   const list = await faultsLoad();
+  if (seq !== window.__fltPageSeq) return;
   if (!list.length) return (app.innerHTML = '<h1>🛠️ تعمیرات انواع بورد</h1><div class="empty">درس‌های تعمیرات بارگذاری نشد.</div>');
+  const RG_OF = new Map(REPAIR_GROUPS.map(g => [g.id, g]));
   setTitle('تعمیرات انواع بورد');
   const dn = doneFaults();
+  const dnSet = new Set(dn);
   const mine = list.filter(f => trackOfFault(f) === 'repair');
-  const done = mine.filter(f => dn.includes(f.id)).length;
+  // شمارش یک‌باره‌ی درس‌های هر گروه و هر دسته‌ی مهارتی برای چیپ‌های بالا
+  const gCount = new Map(REPAIR_GROUPS.map(g => [g.id, mine.filter(f => g.ids.includes(f.id)).length]));
+  const stairCount = id => { const st = REPAIR_STAIRS.find(x => x.id === id); return st ? st.groups.reduce((a, gid) => a + (gCount.get(gid) || 0), 0) : 0; };
+  const skillCount = id => REPAIR_GROUPS.reduce((a, g) => a + ((REPAIR_SKILL_OF[g.id] || 'digital') === id ? (gCount.get(g.id) || 0) : 0), 0);
+  const done = mine.filter(f => dnSet.has(f.id)).length;
   const pct = mine.length ? Math.round(done / mine.length * 100) : 0;
   // نقطه‌ی شروع (درس اول) برای دکمه‌ی پایین صفحه؛ شناسه‌ی ثابت ندارد تا با تغییر محتوا هم درست بماند
   const firstId = (mine.find(f => /اتصال.?کوتاه|ترتیب/.test(f.fa)) || mine[0] || {}).id || 'f-no-power';
@@ -271,11 +286,11 @@ async function repairPage(focus) {
   <div class="rsteps">
     <div class="rsteps-col"><b>🪜 پله‌های یادگیری <small class="muted">(به ترتیب یاد بگیر)</small></b>
       <ol class="rpath">${REPAIR_STAIRS.map(st => `<li><b>${esc(st.t)}</b> — ${esc(st.desc)}</li>`).join('')}</ol>
-      <div class="chipbar" role="group" aria-label="پله‌های یادگیری" id="rgstairs">${REPAIR_STAIRS.map(st => `<button class="cchip" data-rstair="${st.id}" title="${esc(st.desc)}">${st.icon} ${esc(st.t)} <small>${st.groups.length} گروه · ${mine.filter(f => st.groups.some(gid => (REPAIR_GROUPS.find(x => x.id === gid) || { ids: [] }).ids.includes(f.id))).length} درس</small></button>`).join('')}</div>
+      <div class="chipbar" role="group" aria-label="پله‌های یادگیری" id="rgstairs">${REPAIR_STAIRS.map(st => `<button class="cchip" data-rstair="${st.id}" title="${esc(st.desc)}">${st.icon} ${esc(st.t)} <small>${st.groups.length} گروه · ${stairCount(st.id)} درس</small></button>`).join('')}</div>
       <p class="muted" id="rgstairdesc">یک پله را انتخاب کن؛ گروه‌های آن پله نشان داده می‌شوند.</p>
     </div>
     <div class="rsteps-col"><b>🎯 دسته‌ی مهارتی</b>
-      <div class="chipbar" role="group" aria-label="دسته‌ی مهارتی" id="rgskills">${REPAIR_SKILLS.map(sk => `<button class="cchip" data-rgskill="${sk.id}" title="${esc(sk.note)}">${sk.icon} ${esc(sk.t)} <small>${REPAIR_GROUPS.filter(g => (REPAIR_SKILL_OF[g.id] || 'digital') === sk.id).length} گروه · ${mine.filter(f => REPAIR_GROUPS.some(g => (REPAIR_SKILL_OF[g.id] || 'digital') === sk.id && g.ids.includes(f.id))).length} درس</small></button>`).join('')}</div>
+      <div class="chipbar" role="group" aria-label="دسته‌ی مهارتی" id="rgskills">${REPAIR_SKILLS.map(sk => `<button class="cchip" data-rgskill="${sk.id}" title="${esc(sk.note)}">${sk.icon} ${esc(sk.t)} <small>${REPAIR_GROUPS.filter(g => (REPAIR_SKILL_OF[g.id] || 'digital') === sk.id).length} گروه · ${skillCount(sk.id)} درس</small></button>`).join('')}</div>
       <p class="muted" id="rgskilldesc">دسته‌ی مهارتی نشان می‌دهد کار این گروه به چه بخشی از الکترونیک مربوط است.</p>
     </div>
   </div>
@@ -289,15 +304,15 @@ async function repairPage(focus) {
   <p class="muted" id="rgcount" role="status"></p>
   <div class="rgrid" id="rgrid">${REPAIR_GROUPS.map(g => {
     const items = mine.filter(f => g.ids.includes(f.id));
-    const gd = items.filter(f => dn.includes(f.id)).length;
+    const gd = items.filter(f => dnSet.has(f.id)).length;
     return `<section class="rgroup" id="rg-${g.id}">
       <h2>${g.icon} ${esc(g.t)} <small class="muted">${gd}/${items.length} تمام‌شده</small></h2>
-      <div class="rmeta">${rgMeta(g)}</div>
+      <div class="rmeta">${rgMeta(g, RG_OF)}</div>
       <p class="muted">${esc(g.note)}</p>
-      <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
+      <div class="flgrid">${items.map(f => `<a class="flcard ${dnSet.has(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
         <span class="flart">${fltSceneThumb(f)}</span>
         <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
-        <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
+        <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dnSet.has(f.id) ? '· ✓ تمام‌شده' : ''}</em>
         <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
     </section>`;
   }).join('')}</div>
@@ -307,10 +322,13 @@ async function repairPage(focus) {
   const rgGrid = document.getElementById('rgrid'), rgCnt = document.getElementById('rgcount'), rgQ = document.getElementById('rgq');
   if (!rgGrid || !rgCnt || !rgQ) return;
   const RF = { q: '', g: (focus && REPAIR_GROUPS.some(x => x.id === focus)) ? focus : 'all', lv: 'all', stair: 'all', skill: 'all' };
+  // آیز: هر گروه → درس‌هایش (یک‌بار)، تا در هر رندر ۶۴ بار کل ۵۹۵ درس نگردد
+  const gItems = new Map(REPAIR_GROUPS.map(g => [g.id, mine.filter(f => g.ids.includes(f.id))]));
   const drawRG = () => {
     const q = RF.q.trim().toLowerCase();
+    const itemsOf = g => gItems.get(g.id) || [];
     const show = g => {
-      const items = mine.filter(f => g.ids.includes(f.id) && (RF.lv === 'all' || (f.level || 'i') === RF.lv));
+      const items = itemsOf(g).filter(f => RF.lv === 'all' || (f.level || 'i') === RF.lv);
       if (!items.length) return false;
       if (RF.g !== 'all' && g.id !== RF.g) return false;
       if (RF.stair !== 'all') { const st = repairStairOf(g.id); if (!st || st.id !== RF.stair) return false; }
@@ -328,16 +346,16 @@ async function repairPage(focus) {
     if (sd) sd.textContent = st0 ? (st0.t + ' — ' + st0.desc) : 'یک پله را انتخاب کن؛ گروه‌های آن پله نشان داده می‌شوند.';
     if (kd) kd.textContent = sk0 ? (sk0.t + ' — ' + sk0.note) : 'دسته‌ی مهارتی نشان می‌دهد کار این گروه به چه بخشی از الکترونیک مربوط است.';
     rgGrid.innerHTML = gs.length ? gs.map(g => {
-      const items = mine.filter(f => g.ids.includes(f.id) && (RF.lv === 'all' || (f.level || 'i') === RF.lv));
-      const gd = items.filter(f => dn.includes(f.id)).length;
+      const items = itemsOf(g).filter(f => RF.lv === 'all' || (f.level || 'i') === RF.lv);
+      const gd = items.filter(f => dnSet.has(f.id)).length;
       return `<section class="rgroup" id="rg-${g.id}">
         <h2>${g.icon} ${esc(g.t)} <small class="muted">${gd}/${items.length} تمام‌شده</small></h2>
-        <div class="rmeta">${rgMeta(g)}</div>
+        <div class="rmeta">${rgMeta(g, RG_OF)}</div>
         <p class="muted">${esc(g.note)}</p>
-        <div class="flgrid">${items.map(f => `<a class="flcard ${dn.includes(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
+        <div class="flgrid">${items.map(f => `<a class="flcard ${dnSet.has(f.id) ? 'done' : ''}" href="#/faults/${encodeURIComponent(f.id)}">
           <span class="flart">${fltSceneThumb(f)}</span>
           <span class="flbody"><b>${f.icon} ${esc(f.fa)}</b> ${fltLevelChip(f)}<small dir="ltr">${esc(f.en)}</small>
-          <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dn.includes(f.id) ? '· ✓ تمام‌شده' : ''}</em>
+          <em>${f.steps.length} گام · ${f.quiz.length} سؤال ${dnSet.has(f.id) ? '· ✓ تمام‌شده' : ''}</em>
           <span class="fltool">${esc(f.tool)}</span></span></a>`).join('')}</div>
       </section>`;
     }).join('') : '<div class="empty">گروهی با این فیلتر پیدا نشد. <button class="copy" id="rgreset">پاک کردن فیلترها</button></div>';
@@ -364,8 +382,11 @@ async function repairPage(focus) {
 
 // ---------- صفحه‌ی یک درس خطایابی ----------
 async function faultPage(id) {
+  const seq = window.__fltPageSeq = (window.__fltPageSeq || 0) + 1;
   app.innerHTML = skeleton(4);
   const list = await faultsLoad();
+  // اگر در این فاصله کاربر به مسیر دیگری رفته، این صفحه نباید جای آن را بگیرد
+  if (seq !== window.__fltPageSeq) return;
   const f = list.find(x => x.id === id);
   if (!f) { app.innerHTML = '<h1>🧪 خطایابی</h1><div class="empty">این درس پیدا نشد. <a href="#/faults">فهرست درس‌ها</a></div>'; return; }
   setTitle(f.fa);
@@ -440,8 +461,10 @@ function fltNextOf(id) {
 // ---------- آزمون کوچک ----------
 function fltQuiz(f, box) {
   const qs = f.quiz;
-  let i = 0, score = 0, answered = false;
+  let i = 0, score = 0, answered = false, timer = 0;
   const draw = () => {
+    // اگر کاربر در فاصله‌ی بین سؤال‌ها از صفحه رفته، آزمون نباید روی جعبه‌ی جداشده بنویسد
+    if (box && box.isConnected === false) return;
     if (i >= qs.length) {
       const full = score === qs.length;
       if (full) { markFaultDone(f.id); if (tok()) fetch('/api/score', { method: 'POST', headers: hdr(), body: JSON.stringify({ slug: f.id, stars: 3 }) }).catch(() => {}); }
@@ -465,7 +488,8 @@ function fltQuiz(f, box) {
       if (ok) score++;
       box.querySelectorAll('.opt').forEach(x => { if (+x.dataset.k === Q.r) x.classList.add('ok'); else if (x === b) x.classList.add('bad'); x.disabled = true; });
       box.querySelector('#flqwhy').innerHTML = ok ? '✅ درست!' : `❌ جواب درست: <b>${esc(Q.o[Q.r])}</b>`;
-      setTimeout(() => { i++; answered = false; draw(); }, 900);
+      clearTimeout(timer);
+      timer = setTimeout(() => { i++; answered = false; draw(); }, 900);
     });
   };
   draw();
