@@ -32,7 +32,7 @@
 
 ## تاریخ تغییرات
 
-تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) ثبت شده است (نسخه‌ی فعلی: **1.6.5**).
+تغییرات هر نسخه در [CHANGELOG.md](CHANGELOG.md) ثبت شده است (نسخه‌ی فعلی: **1.6.6**).
 
 ---
 
@@ -489,7 +489,23 @@ db.users.deleteMany({username:/^smoke_/}); db.feedbacks.deleteMany({text:/^\[smo
 - **کش PWA:** فایل‌ها با روش «اول ذخیره‌شده، بعد به‌روزرسانی» ارائه می‌شوند. بعد از هر انتشار، عدد `V` را در بالای `public/sw.js` یکی بالا ببر (`npm run bump` همین کار را می‌کند).
 - فایل جدیدی که به `public/js` اضافه می‌کنی و در `index.html` لود می‌شود باید با مسیر `/js/...` در فهرست `STATIC` در `sw.js` هم بیاید؛ `npm run check` این را کنترل می‌کند.
 - فونت وزیرمتن **محلی** است (`public/fonts/vazirmatn-arabic.woff2` و `vazirmatn-latin.woff2` با `@font-face` در `public/style.css`) و به Google Fonts وابسته نیست — در شبکه‌ی بسته هم سایت درست نشان می‌دهد.
-- پشتیبان‌گیری: دیتابیس `electronic_academy` را با `mongodump` نسخه‌برداری کن.
+- **پشتیبان‌گیری**: بدون نیاز به `mongodump` (روی سرور نصب نیست) — اسکریپت خود پروژه با همان درایور `mongodb` می‌خواند و با EJSON می‌نویسد:
+
+```bash
+npm run backup                    # پشتیبان در ./backups (۱۰ تای آخر نگه داشته می‌شود)
+npm run backup -- --out /mnt/bk   # پشتیبان در پوشه‌ی دیگر
+npm run backup:list               # فهرست پشتیبان‌ها
+npm run backup:verify -- <file>   # بررسی سالم‌بودن فایل (بدون نوشتن در دیتابیس)
+npm run restore -- <file>         # بازیابی (پرسش تأیید دارد؛ YES=1 برای بدون پرسش)
+npm run restore -- <file> --db other_db   # بازیابی در دیتابیس دیگر (آزمون بی‌خطر)
+```
+
+  متغیرها: `MONGO_URI`، `BACKUP_DIR`، `BACKUP_KEEP` (پیش‌فرض ۱۰؛ `0` = هیچ‌وقت پاک نکن)، `YES=1`.
+  نوع‌ها (ObjectId، Date، Long، Decimal128) با `EJSON` و `relaxed: false` حفظ می‌شوند و ایندکس‌های
+  یکتا بعد از بازیابی سر جایشان می‌مانند. پوشه‌ی `backups/` در `.gitignore` است — داده‌ی واقعی کاربران
+  هرگز نباید به مخزن برود.
+- **cron پیشنهادی** (هر شب ۳ بامداد):
+  `0 3 * * * cd /srv/academy && MONGO_URI=mongodb://mongo:27017/electronic_academy BACKUP_KEEP=14 npm run backup >> /var/log/academy-backup.log 2>&1`
 
 ---
 
