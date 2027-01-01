@@ -135,6 +135,10 @@ function loadPageScript(name) {
 // ---------- ناوبری ----------
 async function render() {
   const r = route();
+  // شمارنده‌ی سراسری ناوبری: هر صفحه‌ای که پس از await می‌نویسد (about، exam، faults، parts، upsmap)
+  // با همین شمارنده یا شمارنده‌ی خودش می‌فهمد کاربر در این فاصله مسیر را عوض کرده و نباید
+  // نتیجه‌ی دیررسش را روی صفحه‌ی تازه بنشاند. پیش‌تر فقط homePage این را داشت.
+  window.__navSeq = (window.__navSeq || 0) + 1;
   if (window.__homeSeq !== undefined) window.__homeSeq++;   // هر تغییر مسیر، بارگذاری خانه‌ی قبلی را باطل می‌کند
   document.querySelectorAll('.side nav a').forEach(a => {
     const h = (a.getAttribute('href') || '').replace(/^#\/?/, '');
