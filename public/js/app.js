@@ -157,12 +157,13 @@ async function render() {
     else if (r.name === 'iot') {
       // اسکریپت iot.js در بار اول با تگ <script> می‌آید؛ اگر آن درخواست خطا بدهد
       // (لغو در ناوبری سریع یا قطعی لحظه‌ای) نتیجه false است و iotRouter تعریف نشده می‌ماند.
-      // یک بار دیگر با همان بارگذار تلاش می‌کنیم و اگر باز هم نیامد، خودمان با import می‌آوریم.
-      let ok = await loadPageScript('iot');
-      if (typeof iotRouter !== 'function') {
-        ok = await loadPageScript('iot');
+      // تلاش دوباره: loadScriptOnce همان Promise کش‌شده‌ی شکست‌خورده را برمی‌گرداند (بی‌فایده بود)،
+      // پس یک تگ <script> تازه (بدون کش) و در نهایت import() واقعاً دوباره دانلود می‌کند.
+      const ok = await loadPageScript('iot');
+      if (!ok && typeof iotRouter !== 'function') {
+        await new Promise(res => { const el = document.createElement('script'); el.src = 'js/iot.js'; el.async = false; el.onload = el.onerror = () => res(); document.head.appendChild(el); });
         if (typeof iotRouter !== 'function') {
-          try { await import('./iot.js'); } catch { /* همان پیام خطای پایین */ }
+          try { await import('./iot.js?r=' + Date.now()); } catch { /* همان پیام خطای پایین */ }
         }
       }
       if (typeof iotRouter !== 'function') throw new Error('iot.js بارگذاری نشد');
