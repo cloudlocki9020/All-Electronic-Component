@@ -105,3 +105,13 @@ test('ماشین‌حساب کارگاه (bench): aria-pressed روی چیپ‌�
   assert.ok(/x\.setAttribute\('aria-pressed', String\(x === b\)\)/.test(benchSrc), 'aria-pressed محاسبه با کلیک به‌روز نمی‌شود');
   assert.ok(/role="group" aria-label="نوع محاسبه"/.test(benchSrc), 'گروه نوع محاسبه برچسب ندارد');
 });
+
+test('صفحه‌ی آزمون (exam): aria-pressed گزینه‌ها، گروه برچسب‌دار و امتیاز کارنامه', () => {
+  const examSrc = fs.readFileSync(path.join(root, 'public/js/exam.js'), 'utf8');
+  assert.ok(/data-k="\$\{k\}" aria-pressed="\$\{ans\[q\._id\] === k\}"/.test(examSrc), 'گزینه‌های آزمون aria-pressed ندارند');
+  assert.ok(/class="opts" role="group" aria-labelledby="ex-q"/.test(examSrc), 'گروه گزینه‌ها برچسب‌دار نیست');
+  assert.ok(/id="ex-q"/.test(examSrc), 'شناسه‌ی متن سؤال برای aria-labelledby نیست');
+  assert.ok(/class="score" role="status" aria-label="امتیاز \$\{d\.pct\} درصد"/.test(examSrc), 'امتیاز کارنامه role=status/aria-label ندارد');
+  assert.ok(/class="timer" id="t" aria-hidden="true"/.test(examSrc), 'تایمر تزئینی aria-hidden نیست');
+  assert.ok(/class="bar" aria-hidden="true"/.test(examSrc), 'میله‌ی پیشرفت تزئینی aria-hidden نیست');
+});

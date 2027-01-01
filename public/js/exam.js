@@ -23,9 +23,9 @@ async function startExam(review, track) {
   const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const draw = () => {
     const q = qs[i];
-    app.innerHTML = `<div class="timer" id="t">⏱ ${fmt(left)}</div><div class="qcard"><h2>سؤال ${i + 1} از ${qs.length}</h2>
+    app.innerHTML = `<div class="timer" id="t" aria-hidden="true">⏱ ${fmt(left)}</div><div class="qcard"><h2>سؤال ${i + 1} از ${qs.length}</h2>
     <div class="bar"><i style="width:${(i + 1) / qs.length * 100}%"></i></div>
-    <p><b>${esc(q.q)}</b></p>${q.options.map((o, k) => `<button class="opt ${ans[q._id] === k ? 'sel' : ''}" data-k="${k}">${esc(o)}</button>`).join('')}
+    <p id="ex-q"><b>${esc(q.q)}</b></p><div class="opts" role="group" aria-labelledby="ex-q">${q.options.map((o, k) => `<button class="opt ${ans[q._id] === k ? 'sel' : ''}" data-k="${k}" aria-pressed="${ans[q._id] === k}">${esc(o)}</button>`).join('')}</div>
     <div class="nav"><button class="btn" id="pv" ${i ? '' : 'disabled'}>قبلی</button>
     ${i < qs.length - 1 ? '<button class="btn" id="nx">بعدی</button>' : '<button class="btn" id="fin">پایان و کارنامه</button>'}</div></div>`;
     app.querySelectorAll('.opt').forEach(b => b.onclick = () => { ans[q._id] = +b.dataset.k; draw(); });
@@ -54,10 +54,10 @@ async function startExam(review, track) {
 }
 
 function report(d) {
-  app.innerHTML = `<h1>${d.mode === 'review' ? 'نتیجه‌ی مرور اشتباه‌ها' : d.track !== 'core' ? 'کارنامه‌ی آزمون ' + ((TRACKS.find(t => t.id === d.track) || {}).t || d.track) : 'کارنامه'}</h1><p class="score">${d.pct}٪</p>
+  app.innerHTML = `<h1>${d.mode === 'review' ? 'نتیجه‌ی مرور اشتباه‌ها' : d.track !== 'core' ? 'کارنامه‌ی آزمون ' + ((TRACKS.find(t => t.id === d.track) || {}).t || d.track) : 'کارنامه'}</h1><p class="score" role="status" aria-label="امتیاز ${d.pct} درصد">${d.pct}٪</p>
   <div class="bubble">🧰 ${d.pass ? 'قبول شدی! آماده‌ی خطایابی روی برد واقعی هستی.' : 'هنوز کمی مانده. مباحث ضعیف را مرور کن و دوباره امتحان بده.'}</div>
   <p>${d.correct} پاسخ درست از ${d.total}${d.saved ? (d.mode === 'review' ? ' · سؤال‌های درست از فهرست مرور حذف شدند' : ' · نتیجه روی حساب شما ذخیره شد') : ' · برای ذخیره‌ی نتیجه <a href="#/login">وارد شوید</a>'}</p>
-  <h2>نتیجه‌ی هر مبحث</h2>${d.topics.map(t => `<div class="trow"><span>${esc(t.topic)}</span><div class="bar"><i style="width:${t.ok / t.total * 100}%"></i></div><span>${t.ok}/${t.total}</span></div>`).join('')}
+  <h2>نتیجه‌ی هر مبحث</h2>${d.topics.map(t => `<div class="trow"><span>${esc(t.topic)}</span><div class="bar" aria-hidden="true"><i style="width:${t.ok / t.total * 100}%"></i></div><span>${t.ok}/${t.total}</span></div>`).join('')}
   <h2>مرور اشتباه‌ها</h2>${d.review.filter(r => !r.ok).map(r => `<div class="rev"><b>${esc(r.q)}</b><br>پاسخ شما: ${r.yours === null ? 'بدون پاسخ' : esc(r.options[r.yours])}<br>پاسخ درست: ${esc(r.options[r.answer])}<br><small>${esc(r.why)}</small><br><button class="copy fbq" data-q="${r.id}">گزارش مشکل در این سؤال</button></div>`).join('') || '<p>هیچ اشتباهی نداشتید! 🎉</p>'}
   <button class="btn" id="again">آزمون دوباره</button>`;
   document.getElementById('again').onclick = examPage;
