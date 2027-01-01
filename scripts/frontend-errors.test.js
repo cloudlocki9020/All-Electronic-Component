@@ -144,3 +144,43 @@ test('iot: نقشه‌ی اتصال برای پروژه‌های با پایه�
   const bad = I.IOT_PROJECTS.filter(x => { try { return I.iotWireSVG(x).length < 200; } catch { return true; } }).map(x => x.id);
   assert.strictEqual(bad.length, 0, 'پروژه‌های با نقشه‌ی خراب: ' + bad.slice(0, 5).join(', '));
 });
+
+// ── نقشه‌ی پایه‌ی قطعه‌ها (parts-pinmap.js) ───────────────────────────────
+test('pinmap: برچسب بلند پایه از کادر بیرون نمی‌زند', () => {
+  const pm = require(path.join(root, 'public/js/parts-pinmap.js'));
+  const out = [];
+  for (const m of pm.PINMAPS) {
+    const svg = pm.pinMapSVG({ en: m.key, fa: m.key });
+    const v = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number);
+    const b = m.body;
+    for (const [x, y, label] of m.pins) {
+      const side = x < b.x ? 'L' : x > b.x + b.w ? 'R' : 'M';
+      const anchor = side === 'L' ? 'end' : side === 'R' ? 'start' : 'middle';
+      const tx = side === 'L' ? x - 14 : side === 'R' ? x + 14 : x;
+      const w = String(label).length * 5.4;
+      const left = anchor === 'end' ? tx - w : anchor === 'middle' ? tx - w / 2 : tx;
+      const right = anchor === 'end' ? tx : anchor === 'middle' ? tx + w / 2 : tx + w;
+      if (left < v[0] || right > v[0] + v[2]) { out.push(m.key + ':' + label); break; }
+    }
+  }
+  assert.strictEqual(out.length, 0, 'برچسب بیرون از کادر: ' + out.slice(0, 5).join(', '));
+});
+
+test('pinmap: کلید تکراری در SPEC اولویت اول را نگه می‌دارد و نقشه‌ی ناموجود خالی است', () => {
+  const pm = require(path.join(root, 'public/js/parts-pinmap.js'));
+  // Motor Driver DRV8833 دو تعریف دارد (tssop20 و sop8) — اولی باید برنده شود
+  assert.strictEqual(pm.pinMapOf('Motor Driver DRV8833').kind, 'tssop20');
+  assert.strictEqual(pm.pinMapSVG(null), '');
+  assert.strictEqual(pm.pinMapSVG({ en: 'هیچ-چیز-ناموجود' }), '');
+  // کش: همان ورودی دو بار همان رشته را می‌دهد
+  const p = { en: pm.PINMAP_LIST[0].key, fa: 'نمونه' };
+  assert.strictEqual(pm.pinMapSVG(p), pm.pinMapSVG(p));
+  // همه‌ی نقشه‌ها viewBox معتبر دارند
+  const bad = pm.PINMAPS.filter(m => {
+    const v = /viewBox="([^"]+)"/.exec(pm.pinMapSVG({ en: m.key, fa: m.key }));
+    if (!v) return true;
+    const [a, b, w, h] = v[1].split(' ').map(Number);
+    return !(w > 0 && h > 0 && a >= 0 && b >= 0);
+  }).map(m => m.key);
+  assert.strictEqual(bad.length, 0, 'viewBox خراب: ' + bad.slice(0, 5).join(', '));
+});
