@@ -35,16 +35,23 @@ const UPS_STAGES = [
 // همه‌ی درس‌های بخش ۵۲ به ترتیب مسیر (بی‌تکرار)
 const UPS_ALL_IDS = [...new Set(UPS_STAGES.flatMap(s => s.ids))];
 
-// نقشه‌ی درس به گام، برای نشان دادن «گام چندم از مسیر»
-const upsStageOf = id => UPS_STAGES.find(s => s.ids.includes(id)) || null;
+// نقشه‌ی درس به گام: پیش‌تر هر صدا زدن یک find با includes روی همه‌ی گام‌ها بود
+const UPS_STAGE_OF = new Map();
+UPS_STAGES.forEach(st => st.ids.forEach(id => { if (!UPS_STAGE_OF.has(id)) UPS_STAGE_OF.set(id, st); }));
+const upsStageOf = id => UPS_STAGE_OF.get(id) || null;
 
 // ---------- صفحه ----------
 async function upsMapPage() {
   app.innerHTML = skeleton(6);
+  // نشانه‌ی این بارگذاری (همان الگوی homePage): اگر کاربر پیش از رسیدن داده به مسیر دیگری
+  // رفته باشد، این نتیجه نباید صفحه‌ی تازه را بازنویسی کند.
+  window.__upsSeq = (window.__upsSeq || 0) + 1;
+  const seq = window.__upsSeq;
   const list = await faultsLoad();
+  if (seq !== window.__upsSeq || route().name !== 'upsmap') return;
   const F = Object.fromEntries(list.map(f => [f.id, f]));
   const items = UPS_ALL_IDS.map(id => F[id]).filter(Boolean);
-  if (!items.length) return (app.innerHTML = '<h1>🔋 نقشه‌ی تعمیر یو‌پی‌اس</h1><div class="empty">درس‌های یو‌پی‌اس بارگذاری نشد. <a href="#/faults">فهرست درس‌ها</a></div>');
+  if (!items.length) return (app.innerHTML = '<h1>🔋 نقشه‌ی تعمیر یو‌پی‌اس</h1><div class="empty" role="alert">درس‌های یو‌پی‌اس بارگذاری نشد؛ اتصال اینترنت یا سرور را بررسی کنید.<br><button class="btn" id="upretry">تلاش دوباره</button> <a href="#/faults">فهرست درس‌ها</a></div>', (() => { const b = document.getElementById('upretry'); if (b) b.onclick = () => upsMapPage(); })());
   setTitle('نقشه‌ی تعمیر یو‌پی‌اس');
   const dn = doneFaults();
   const done = items.filter(f => dn.includes(f.id)).length;
@@ -102,18 +109,22 @@ async function upsMapPage() {
   // ---------- نشاندن صحنه‌ها و کنترل گام ----------
   const cards = [...document.querySelectorAll('.upcard')];
   const stepOf = {};   // id → گام جاری
+  // نقشه‌ی ظرف → کارت: قلاب __fltSceneReady یک‌بار نصب می‌شود و ظرف را در همین نقشه پیدا می‌کند.
+  // پیش‌تر قلاب در هر put بازنویسی می‌شد و فقط آخرین کارت را می‌شناخت؛ صحنه‌ی تنبلِ کارت‌های
+  // دیگر بعد از رسیدن، گام و نقطه‌هایش هم‌زمان نمی‌شد.
+  const hostToCard = new Map();
   const put = card => {
     const id = card.dataset.up, f = F[id];
     const host = card.querySelector('.upscene');
     if (!host || !f) return;
+    hostToCard.set(host, card);
     fltMount(host, f);
     stepOf[id] = 0;
-    // صحنه بعد از رسیدن فایل تنبل نشانده می‌شود؛ این قلاب گام جاری را روی آن اعمال می‌کند
-    window.__fltSceneReady = h => { if (h === host) sync(id, card); };
     sync(id, card);
   };
   const sync = (id, card) => {
     const f = F[id], i = stepOf[id] || 0;
+    if (!card || !card.isConnected) return;
     const host = card.querySelector('.upscene');
     const svg = host && host.querySelector('.fltscene');
     if (svg && typeof fltStepScene === 'function') fltStepScene(svg, sceneOf(f), i);
@@ -121,7 +132,15 @@ async function upsMapPage() {
     card.querySelectorAll('.upst').forEach((el, j) => el.classList.toggle('on', j === i));
     const dots = card.querySelector('[data-updots]');
     if (dots) dots.textContent = '●'.repeat(i + 1) + '○'.repeat(Math.max(0, f.steps.length - i - 1));
-    card.querySelector('[data-upnav="-1"]').disabled = i === 0;
+    const pv = card.querySelector('[data-upnav="-1"]'), nx = card.querySelector('[data-upnav="1"]');
+    if (pv) pv.disabled = i === 0;
+    if (nx) nx.disabled = i >= f.steps.length - 1;
+  };
+  // قلاب صحنه‌ی تنبل (scenes.js بعد از نشاندن صحنه‌ی دیررس همین را صدا می‌زند):
+  // یک‌بار برای همه‌ی کارت‌های همین صفحه؛ ظرف را در hostToCard پیدا می‌کند.
+  window.__fltSceneReady = h => {
+    const card = h && hostToCard.get(h);
+    if (card && card.isConnected) sync(card.dataset.up, card);
   };
   cards.forEach(card => {
     const id = card.dataset.up;
@@ -136,6 +155,7 @@ async function upsMapPage() {
     // دکمه‌ی «درس کامل» و کارت: رفتن به صفحه‌ی درس (لینک خودش کافی است)
   });
   // میان‌بر صفحه‌کلید: ← / → روی آخرین کارتی که دکمه‌اش زده شده
+  const cardOf = new Map(cards.map(c => [c.dataset.up, c]));
   let focusId = null;
   cards.forEach(card => card.addEventListener('click', () => { focusId = card.dataset.up; }));
   if (window.__upsKeys) window.removeEventListener('keydown', window.__upsKeys);
@@ -143,7 +163,7 @@ async function upsMapPage() {
     if (!document.getElementById('upsmap')) { window.removeEventListener('keydown', window.__upsKeys); window.__upsKeys = null; return; }
     if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
     if (!focusId) return;
-    const card = cards.find(c => c.dataset.up === focusId);
+    const card = cardOf.get(focusId);
     if (!card) return;
     const f = F[focusId];
     if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
